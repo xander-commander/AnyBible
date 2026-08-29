@@ -1,0 +1,13 @@
+public_bible:
+  user: one
+  title: The Open Canon
+  slug: the-open-canon
+  description: A public collection.
+  public: true
+
+private_bible:
+  user: one
+  title: Private Notes
+  slug: private-notes
+  description: Still in progress.
+  public: false

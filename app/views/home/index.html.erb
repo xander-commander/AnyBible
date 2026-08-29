@@ -1,0 +1,284 @@
+<% content_for :title, "AnyBible — build custom Bibles" %>
+
+<section class="hero-grid">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="status-dot"></span> The canon is open</div>
+    <h1>Build a Bible<br>that is <em>yours.</em></h1>
+    <p class="hero-lede">We put the power of the Word of God in your hands. <strong>Read the way you want to read.</strong></p>
+    <p class="hero-support">Choose the books. Mix the versions. Leave out what you don’t need. Then print it, share it, or let someone else fork it into something new.</p>
+    <div class="hero-actions">
+      <%= link_to "Start your Bible →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
+      <%= link_to "Browse the library", explore_bibles_path, class: "text-link" %>
+    </div>
+    <div class="privacy-note"><span>◉</span> Your edition is assembled in your browser.</div>
+  </div>
+
+  <div class="hero-demo" aria-label="Preview of the AnyBible book composer">
+    <div class="demo-top"><span class="mono">THE OPEN CANON</span><span class="status-chip">DRAFT</span></div>
+    <div class="demo-title">12 books <span>in your order</span></div>
+    <div class="demo-row"><b>⠿</b><span>01</span><strong>Genesis</strong><small>KING JAMES</small></div>
+    <div class="demo-row"><b>⠿</b><span>02</span><strong>Exodus</strong><small>KING JAMES</small></div>
+    <div class="demo-row demo-row-active"><b>⠿</b><span>03</span><strong>Isaiah</strong><small>KING JAMES</small></div>
+    <div class="demo-row"><b>⠿</b><span>04</span><strong>Ecclesiastes</strong><small>KING JAMES</small></div>
+    <div class="demo-drop">＋ DROP ANOTHER BOOK</div>
+    <div class="demo-footer"><span>PDF + EPUB</span><strong>Save edition →</strong></div>
+  </div>
+</section>
+
+<section class="manifesto-strip" aria-label="How AnyBible works">
+  <div><span>01</span><strong>Gather</strong><p>Upload the books you have formatted.</p></div>
+  <div><span>02</span><strong>Arrange</strong><p>Name, version, remove, and reorder.</p></div>
+  <div><span>03</span><strong>Release</strong><p>Export, publish, and invite a fork.</p></div>
+</section>
+
+<section class="versions-strip" aria-label="Currently available editions and sources">
+  <div><span class="eyebrow">Text library</span><strong>1 available now</strong></div>
+  <ol>
+    <li class="is-available"><span>01</span><strong>King James Version</strong><small>AVAILABLE NOW</small></li>
+    <% BibleBook::COMING_SOON_VERSIONS.each_with_index do |version, index| %>
+      <li><span><%= (index + 2).to_s.rjust(2, "0") %></span><strong><%= version %></strong><small>COMING SOON</small></li>
+    <% end %>
+  </ol>
+  <div class="coming-note"><span>＋</span><strong>15 editions<br>coming.</strong></div>
+</section>
+
+<% future_collections = {
+  "Expanded canon & deuterocanon" => [
+    "Book of Jubilees", "First Book of Enoch", "Second Book of Enoch", "Third Book of Enoch",
+    "Book of Jasher", "Testaments of the Twelve Patriarchs", "Book of Adam and Eve", "Book of Tobit",
+    "Book of Judith", "Additions to Esther", "Wisdom of Solomon", "Book of Sirach", "Baruch",
+    "Letter of Jeremiah", "Prayer of Azariah", "Song of the Three Holy Children", "Susanna",
+    "Bel and the Dragon", "First Book of Maccabees", "Second Book of Maccabees",
+    "Third Book of Maccabees", "Fourth Book of Maccabees", "First Book of Esdras",
+    "Second Book of Esdras", "Prayer of Manasseh", "Psalm 151"
+  ],
+  "Early church library" => [
+    "The Shepherd of Hermas", "Epistle of Barnabas", "First Epistle of Clement",
+    "Second Epistle of Clement", "Letters of Ignatius", "Epistle of Polycarp",
+    "Martyrdom of Polycarp", "Epistle to Diognetus", "Didache", "Fragments of Papias"
+  ],
+  "Apocalypses, testaments & fragments" => [
+    "Apocalypse of Peter", "Apocalypse of Baruch", "Fourth Book of Baruch", "Assumption of Moses",
+    "Ascension of Isaiah", "Martyrdom of Isaiah", "Sibylline Oracles", "Psalms of Solomon",
+    "Letter of Aristeas", "Story of Ahikar", "Book of the Secrets of Enoch",
+    "Book of the Secrets of Adam", "Book of the Wars of the Lord", "Book of the Giants",
+    "Testament of Abraham", "Testament of Isaac", "Testament of Jacob", "Testament of Job",
+    "Testament of Moses", "Testament of Solomon", "Life of Adam and Eve", "Apocalypse of Adam",
+    "Apocalypse of Elijah", "Apocalypse of Zephaniah", "Odes of Solomon",
+    "Fragments of a Zadokite Work"
+  ]
+} %>
+
+<section class="future-section">
+  <div class="future-heading">
+    <div><div class="eyebrow">Looking toward the future</div><h2>The library<br>keeps opening.</h2></div>
+    <div class="future-intro"><strong>62 texts in the works</strong><p>We are preparing a much wider library of deuterocanonical, early Christian, apocalyptic, testamentary, and fragmentary works.</p><span>This is a working roadmap, not a release order.</span></div>
+  </div>
+
+  <div class="future-catalog">
+    <% running_number = 0 %>
+    <% future_collections.each_with_index do |(collection, books), collection_index| %>
+      <details <%= "open" if collection_index.zero? %>>
+        <summary><span><%= (collection_index + 1).to_s.rjust(2, "0") %></span><strong><%= collection %></strong><small><%= books.size %> TEXTS</small><b>＋</b></summary>
+        <ol>
+          <% books.each do |book| %>
+            <% running_number += 1 %>
+            <li><span><%= running_number.to_s.rjust(2, "0") %></span><%= book %><small>IN THE WORKS</small></li>
+          <% end %>
+        </ol>
+      </details>
+    <% end %>
+  </div>
+
+  <div class="future-footer"><span class="mono">THE ROADMAP WILL KEEP GROWING</span><p>More sources. More traditions. More freedom to build the edition you need.</p></div>
+</section>
+
+<section class="history-section">
+  <div class="history-index">
+    <span class="mono">A SHORT HISTORY OF PRINTED CANONS</span>
+    <strong>1454/55<br>→<br>NOW</strong>
+  </div>
+  <div class="history-story">
+    <div class="eyebrow">The printed Bible changed everything</div>
+    <h2>The printing press made established canons travel farther than ever before.</h2>
+    <p>The Gutenberg Bible was printed in Mainz in 1454–1455, but it did not create one universal canon. Christians already inherited differing scriptural traditions. Over the centuries that followed, Catholic, Protestant, Eastern Orthodox, Ethiopian Orthodox, and other canon traditions took distinct printed forms.</p>
+    <p>Printing made those established forms reproducible at enormous scale. Most readers could choose among a limited set of Bibles shaped by church tradition, language, translators, and publishers—but could not assemble an edition book by book.</p>
+  </div>
+  <blockquote>
+    <span>“</span>
+    <p>AnyBible puts the power to assemble an edition back in the hands of the believer.</p>
+    <footer>THE WORD REMAINS. THE EDITION IS YOURS.</footer>
+  </blockquote>
+</section>
+
+<section class="control-section">
+  <div class="control-heading">
+    <div class="eyebrow">Enough compromises</div>
+    <h2>Your Bible should not<br>come with someone<br>else’s limits.</h2>
+    <p>If the books you read are scattered across separate volumes, marketplace editions, and formats you never wanted, bring them into one edition you actually control.</p>
+  </div>
+
+  <div class="control-problems">
+    <article>
+      <span class="problem-mark">01</span>
+      <h3>Tired of carrying a stack?</h3>
+      <p>When the books you need are not all included in one Bible, you end up moving between multiple volumes. Assemble one reading edition in the order you want.</p>
+    </article>
+    <article>
+      <span class="problem-mark">02</span>
+      <h3>Cannot find the right edition?</h3>
+      <p>Marketplace options often force a narrow collection—Jesus-only selections, Ethiopian canon editions, or apocrypha volumes that still leave something out.</p>
+    </article>
+    <article>
+      <span class="problem-mark">03</span>
+      <h3>Do not want the available format?</h3>
+      <p>Skip the softcover you never wanted. Export one finished file, then choose the paper, binding, printer, and production quality that suit you.</p>
+    </article>
+  </div>
+
+  <div class="control-result">
+    <div class="scattered-stack" aria-label="Example books selected from different editions">
+      <div class="mono">EXAMPLE: AVAILABLE NOW + THE ROADMAP</div>
+      <span><b>Genesis</b><small>KJV · AVAILABLE</small></span>
+      <span><b>Isaiah</b><small>WEB · COMING SOON</small></span>
+      <span><b>Wisdom of Solomon</b><small>BRENTON · COMING SOON</small></span>
+      <span><b>Book of Tobit</b><small>DOUAY–RHEIMS · COMING SOON</small></span>
+      <span><b>Book of Jubilees</b><small>IN THE WORKS</small></span>
+      <span><b>First Book of Enoch</b><small>IN THE WORKS</small></span>
+    </div>
+    <div class="control-arrow">→</div>
+    <div class="one-edition"><span class="mono">EXPORT SUMMARY</span><strong>1 complete edition</strong><small>6 BOOKS · MIXED SOURCES · PRINT + EBOOK</small></div>
+    <div class="result-copy"><div class="eyebrow">More than a selection</div><h3>Control the collection and the object.</h3><p>Add books. Remove books. Mix available sources. Rearrange everything. Export it again whenever your edition changes.</p><%= link_to "Build yours →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %></div>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="section-heading">
+    <div><div class="eyebrow">From the community</div><h2>No two Bibles<br>need be alike.</h2></div>
+    <%= link_to "See every public Bible →", explore_bibles_path, class: "text-link" %>
+  </div>
+
+  <% if @featured_bibles.any? %>
+    <div class="bible-grid">
+      <%= render partial: "bibles/card", collection: @featured_bibles, as: :bible %>
+    </div>
+  <% else %>
+    <div class="empty-poster">
+      <span class="mono">LIBRARY STATUS: WIDE OPEN</span>
+      <h3>The first shelf is waiting.</h3>
+      <p>Publish a Bible and it will show up here for other readers to discover and remix.</p>
+      <%= link_to "Make the first one", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
+    </div>
+  <% end %>
+</section>
+
+<section class="remix-section">
+  <div class="remix-copy">
+    <div class="eyebrow">Share / fork / keep going</div>
+    <h2>One edition can<br>start a hundred.</h2>
+    <p>Publish a link when your Bible is ready to travel. Anyone can read it, export it, or fork the whole structure into a new private draft—without changing your original.</p>
+    <ul class="feature-checks">
+      <li><span>01</span> Share one stable public link</li>
+      <li><span>02</span> Fork every book and version in order</li>
+      <li><span>03</span> Keep visible credit to the source edition</li>
+    </ul>
+    <%= link_to "Explore editions to fork →", explore_bibles_path, class: "button button-primary" %>
+  </div>
+
+  <div class="fork-map" aria-label="An example showing one Bible forked into new editions">
+    <article class="fork-card fork-original">
+      <span class="mono">ORIGINAL / PUBLIC</span>
+      <strong>The Open Canon</strong>
+      <small>12 books · by Maya</small>
+    </article>
+    <div class="fork-connector"><span>⑂</span><b>FORK</b></div>
+    <article class="fork-card fork-one">
+      <span class="mono">REMIX / PRIVATE</span>
+      <strong>Community Study Bible</strong>
+      <small>16 books · by Jonah</small>
+    </article>
+    <div class="fork-connector fork-connector-two"><span>⑂</span><b>FORK</b></div>
+    <article class="fork-card fork-two">
+      <span class="mono">REMIX / PUBLIC</span>
+      <strong>Reading Room Edition</strong>
+      <small>9 books · by Sunday Table</small>
+    </article>
+    <div class="lineage-note">Every branch remembers<br>where it began.</div>
+  </div>
+</section>
+
+<section class="audience-section">
+  <div class="audience-heading">
+    <div class="eyebrow">Use it your way</div>
+    <h2>Built for every<br>way of reading.</h2>
+    <p>Create a focused edition for private study, a shared group journey, worship, or serious academic work.</p>
+  </div>
+  <div class="audience-grid">
+    <article class="audience-card audience-self-study">
+      <span class="audience-number">01</span>
+      <div class="audience-icon" aria-hidden="true">I</div>
+      <h3>Self-study</h3>
+      <p>Build a personal reading edition around the questions, books, and translations you want to explore.</p>
+      <strong>FOCUS DEEPLY · READ FREELY</strong>
+    </article>
+    <article class="audience-card audience-group-study">
+      <span class="audience-number">02</span>
+      <div class="audience-icon" aria-hidden="true">II</div>
+      <h3>Group-led Bible studies</h3>
+      <p>Give every participant the same texts in the same order, ready for a leader-guided series or discussion.</p>
+      <strong>ONE GROUP · ONE SHARED EDITION</strong>
+    </article>
+    <article class="audience-card audience-worship">
+      <span class="audience-number">03</span>
+      <div class="audience-icon" aria-hidden="true">III</div>
+      <h3>Worship</h3>
+      <p>Assemble seasonal readings, service texts, or a congregation-wide edition for worship and reflection.</p>
+      <strong>GATHER · READ · RESPOND</strong>
+    </article>
+    <article class="audience-card audience-academia">
+      <span class="audience-number">04</span>
+      <div class="audience-icon" aria-hidden="true">IV</div>
+      <h3>Academia</h3>
+      <p>Build source collections for a course or research project, with side-by-side textual comparison coming soon.</p>
+      <strong>COMPARE SOURCES · FOLLOW QUESTIONS</strong>
+    </article>
+  </div>
+  <div class="audience-cta"><p>Start with one purpose. Build the exact edition it needs.</p><%= link_to "Make an edition →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-ink" %></div>
+</section>
+
+<section class="parallel-section">
+  <div class="parallel-copy">
+    <span class="coming-badge">COMING SOON</span>
+    <div class="eyebrow">For parallel-text readers</div>
+    <h2>Two texts.<br>One view.</h2>
+    <p>For readers who want to see how wording changes across translations, traditions, and editions. AnyBible’s parallel reader will place the same passage side by side without making you switch books or lose your place.</p>
+    <ul>
+      <li>Compare translation choices line by line</li>
+      <li>Lead a group through two readings at once</li>
+      <li>Build clearer academic and personal study notes</li>
+    </ul>
+    <%= link_to "Build with KJV now →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
+  </div>
+
+  <div class="parallel-preview" aria-label="Preview of the coming side-by-side comparison reader">
+    <div class="parallel-toolbar"><span class="mono">GENESIS 1</span><strong>PARALLEL READER</strong><span class="status-chip">PREVIEW</span></div>
+    <article>
+      <header><span>AVAILABLE NOW</span><strong>King James Version</strong></header>
+      <p><b>1</b> In the beginning God created the heaven and the earth.</p>
+      <p><b>2</b> And the earth was without form, and void...</p>
+    </article>
+    <div class="parallel-divider">⇄</div>
+    <article class="parallel-future">
+      <header><span>COMING SOON</span><strong>Geneva Bible</strong></header>
+      <p><b>1</b> In the beginning God created the heaven and the earth.</p>
+      <p><b>2</b> And the earth was without form and void...</p>
+    </article>
+    <footer><span>SCROLL TOGETHER</span><span>SWAP SIDES</span><span>CHOOSE EDITIONS</span></footer>
+  </div>
+</section>
+
+<section class="open-source-callout">
+  <div class="giant-asterisk">*</div>
+  <div><div class="eyebrow">A living library</div><h2>Ideas get better<br>when they can be forked.</h2></div>
+  <p>Every public Bible keeps a visible trail back to the edition that inspired it. Borrow the structure, change the versions, add the books you think were missing.</p>
+</section>

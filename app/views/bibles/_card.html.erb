@@ -1,0 +1,14 @@
+<article class="bible-card">
+  <%= link_to bible_path(bible), class: "cover-link" do %>
+    <div class="mini-cover cover-tone-<%= bible.id.to_i % 4 %>">
+      <span>ANYBIBLE / <%= bible.id.to_i.to_s.rjust(3, "0") %></span>
+      <strong><%= bible.title %></strong>
+      <small><%= bible.bible_books.size %> BOOKS</small>
+    </div>
+  <% end %>
+  <div class="card-meta">
+    <div class="avatar"><%= initials_for(bible.user) %></div>
+    <div><strong><%= link_to bible.title, bible_path(bible) %></strong><span>by <%= bible.user.display_name %></span></div>
+    <span class="fork-count">⑂ <%= bible.forks.size %></span>
+  </div>
+</article>

@@ -1,0 +1,22 @@
+<div class="book-row" data-composer-target="row" draggable="true" data-action="dragstart->composer#startDrag dragover->composer#rowDragOver dragend->composer#endDrag">
+  <%= form.hidden_field :id if form.object.persisted? %>
+  <%= form.hidden_field :position, data: { composer_target: "position" } %>
+  <%= form.hidden_field :_destroy, value: "0", data: { composer_target: "destroy" } %>
+  <div class="drag-grip" title="Drag to reorder" aria-hidden="true">⠿</div>
+  <div class="book-number" data-composer-target="number">01</div>
+  <div class="book-fields">
+    <div class="field-row">
+      <div class="field"><%= form.label :title, "Book title" %><%= form.text_field :title, placeholder: "Genesis", required: true %></div>
+      <div class="field field-version"><%= form.label :version, "Edition / source" %><%= form.select :version, BibleBook::AVAILABLE_VERSIONS, { prompt: "Choose one" } %></div>
+    </div>
+    <div class="file-line">
+      <%= form.file_field :source_file, accept: "application/pdf,.pdf", data: { composer_target: "source" } %>
+      <% if form.object.source_file.attached? %><span class="existing-file">BOOK FILE · <%= form.object.source_file.filename %> · <%= number_to_human_size(form.object.source_file.byte_size) %></span><% end %>
+    </div>
+    <details class="text-details">
+      <summary>Add formatted text for EPUB</summary>
+      <%= form.text_area :content, rows: 7, placeholder: "Paste clean book text here. Paragraph breaks will be preserved in the EPUB." %>
+    </details>
+  </div>
+  <button type="button" class="remove-book" data-action="composer#remove" aria-label="Remove book">×</button>
+</div>

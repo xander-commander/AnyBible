@@ -1,0 +1,42 @@
+<% content_for :title, "#{@bible.title} — AnyBible" %>
+<section class="reader-hero">
+  <div class="reader-cover cover-tone-<%= @bible.id.to_i % 4 %>">
+    <span>ANYBIBLE / <%= @bible.id.to_i.to_s.rjust(3, "0") %></span>
+    <strong><%= @bible.title %></strong>
+    <small>ASSEMBLED BY <%= @bible.user.display_name.upcase %></small>
+  </div>
+  <div class="reader-info">
+    <div class="eyebrow"><%= @bible.public? ? "Public edition" : "Private draft" %></div>
+    <h1><%= @bible.title %></h1>
+    <p class="reader-description"><%= @bible.description.presence || "A custom scripture collection assembled on AnyBible." %></p>
+    <div class="maker"><span class="avatar avatar-large"><%= initials_for(@bible.user) %></span><div><small>ASSEMBLED BY</small><strong><%= @bible.user.display_name %></strong></div></div>
+    <% if @bible.forked_from %><p class="lineage">⑂ Forked from <%= link_to @bible.forked_from.title, bible_path(@bible.forked_from) %></p><% end %>
+    <div class="reader-actions">
+      <% if user_signed_in? && @bible.user == current_user %><%= link_to "Edit edition", edit_bible_path(@bible), class: "button button-outline" %><% else %><%= button_to "Fork this Bible", fork_bible_path(@bible), class: "button button-primary" %><% end %>
+      <button class="button button-outline" type="button" data-controller="share" data-action="share#copy" data-share-url-value="<%= bible_url(@bible) %>">Copy share link</button>
+    </div>
+  </div>
+</section>
+
+<section class="reader-body" data-controller="export" data-export-title-value="<%= @bible.title %>">
+  <script type="application/json" data-export-target="data"><%= raw json_escape(bible_export_data(@bible).to_json) %></script>
+  <div class="contents-panel">
+    <div class="contents-head"><div><div class="eyebrow">Contents</div><h2><%= @books.size %> books in this edition</h2></div><span class="mono"><%= @books.count { |b| b.source_file.attached? } %> BOOK FILES</span></div>
+    <% if @books.any? %>
+      <ol class="contents-list">
+        <% @books.each do |book| %>
+          <li><span><%= (book.position + 1).to_s.rjust(2, "0") %></span><div><strong><%= book.title %></strong><small><%= book.version.presence || "Custom edition" %></small></div><div class="format-pills"><% if book.source_file.attached? %><span>PRINT</span><% end %><% if book.content.present? %><span>EBOOK</span><% end %></div></li>
+        <% end %>
+      </ol>
+    <% else %>
+      <div class="inline-empty">This edition has a title, but no books yet.</div>
+    <% end %>
+  </div>
+
+  <aside class="export-panel">
+    <span class="eyebrow">Take it with you</span><h2>Export edition</h2><p>Your edition is assembled locally in your browser. AnyBible does not send it to a third-party converter.</p>
+    <button type="button" class="export-button" data-action="export#pdf"><span><strong>PDF</strong><small>Download the complete print edition</small></span><b>↓</b></button>
+    <button type="button" class="export-button" data-action="export#epub"><span><strong>EPUB</strong><small>Build from formatted book text</small></span><b>↓</b></button>
+    <div class="export-status" data-export-target="status" aria-live="polite"></div>
+  </aside>
+</section>

@@ -1,0 +1,82 @@
+class BiblesController < ApplicationController
+  before_action :authenticate_user!, except: %i[show explore]
+  before_action :set_bible, only: %i[show edit update destroy fork]
+  before_action :ensure_visible!, only: %i[show fork]
+  before_action :ensure_owner!, only: %i[edit update destroy]
+
+  def index
+    @bibles = current_user.bibles.includes(:bible_books, :forked_from).recent
+  end
+
+  def explore
+    @bibles = Bible.published.includes(:user, :bible_books, :forked_from).recent
+  end
+
+  def show
+    @books = @bible.bible_books.with_attached_source_file
+  end
+
+  def new
+    @bible = current_user.bibles.new(public: false)
+  end
+
+  def create
+    @bible = current_user.bibles.new(bible_params)
+    normalize_positions
+    if @bible.save
+      redirect_to edit_bible_path(@bible), notice: "Your Bible was created. Keep shaping it here."
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  def edit
+  end
+
+  def update
+    @bible.assign_attributes(bible_params)
+    normalize_positions
+    if @bible.save
+      redirect_to edit_bible_path(@bible), notice: "Changes saved."
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    @bible.destroy!
+    redirect_to bibles_path, notice: "Bible deleted."
+  end
+
+  def fork
+    copy = @bible.fork_for(current_user)
+    redirect_to edit_bible_path(copy), notice: "Fork created. It is private until you publish it."
+  end
+
+  private
+
+  def set_bible
+    @bible = Bible.find_by!(slug: params[:slug])
+  end
+
+  def ensure_visible!
+    return if @bible.public? || (user_signed_in? && @bible.user == current_user)
+
+    raise ActiveRecord::RecordNotFound
+  end
+
+  def ensure_owner!
+    raise ActiveRecord::RecordNotFound unless @bible.user == current_user
+  end
+
+  def bible_params
+    params.require(:bible).permit(
+      :title, :description, :public,
+      bible_books_attributes: %i[id title version content position source_file _destroy]
+    )
+  end
+
+  def normalize_positions
+    @bible.bible_books.reject(&:marked_for_destruction?).sort_by { |book| book.position.to_i }.each_with_index { |book, index| book.position = index }
+  end
+end

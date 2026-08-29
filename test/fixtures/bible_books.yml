@@ -1,0 +1,13 @@
+genesis:
+  bible: public_bible
+  title: Genesis
+  version: King James Version
+  content: In the beginning.
+  position: 0
+
+jubilees:
+  bible: public_bible
+  title: Jubilees
+  version: King James Version
+  content: A second book.
+  position: 1

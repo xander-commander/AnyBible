@@ -1,0 +1,64 @@
+<%= form_with model: bible, class: "composer-form", data: { controller: "composer", action: "submit->composer#prepareSubmit" } do |form| %>
+  <% if bible.errors.any? %>
+    <div class="error-panel"><strong>Something needs attention:</strong><ul><% bible.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div>
+  <% end %>
+
+  <div class="composer-layout">
+    <aside class="composer-sidebar">
+      <div class="eyebrow">Edition details</div>
+      <div class="field">
+        <%= form.label :title %>
+        <%= form.text_field :title, required: true, maxlength: 100, placeholder: "The Open Canon" %>
+      </div>
+      <div class="field">
+        <%= form.label :description, "A note to readers" %>
+        <%= form.text_area :description, rows: 5, maxlength: 500, placeholder: "What holds this collection together?" %>
+      </div>
+      <label class="switch-field">
+        <%= form.check_box :public %>
+        <span class="switch" aria-hidden="true"></span>
+        <span><strong>Public edition</strong><small>Anyone can read and fork it.</small></span>
+      </label>
+      <% if bible.persisted? %>
+        <div class="share-box"><span class="mono">SHARE LINK</span><%= link_to bible_url(bible), bible_path(bible) %></div>
+      <% end %>
+    </aside>
+
+    <section class="composer-workbench">
+      <div class="workbench-head">
+        <div><div class="eyebrow">Book order</div><h2>Build the stack</h2><p>Drag books into order. The first book becomes the first page.</p></div>
+        <span class="count-badge" data-composer-target="count">0 books</span>
+      </div>
+
+      <div class="dropzone" data-composer-target="dropzone" data-action="dragover->composer#dragOver dragleave->composer#dragLeave drop->composer#drop click->composer#openPicker keydown.enter->composer#openPicker keydown.space->composer#openPicker" tabindex="0" role="button">
+        <%= file_field_tag :book_picker, multiple: true, accept: "application/pdf,.pdf", class: "visually-hidden", data: { composer_target: "picker", action: "change->composer#pick" } %>
+        <span class="drop-icon">＋</span><strong>Drop books here</strong><small>or click to choose book files</small>
+        <button type="button" class="inline-add" data-action="composer#addBlank">Add a text-only book instead</button>
+      </div>
+
+      <div class="book-queue" data-composer-target="list">
+        <%= form.fields_for :bible_books do |book_form| %>
+          <%= render "book_fields", form: book_form %>
+        <% end %>
+      </div>
+
+      <template data-composer-target="template">
+        <%= form.fields_for :bible_books, BibleBook.new, child_index: "NEW_RECORD" do |book_form| %>
+          <%= render "book_fields", form: book_form %>
+        <% end %>
+      </template>
+
+      <div class="composer-footer">
+        <% if bible.persisted? %><%= link_to "Preview edition", bible_path(bible), class: "text-link" %><% else %><span></span><% end %>
+        <%= form.submit bible.persisted? ? "Save changes" : "Create Bible", class: "button button-primary" %>
+      </div>
+    </section>
+  </div>
+<% end %>
+
+<% if bible.persisted? %>
+  <div class="danger-zone page-shell-narrow">
+    <div><strong>Delete this Bible</strong><p>This removes its record and uploaded books. Existing forks stay independent.</p></div>
+    <%= button_to "Delete Bible", bible_path(bible), method: :delete, class: "button button-danger", data: { turbo_confirm: "Delete #{bible.title}? This cannot be undone." } %>
+  </div>
+<% end %>

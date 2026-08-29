@@ -1,0 +1,10 @@
+<% content_for :title, "#{@library_text.title} — AnyBible Admin" %>
+<section class="admin-shell">
+  <div class="admin-record-head"><div><%= link_to "← Text library", admin_root_path, class: "text-link" %><div class="eyebrow"><%= @library_text.collection_name %></div><h1><%= @library_text.title %></h1><p><%= @library_text.version.presence || "No version or source specified" %></p></div><div><span class="badge <%= "badge-live" if @library_text.status == "available" %>"><%= @library_text.status_name %></span><%= link_to "Edit text", edit_admin_library_text_path(@library_text), class: "button button-primary" %></div></div>
+  <div class="admin-record-grid">
+    <section><div class="eyebrow">Source file</div><% if @library_text.source_file.attached? %><div class="file-record"><strong><%= @library_text.source_file.filename %></strong><span><%= number_to_human_size(@library_text.source_file.byte_size) %></span><%= link_to "Open file ↗", rails_blob_path(@library_text.source_file, disposition: "inline"), target: "_blank", rel: "noopener", class: "button button-small button-outline" %></div><% else %><div class="admin-empty">No file uploaded.</div><% end %></section>
+    <section><div class="eyebrow">Editorial notes</div><p class="record-notes"><%= @library_text.notes.presence || "No editorial notes yet." %></p></section>
+  </div>
+  <section class="admin-formatted-preview"><div class="eyebrow">EPUB text</div><% if @library_text.formatted_text.present? %><div><%= simple_format(@library_text.formatted_text) %></div><% else %><div class="admin-empty">No formatted text saved yet.</div><% end %></section>
+  <div class="danger-zone"><div><strong>Remove this library text</strong><p>This deletes the record and its uploaded file.</p></div><%= button_to "Delete text", admin_library_text_path(@library_text), method: :delete, class: "button button-danger", data: { turbo_confirm: "Delete #{@library_text.title}?" } %></div>
+</section>

@@ -1,0 +1,29 @@
+<% content_for :title, "My Bibles — AnyBible" %>
+<section class="page-shell">
+  <div class="page-heading">
+    <div><div class="eyebrow">Your workbench</div><h1>My Bibles</h1><p>Draft, publish, export, and keep remixing.</p></div>
+    <%= link_to "+ New Bible", new_bible_path, class: "button button-primary" %>
+  </div>
+
+  <% if @bibles.any? %>
+    <div class="dashboard-list">
+      <% @bibles.each do |bible| %>
+        <article class="dashboard-row">
+          <div class="spine-mark"><%= bible.title.first.upcase %></div>
+          <div class="dashboard-main">
+            <div class="dashboard-labels"><span class="badge <%= bible.public? ? "badge-live" : "" %>"><%= bible.public? ? "Public" : "Draft" %></span><span class="mono"><%= bible.bible_books.size %> books</span></div>
+            <h2><%= link_to bible.title, edit_bible_path(bible) %></h2>
+            <p><%= bible.description.presence || "No description yet." %></p>
+            <% if bible.forked_from %><span class="fork-line">Forked from <%= link_to bible.forked_from.title, bible_path(bible.forked_from) %></span><% end %>
+          </div>
+          <div class="dashboard-actions">
+            <%= link_to "Read", bible_path(bible), class: "text-link" %>
+            <%= link_to "Edit", edit_bible_path(bible), class: "button button-small button-outline" %>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="empty-poster"><span class="mono">SHELF 00</span><h3>You have a blank shelf.</h3><p>Start with a title, then drop in the books you have been formatting.</p><%= link_to "Create your first Bible", new_bible_path, class: "button button-primary" %></div>
+  <% end %>
+</section>

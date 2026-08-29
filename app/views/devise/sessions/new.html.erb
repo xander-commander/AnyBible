@@ -1,0 +1,14 @@
+<% content_for :title, "Login — AnyBible" %>
+<section class="auth-page">
+  <div class="auth-poster"><span class="eyebrow">Welcome back</span><h1>Return to<br>the workbench.</h1><p>Your drafts, public editions, and forks are right where you left them.</p><div class="poster-note">READ / REMIX / RELEASE</div></div>
+  <div class="auth-card">
+    <h2>Login</h2><p>Keep building your library.</p>
+    <%= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| %>
+      <div class="field"><%= f.label :email %><%= f.email_field :email, autofocus: true, autocomplete: "email", placeholder: "reader@example.com" %></div>
+      <div class="field"><%= f.label :password %><%= f.password_field :password, autocomplete: "current-password", placeholder: "••••••••" %></div>
+      <% if devise_mapping.rememberable? %><label class="checkbox-field"><%= f.check_box :remember_me %><span>Keep me logged in</span></label><% end %>
+      <%= f.submit "Login →", class: "button button-primary button-full" %>
+    <% end %>
+    <%= render "devise/shared/links" %>
+  </div>
+</section>

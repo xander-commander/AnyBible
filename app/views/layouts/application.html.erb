@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Anybible" %></title>
+    <title><%= content_for(:title) || "AnyBible — build custom Bibles" %></title>
+    <meta name="description" content="Build, remix, share, and export a Bible from the books and versions that speak to you.">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Anybible">
@@ -20,15 +21,46 @@
 
     <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <script src="/pdf-lib.min.js" defer></script>
     <%= javascript_importmap_tags %>
   </head>
 
   <body>
-    <main class="container mx-auto mt-28 px-5 flex">
-      <% flash.each do |key, value| %>
-  		  <p class="<%= key %>"><%= value %></p>
-		<% end %>
-      <%= yield %>
-    </main>
+    <header class="site-header">
+      <%= link_to root_path, class: "wordmark", aria: { label: "AnyBible home" } do %>
+        <span>AnyBible</span>
+      <% end %>
+      <nav class="site-nav" aria-label="Main navigation">
+        <%= link_to "Explore", explore_bibles_path %>
+        <% if user_signed_in? %>
+          <% if current_user.admin? %><%= link_to "Admin", admin_root_path %><% end %>
+          <%= link_to "My Bibles", bibles_path %>
+          <%= link_to "New Bible", new_bible_path, class: "button button-small button-ink" %>
+          <%= button_to "Log out", destroy_user_session_path, method: :delete, class: "nav-button" %>
+        <% else %>
+          <%= link_to "Login", new_user_session_path %>
+          <%= link_to "Start making", new_user_registration_path, class: "button button-small button-ink" %>
+        <% end %>
+      </nav>
+    </header>
+
+    <% if flash.any? %>
+      <div class="flash-stack" aria-live="polite">
+        <% flash.each do |key, value| %>
+          <div class="flash <%= key %>" data-controller="flash">
+            <span><%= value %></span>
+            <button type="button" data-action="flash#dismiss" aria-label="Dismiss notification">×</button>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <main><%= yield %></main>
+
+    <footer class="site-footer">
+      <div class="footer-wordmark">AnyBible</div>
+      <p>Make a canon. Make it yours. Share the source.</p>
+      <div class="footer-legal"><%= link_to "Terms of Service", terms_path %><%= link_to "Privacy Policy", privacy_path %></div>
+    </footer>
   </body>
 </html>

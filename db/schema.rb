@@ -10,19 +10,102 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_28_234546) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_29_010300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.bigint "record_id", null: false
+    t.string "record_type", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.string "content_type"
+    t.datetime "created_at", null: false
+    t.string "filename", null: false
+    t.string "key", null: false
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "bible_books", force: :cascade do |t|
+    t.bigint "bible_id", null: false
+    t.text "content"
+    t.datetime "created_at", null: false
+    t.integer "position", default: 0, null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.string "version"
+    t.index ["bible_id", "position"], name: "index_bible_books_on_bible_id_and_position"
+    t.index ["bible_id"], name: "index_bible_books_on_bible_id"
+  end
+
+  create_table "bibles", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.bigint "forked_from_id"
+    t.boolean "public", default: false, null: false
+    t.string "slug", null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["forked_from_id"], name: "index_bibles_on_forked_from_id"
+    t.index ["public", "updated_at"], name: "index_bibles_on_public_and_updated_at"
+    t.index ["slug"], name: "index_bibles_on_slug", unique: true
+    t.index ["user_id"], name: "index_bibles_on_user_id"
+  end
+
+  create_table "library_texts", force: :cascade do |t|
+    t.string "collection", null: false
+    t.datetime "created_at", null: false
+    t.text "formatted_text"
+    t.text "notes"
+    t.integer "position", default: 0, null: false
+    t.string "status", default: "in_progress", null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "uploaded_by_id"
+    t.string "version"
+    t.index ["collection", "position"], name: "index_library_texts_on_collection_and_position"
+    t.index ["collection", "title"], name: "index_library_texts_on_collection_and_title"
+    t.index ["uploaded_by_id"], name: "index_library_texts_on_uploaded_by_id"
+  end
+
   create_table "users", force: :cascade do |t|
+    t.boolean "admin", default: false, null: false
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
+    t.datetime "privacy_accepted_at"
+    t.string "privacy_version"
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
+    t.datetime "terms_accepted_at"
+    t.string "terms_version"
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
+
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "bible_books", "bibles"
+  add_foreign_key "bibles", "bibles", column: "forked_from_id"
+  add_foreign_key "bibles", "users"
+  add_foreign_key "library_texts", "users", column: "uploaded_by_id"
 end

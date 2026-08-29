@@ -1,0 +1,42 @@
+<% content_for :title, "Text Library — AnyBible Admin" %>
+
+<section class="admin-shell">
+  <div class="admin-heading">
+    <div><div class="eyebrow">AnyBible administration</div><h1>Text library</h1><p>Upload, organize, and prepare the individual texts that power future editions.</p></div>
+    <%= link_to "+ Add a text", new_admin_library_text_path, class: "button button-primary" %>
+  </div>
+
+  <div class="admin-stats">
+    <div><strong><%= LibraryText.count %></strong><span>TOTAL TEXTS</span></div>
+    <div><strong><%= LibraryText.where(status: "available").count %></strong><span>READY</span></div>
+    <div><strong><%= LibraryText.where(status: "in_progress").count %></strong><span>IN THE WORKS</span></div>
+    <div><strong><%= LibraryText.joins(:source_file_attachment).count %></strong><span>FILES UPLOADED</span></div>
+  </div>
+
+  <nav class="admin-shelf-links" aria-label="Library collections">
+    <% LibraryText::COLLECTIONS.each do |name, key| %><a href="#<%= key %>"><%= name %></a><% end %>
+  </nav>
+
+  <div class="admin-shelves">
+    <% LibraryText::COLLECTIONS.each_with_index do |(name, key), index| %>
+      <% texts = @library_texts.fetch(key, []) %>
+      <section class="admin-shelf" id="<%= key %>">
+        <header><div><span class="mono"><%= (index + 1).to_s.rjust(2, "0") %> / COLLECTION</span><h2><%= name %></h2></div><div><span class="count-badge"><%= texts.size %> texts</span><%= link_to "+ Add here", new_admin_library_text_path(collection: key), class: "text-link" %></div></header>
+        <% if texts.any? %>
+          <div class="admin-text-list">
+            <% texts.each do |text| %>
+              <article>
+                <div class="admin-text-order"><%= text.position.to_s.rjust(2, "0") %></div>
+                <div><span class="badge <%= "badge-live" if text.status == "available" %>"><%= text.status_name %></span><h3><%= link_to text.title, admin_library_text_path(text) %></h3><p><%= text.version.presence || "No source/version specified" %></p></div>
+                <div class="admin-file-state"><strong><%= text.source_file.attached? ? "FILE READY" : "NO FILE" %></strong><small><%= text.formatted_text.present? ? "TEXT READY" : "NO EPUB TEXT" %></small></div>
+                <%= link_to "Edit", edit_admin_library_text_path(text), class: "button button-small button-outline" %>
+              </article>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="admin-empty"><p>No texts on this shelf yet.</p><%= link_to "Add the first one →", new_admin_library_text_path(collection: key), class: "text-link" %></div>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+</section>
