@@ -1,30 +1,23 @@
-<%= form_with model: [ :admin, library_text ], class: "admin-form" do |form| %>
+<% bible_version = local_assigns[:bible_version] %>
+<% form_model = bible_version && library_text.new_record? ? [:admin, bible_version, library_text] : [:admin, library_text] %>
+<%= form_with model: form_model, class: "admin-form" do |form| %>
   <% if library_text.errors.any? %><div class="error-panel"><strong>Something needs attention:</strong><ul><% library_text.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div><% end %>
-
   <div class="admin-form-grid">
     <section>
-      <div class="form-section-title"><span>01</span><div><h2>Identity</h2><p>Name the work and place it on the right shelf.</p></div></div>
-      <div class="field"><%= form.label :title, "Text or book title" %><%= form.text_field :title, required: true, placeholder: "Book of Jubilees" %></div>
-      <div class="field"><%= form.label :version, "Bible version / source edition" %><%= form.text_field :version, placeholder: "King James Version, R. H. Charles, manuscript source…" %></div>
-      <div class="field-row">
-        <div class="field"><%= form.label :collection, "Library shelf" %><%= form.select :collection, LibraryText::COLLECTIONS, {}, required: true %></div>
-        <div class="field"><%= form.label :status %><%= form.select :status, LibraryText::STATUSES, {}, required: true %></div>
-      </div>
-      <div class="field"><%= form.label :position, "Shelf order" %><%= form.number_field :position, min: 0 %></div>
+      <div class="form-section-title"><span>01</span><div><h2><%= bible_version ? "Book identity" : "Identity" %></h2><p><%= bible_version ? "Add one book inside #{bible_version.name}." : "Name the work and place it on the right shelf." %></p></div></div>
+      <% if bible_version %><div class="parent-version-box"><span class="eyebrow">Bible version</span><strong><%= bible_version.name %></strong><small><%= bible_version.abbreviation.presence %></small></div><% end %>
+      <div class="field"><%= form.label :title, bible_version ? "Book title" : "Text title" %><%= form.text_field :title, required: true, placeholder: bible_version ? "Esther" : "Book of Jubilees" %></div>
+      <% unless bible_version %><div class="field"><%= form.label :version, "Source edition" %><%= form.text_field :version, placeholder: "R. H. Charles, manuscript source…" %></div><% end %>
+      <div class="field-row"><% unless bible_version %><div class="field"><%= form.label :collection, "Library shelf" %><%= form.select :collection, LibraryText::COLLECTIONS.except("Bible versions"), {}, required: true %></div><% end %><div class="field"><%= form.label :status %><%= form.select :status, LibraryText::STATUSES, {}, required: true %></div></div>
+      <div class="field"><%= form.label :position, bible_version ? "Book order" : "Shelf order" %><%= form.number_field :position, min: 0 %></div>
       <div class="field"><%= form.label :notes, "Editorial notes" %><%= form.text_area :notes, rows: 6, placeholder: "Provenance, formatting status, missing pages, rights notes…" %></div>
     </section>
-
     <section>
       <div class="form-section-title"><span>02</span><div><h2>Files & text</h2><p>Keep the print source and ebook-ready text together.</p></div></div>
-      <div class="admin-upload-box">
-        <%= form.label :source_file, library_text.source_file.attached? ? "Replace uploaded book" : "Upload book file" %>
-        <%= form.file_field :source_file, accept: "application/pdf,.pdf" %>
-        <small>PDF · maximum 100 MB</small>
-        <% if library_text.source_file.attached? %><div class="current-upload"><strong>Current file</strong><span><%= library_text.source_file.filename %> · <%= number_to_human_size(library_text.source_file.byte_size) %></span></div><% end %>
-      </div>
+      <div class="admin-upload-box"><%= form.label :source_file, library_text.source_file.attached? ? "Replace uploaded book" : "Upload book file" %><%= form.file_field :source_file, accept: "application/pdf,.pdf" %><small>PDF · maximum 100 MB</small><% if library_text.source_file.attached? %><div class="current-upload"><strong>Current file</strong><span><%= library_text.source_file.filename %> · <%= number_to_human_size(library_text.source_file.byte_size) %></span></div><% end %></div>
       <div class="field formatted-text-field"><%= form.label :formatted_text, "Formatted text for EPUB" %><%= form.text_area :formatted_text, rows: 20, placeholder: "Paste the clean, finalized text here…" %><small>Paragraph breaks are preserved during ebook generation.</small></div>
     </section>
   </div>
-
-  <div class="admin-form-actions"><%= link_to "Cancel", library_text.persisted? ? admin_library_text_path(library_text) : admin_root_path, class: "text-link" %><%= form.submit library_text.persisted? ? "Save changes" : "Save text", class: "button button-primary" %></div>
+  <% cancel_path = library_text.persisted? ? admin_library_text_path(library_text) : (bible_version ? admin_bible_version_path(bible_version) : admin_root_path) %>
+  <div class="admin-form-actions"><%= link_to "Cancel", cancel_path, class: "text-link" %><%= form.submit library_text.persisted? ? "Save changes" : (bible_version ? "Save book" : "Save text"), class: "button button-primary" %></div>
 <% end %>

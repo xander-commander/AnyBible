@@ -22,6 +22,37 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     get admin_root_url
     assert_response :success
     assert_select ".admin-shelf", LibraryText::COLLECTIONS.size
+    assert_select "a", "+ Add Bible version"
+  end
+
+  test "administrator creates a Bible version before uploading its books" do
+    sign_in users(:admin)
+
+    assert_difference("BibleVersion.count") do
+      post admin_bible_versions_url, params: {
+        bible_version: { name: "King James Version", abbreviation: "KJV", status: "available", position: 1 }
+      }
+    end
+
+    version = BibleVersion.order(:created_at).last
+    assert_redirected_to admin_bible_version_url(version)
+
+    assert_difference("LibraryText.count") do
+      post admin_bible_version_library_texts_url(version), params: {
+        library_text: {
+          title: "Esther",
+          status: "available",
+          formatted_text: "Now it came to pass.",
+          position: 17
+        }
+      }
+    end
+
+    book = LibraryText.order(:created_at).last
+    assert_redirected_to admin_bible_version_url(version)
+    assert_equal version, book.bible_version
+    assert_equal "bible_versions", book.collection
+    assert_equal "King James Version", book.version
   end
 
   test "administrator can save an individual text" do

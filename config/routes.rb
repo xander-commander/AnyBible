@@ -8,6 +8,9 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "library_texts#index"
+    resources :bible_versions, except: :index do
+      resources :library_texts, only: %i[new create]
+    end
     resources :library_texts
   end
 

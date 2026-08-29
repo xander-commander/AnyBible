@@ -7,6 +7,11 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     get bible_url(bibles(:public_bible))
     assert_response :success
     assert_select "h1", "The Open Canon"
+    assert_select "[data-export-min-print-pages-value='24']"
+    assert_select "[data-export-max-print-pages-value='800']"
+    assert_select "[data-export-target='printReadiness']", /Checking page count/
+    assert_select "[data-export-target='volumeOrganizer'][hidden]"
+    assert_select "[data-export-target='volumeList']", count: 2
   end
 
   test "private Bible is hidden from strangers" do

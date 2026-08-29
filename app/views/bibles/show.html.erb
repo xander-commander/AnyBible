@@ -18,7 +18,7 @@
   </div>
 </section>
 
-<section class="reader-body" data-controller="export" data-export-title-value="<%= @bible.title %>">
+<section class="reader-body" data-controller="export" data-export-title-value="<%= @bible.title %>" data-export-min-print-pages-value="24" data-export-max-print-pages-value="800">
   <script type="application/json" data-export-target="data"><%= raw json_escape(bible_export_data(@bible).to_json) %></script>
   <div class="contents-panel">
     <div class="contents-head"><div><div class="eyebrow">Contents</div><h2><%= @books.size %> books in this edition</h2></div><span class="mono"><%= @books.count { |b| b.source_file.attached? } %> BOOK FILES</span></div>
@@ -31,6 +31,26 @@
     <% else %>
       <div class="inline-empty">This edition has a title, but no books yet.</div>
     <% end %>
+
+    <section class="volume-organizer" data-export-target="volumeOrganizer" hidden>
+      <div class="volume-organizer-head">
+        <div><span class="eyebrow">Two-volume edition</span><h2>Divide the stack</h2></div>
+        <p>Drag books between volumes. Each book stays intact and the order shown here becomes the export order.</p>
+      </div>
+      <div class="volume-grid">
+        <% ["I", "II"].each do |volume| %>
+          <section class="volume-column">
+            <header><div><span>VOLUME</span><strong><%= volume %></strong></div><b data-export-target="volumePageCount">0 / 800 pages</b></header>
+            <div class="volume-list" data-export-target="volumeList" data-action="dragover->export#volumeDragOver dragleave->export#volumeDragLeave drop->export#volumeDrop"></div>
+          </section>
+        <% end %>
+      </div>
+      <div class="volume-export-actions">
+        <button type="button" class="button button-primary" data-export-target="volumePdfButton" data-action="export#pdfVolumes">Download 2 PDFs</button>
+        <button type="button" class="button button-outline" data-export-target="volumeEpubButton" data-action="export#epubVolumes">Download 2 EPUBs</button>
+        <p class="volume-status" data-export-target="volumeStatus" aria-live="polite"></p>
+      </div>
+    </section>
   </div>
 
   <aside class="export-panel">
@@ -38,5 +58,13 @@
     <button type="button" class="export-button" data-action="export#pdf"><span><strong>PDF</strong><small>Download the complete print edition</small></span><b>↓</b></button>
     <button type="button" class="export-button" data-action="export#epub"><span><strong>EPUB</strong><small>Build from formatted book text</small></span><b>↓</b></button>
     <div class="export-status" data-export-target="status" aria-live="polite"></div>
+    <div class="print-readiness" data-export-target="printReadiness" aria-live="polite">
+      <span class="eyebrow">Lulu print readiness</span>
+      <strong>Checking page count…</strong>
+      <p data-export-target="printMessage">AnyBible is checking the combined length of your book files.</p>
+      <% if user_signed_in? && @bible.user == current_user %>
+        <%= link_to "Add another book →", edit_bible_path(@bible), class: "print-readiness-link", data: { export_target: "addBookLink" }, hidden: true %>
+      <% end %>
+    </div>
   </aside>
 </section>

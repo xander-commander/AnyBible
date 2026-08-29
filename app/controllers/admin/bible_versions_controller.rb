@@ -1,0 +1,50 @@
+module Admin
+  class BibleVersionsController < BaseController
+    before_action :set_bible_version, only: %i[show edit update destroy]
+
+    def show
+      @books = @bible_version.library_texts.with_attached_source_file
+    end
+
+    def new
+      @bible_version = BibleVersion.new(status: "in_progress")
+    end
+
+    def create
+      @bible_version = BibleVersion.new(bible_version_params)
+      @bible_version.uploaded_by = current_user
+      if @bible_version.save
+        redirect_to admin_bible_version_path(@bible_version), notice: "#{@bible_version.name} was added. You can upload its books now."
+      else
+        render :new, status: :unprocessable_entity
+      end
+    end
+
+    def edit
+    end
+
+    def update
+      if @bible_version.update(bible_version_params)
+        redirect_to admin_bible_version_path(@bible_version), notice: "Bible version updated."
+      else
+        render :edit, status: :unprocessable_entity
+      end
+    end
+
+    def destroy
+      name = @bible_version.name
+      @bible_version.destroy!
+      redirect_to admin_root_path, notice: "#{name} and its uploaded books were removed."
+    end
+
+    private
+
+    def set_bible_version
+      @bible_version = BibleVersion.find(params[:id])
+    end
+
+    def bible_version_params
+      params.require(:bible_version).permit(:name, :abbreviation, :status, :notes, :position)
+    end
+  end
+end

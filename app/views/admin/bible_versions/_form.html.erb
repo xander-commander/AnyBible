@@ -1,0 +1,8 @@
+<%= form_with model: [:admin, bible_version], class: "admin-form admin-version-form" do |form| %>
+  <% if bible_version.errors.any? %><div class="error-panel"><strong>Something needs attention:</strong><ul><% bible_version.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div><% end %>
+  <div class="admin-form-grid">
+    <section><div class="form-section-title"><span>01</span><div><h2>Version identity</h2><p>Create the parent version before adding its books.</p></div></div><div class="field"><%= form.label :name, "Full version name" %><%= form.text_field :name, required: true, placeholder: "King James Version" %></div><div class="field"><%= form.label :abbreviation %><%= form.text_field :abbreviation, maxlength: 24, placeholder: "KJV" %></div><div class="field-row"><div class="field"><%= form.label :status %><%= form.select :status, BibleVersion::STATUSES, {}, required: true %></div><div class="field"><%= form.label :position, "Display order" %><%= form.number_field :position, min: 0 %></div></div></section>
+    <section><div class="form-section-title"><span>02</span><div><h2>Editorial record</h2><p>Record rights, provenance, formatting standards, or production notes once for the whole version.</p></div></div><div class="field"><%= form.label :notes %><%= form.text_area :notes, rows: 14, placeholder: "Public-domain status, source files, typography standard, revision notes…" %></div></section>
+  </div>
+  <div class="admin-form-actions"><%= link_to "Cancel", bible_version.persisted? ? admin_bible_version_path(bible_version) : admin_root_path, class: "text-link" %><%= form.submit bible_version.persisted? ? "Save version" : "Create version", class: "button button-primary" %></div>
+<% end %>

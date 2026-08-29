@@ -1,2 +1,2 @@
 <% content_for :title, "Edit #{@library_text.title} — AnyBible Admin" %>
-<section class="admin-shell"><div class="admin-heading"><div><div class="eyebrow">Text library / editing</div><h1><%= @library_text.title %></h1><p>Update its shelf, source, files, or production status.</p></div></div><%= render "form", library_text: @library_text %></section>
+<section class="admin-shell"><div class="admin-heading"><div><div class="eyebrow"><%= @bible_version ? "#{@bible_version.name} / editing book" : "Text library / editing" %></div><h1><%= @library_text.title %></h1><p>Update its source, files, order, or production status.</p></div></div><%= render "form", library_text: @library_text, bible_version: @bible_version %></section>

@@ -1,8 +1,23 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["data", "status"]
-  static values = { title: String }
+  static targets = [
+    "data", "status", "printReadiness", "printMessage", "addBookLink",
+    "volumeOrganizer", "volumeList", "volumePageCount", "volumeStatus",
+    "volumePdfButton", "volumeEpubButton"
+  ]
+  static values = {
+    title: String,
+    minPrintPages: { type: Number, default: 24 },
+    maxPrintPages: { type: Number, default: 800 }
+  }
+
+  connect() {
+    this.pdfDocuments = new Map()
+    this.bookPageCounts = []
+    this.draggedVolumeItem = null
+    this.updatePrintReadiness()
+  }
 
   get books() {
     return JSON.parse(this.dataTarget.textContent)
@@ -17,9 +32,7 @@ export default class extends Controller {
       this.setStatus(`Assembling ${sources.length} book${sources.length === 1 ? "" : "s"}…`)
       const merged = await window.PDFLib.PDFDocument.create()
       for (const source of sources) {
-        const response = await fetch(source.pdf_url)
-        if (!response.ok) throw new Error(`Could not load ${source.filename}`)
-        const document = await window.PDFLib.PDFDocument.load(await response.arrayBuffer(), { ignoreEncryption: false })
+        const document = await this.loadPdf(source)
         const pages = await merged.copyPages(document, document.getPageIndices())
         pages.forEach(page => merged.addPage(page))
       }
@@ -31,37 +44,298 @@ export default class extends Controller {
     }
   }
 
+  async updatePrintReadiness() {
+    if (!this.hasPrintReadinessTarget || !this.hasPrintMessageTarget) return
+
+    const sources = this.books.filter(book => book.pdf_url)
+    if (!sources.length) {
+      this.showPrintReadiness("not-ready", "No printable pages yet", "Add a book with a print file to prepare this edition for Lulu.")
+      this.toggleAddBookLink(true)
+      return
+    }
+
+    if (!window.PDFLib) {
+      this.showPrintReadiness("unknown", "Page count unavailable", "Refresh the page so AnyBible can check whether this edition is ready for print.")
+      return
+    }
+
+    try {
+      const pageCounts = await Promise.all(this.books.map(async (book, index) => {
+        if (!book.pdf_url) return 0
+
+        const document = await this.loadPdf(book)
+        this.bookPageCounts[index] = document.getPageCount()
+        return document.getPageCount()
+      }))
+      const pageCount = pageCounts.reduce((total, count) => total + count, 0)
+      const pagesMissing = Math.max(this.minPrintPagesValue - pageCount, 0)
+
+      if (pageCount > this.maxPrintPagesValue) {
+        this.showPrintReadiness(
+          "split",
+          `Two volumes needed · ${pageCount} pages`,
+          `Lulu’s hardcover limit is ${this.maxPrintPagesValue} pages per volume. Arrange the books below, then export two files.`
+        )
+        this.toggleAddBookLink(false)
+        this.renderVolumeOrganizer()
+      } else if (pagesMissing > 0) {
+        const pageWord = pagesMissing === 1 ? "page" : "pages"
+        this.showPrintReadiness(
+          "not-ready",
+          `${pageCount} / ${this.minPrintPagesValue} pages`,
+          `This hardcover edition needs ${pagesMissing} more ${pageWord} before Lulu can print it. Add another book and check again.`
+        )
+        this.toggleAddBookLink(true)
+      } else {
+        this.showPrintReadiness(
+          "ready",
+          `Ready for print · ${pageCount} pages`,
+          `This edition meets the ${this.minPrintPagesValue}-page minimum for AnyBible’s initial Lulu hardcover format.`
+        )
+        this.toggleAddBookLink(false)
+      }
+    } catch (error) {
+      console.error(error)
+      this.showPrintReadiness("unknown", "Could not verify page count", "A book file may be locked, damaged, or unavailable. Replace it before sending this edition to print.")
+    }
+  }
+
+  renderVolumeOrganizer() {
+    if (!this.hasVolumeOrganizerTarget || this.volumeListTargets.length !== 2) return
+
+    this.volumeOrganizerTarget.hidden = false
+    this.volumeListTargets.forEach(list => list.replaceChildren())
+
+    const splitIndex = this.bestVolumeSplitIndex()
+    this.books.forEach((book, index) => {
+      const volumeIndex = index < splitIndex ? 0 : 1
+      this.volumeListTargets[volumeIndex].appendChild(this.volumeBookElement(book, index))
+    })
+    this.refreshVolumes()
+  }
+
+  bestVolumeSplitIndex() {
+    const total = this.bookPageCounts.reduce((sum, pages) => sum + (pages || 0), 0)
+    let running = 0
+    let bestIndex = 1
+    let bestDifference = Number.POSITIVE_INFINITY
+
+    for (let index = 1; index < this.books.length; index += 1) {
+      running += this.bookPageCounts[index - 1] || 0
+      const difference = Math.abs(total - (running * 2))
+      if (difference < bestDifference) {
+        bestDifference = difference
+        bestIndex = index
+      }
+    }
+
+    return bestIndex
+  }
+
+  volumeBookElement(book, index) {
+    const item = document.createElement("article")
+    item.className = "volume-book"
+    item.draggable = true
+    item.dataset.bookIndex = index
+    item.dataset.action = "dragstart->export#startVolumeDrag dragend->export#endVolumeDrag"
+    if ((this.bookPageCounts[index] || 0) > this.maxPrintPagesValue) item.classList.add("oversize")
+
+    const grip = document.createElement("span")
+    grip.className = "volume-book-grip"
+    grip.textContent = "⣿"
+    grip.setAttribute("aria-hidden", "true")
+
+    const details = document.createElement("div")
+    const title = document.createElement("strong")
+    title.textContent = book.title
+    const version = document.createElement("small")
+    version.textContent = book.version || "Custom edition"
+    details.append(title, version)
+
+    const pages = document.createElement("b")
+    const pageCount = this.bookPageCounts[index] || 0
+    pages.textContent = pageCount ? `${pageCount} pp` : "EPUB only"
+    item.append(grip, details, pages)
+    return item
+  }
+
+  startVolumeDrag(event) {
+    this.draggedVolumeItem = event.currentTarget
+    event.currentTarget.classList.add("is-moving")
+    event.dataTransfer.effectAllowed = "move"
+    event.dataTransfer.setData("text/plain", event.currentTarget.dataset.bookIndex)
+  }
+
+  volumeDragOver(event) {
+    event.preventDefault()
+    if (!this.draggedVolumeItem) return
+
+    const list = event.currentTarget
+    list.classList.add("is-drop-target")
+    const target = event.target.closest(".volume-book")
+    if (!target || target === this.draggedVolumeItem || target.parentElement !== list) {
+      if (!target) list.appendChild(this.draggedVolumeItem)
+      return
+    }
+
+    const box = target.getBoundingClientRect()
+    list.insertBefore(this.draggedVolumeItem, event.clientY > box.top + box.height / 2 ? target.nextSibling : target)
+  }
+
+  volumeDragLeave(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.classList.remove("is-drop-target")
+  }
+
+  volumeDrop(event) {
+    event.preventDefault()
+    event.currentTarget.classList.remove("is-drop-target")
+    this.refreshVolumes()
+  }
+
+  endVolumeDrag(event) {
+    event.currentTarget.classList.remove("is-moving")
+    this.volumeListTargets.forEach(list => list.classList.remove("is-drop-target"))
+    this.draggedVolumeItem = null
+    this.refreshVolumes()
+  }
+
+  refreshVolumes() {
+    const totals = this.volumeListTargets.map((list, index) => {
+      const total = this.volumeBookIndexes(list).reduce((sum, bookIndex) => sum + (this.bookPageCounts[bookIndex] || 0), 0)
+      this.volumePageCountTargets[index].textContent = `${total} / ${this.maxPrintPagesValue} pages`
+      list.closest(".volume-column").classList.toggle("over-limit", total > this.maxPrintPagesValue)
+      return total
+    })
+    const emptyVolume = this.volumeListTargets.some(list => this.volumeBookIndexes(list).length === 0)
+    const oversizeBook = this.bookPageCounts.some(count => count > this.maxPrintPagesValue)
+    const overLimit = totals.some(total => total > this.maxPrintPagesValue)
+    const valid = !emptyVolume && !oversizeBook && !overLimit
+
+    this.volumePdfButtonTarget.disabled = !valid || this.volumeListTargets.some(list => !this.volumeBooks(list).some(book => book.pdf_url))
+    this.volumeEpubButtonTarget.disabled = !valid || this.volumeListTargets.some(list => !this.volumeBooks(list).some(book => book.content && book.content.trim()))
+
+    if (oversizeBook) {
+      this.setVolumeStatus(`One book is over ${this.maxPrintPagesValue} pages and must be divided before this edition can be printed.`, "error")
+    } else if (emptyVolume) {
+      this.setVolumeStatus("Keep at least one book in each volume.", "error")
+    } else if (overLimit) {
+      this.setVolumeStatus(`A volume is over ${this.maxPrintPagesValue} pages. Drag one or more books to the other volume.`, "error")
+    } else {
+      this.setVolumeStatus("Both volumes fit Lulu’s hardcover page limit.", "success")
+    }
+  }
+
+  volumeBookIndexes(list) {
+    return Array.from(list.querySelectorAll(".volume-book"), item => Number(item.dataset.bookIndex))
+  }
+
+  volumeBooks(list) {
+    return this.volumeBookIndexes(list).map(index => this.books[index])
+  }
+
+  async pdfVolumes() {
+    if (this.volumePdfButtonTarget.disabled) return
+
+    try {
+      this.setVolumeStatus("Building both print volumes…")
+      for (const [index, list] of this.volumeListTargets.entries()) {
+        const merged = await window.PDFLib.PDFDocument.create()
+        for (const source of this.volumeBooks(list).filter(book => book.pdf_url)) {
+          const document = await this.loadPdf(source)
+          const pages = await merged.copyPages(document, document.getPageIndices())
+          pages.forEach(page => merged.addPage(page))
+        }
+        this.download(await merged.save(), `${this.slug}-volume-${index + 1}.pdf`, "application/pdf")
+      }
+      this.setVolumeStatus("Two PDFs ready. Check your downloads.", "success")
+    } catch (error) {
+      console.error(error)
+      this.setVolumeStatus("The two-volume PDF export failed. Check the book files and try again.", "error")
+    }
+  }
+
+  epubVolumes() {
+    if (this.volumeEpubButtonTarget.disabled) return
+
+    try {
+      this.setVolumeStatus("Building both ebook volumes…")
+      this.volumeListTargets.forEach((list, index) => {
+        const books = this.volumeBooks(list).filter(book => book.content && book.content.trim())
+        const title = `${this.titleValue} — Volume ${index + 1}`
+        this.download(this.buildEpub(books, title), `${this.slug}-volume-${index + 1}.epub`, "application/epub+zip")
+      })
+      this.setVolumeStatus("Two EPUBs ready. Check your downloads.", "success")
+    } catch (error) {
+      console.error(error)
+      this.setVolumeStatus("The two-volume EPUB export failed. Please try again.", "error")
+    }
+  }
+
+  setVolumeStatus(message, type = "") {
+    this.volumeStatusTarget.textContent = message
+    this.volumeStatusTarget.className = `volume-status ${type}`
+  }
+
+  async loadPdf(source) {
+    if (!this.pdfDocuments.has(source.pdf_url)) {
+      this.pdfDocuments.set(source.pdf_url, this.fetchPdf(source))
+    }
+
+    return this.pdfDocuments.get(source.pdf_url)
+  }
+
+  async fetchPdf(source) {
+    const response = await fetch(source.pdf_url)
+    if (!response.ok) throw new Error(`Could not load ${source.filename}`)
+
+    return window.PDFLib.PDFDocument.load(await response.arrayBuffer(), { ignoreEncryption: false })
+  }
+
+  showPrintReadiness(state, heading, message) {
+    this.printReadinessTarget.className = `print-readiness ${state}`
+    this.printReadinessTarget.querySelector("strong").textContent = heading
+    this.printMessageTarget.textContent = message
+  }
+
+  toggleAddBookLink(show) {
+    if (this.hasAddBookLinkTarget) this.addBookLinkTarget.hidden = !show
+  }
+
   epub() {
     const books = this.books.filter(book => book.content && book.content.trim())
     if (!books.length) return this.setStatus("Add formatted text to at least one book before exporting EPUB.", "error")
 
     try {
       this.setStatus(`Building EPUB from ${books.length} formatted book${books.length === 1 ? "" : "s"}…`)
-      const zip = new StoreZip()
-      zip.add("mimetype", "application/epub+zip")
-      zip.add("META-INF/container.xml", containerXml)
-      zip.add("OEBPS/styles.css", epubCss)
-
-      const manifest = []
-      const spine = []
-      const links = []
-      books.forEach((book, index) => {
-        const id = `chapter-${index + 1}`
-        const filename = `${id}.xhtml`
-        manifest.push(`<item id="${id}" href="${filename}" media-type="application/xhtml+xml"/>`)
-        spine.push(`<itemref idref="${id}"/>`)
-        links.push(`<li><a href="${filename}">${escapeXml(book.title)}</a></li>`)
-        zip.add(`OEBPS/${filename}`, chapterXhtml(book))
-      })
-
-      zip.add("OEBPS/nav.xhtml", navXhtml(this.titleValue, links.join("")))
-      zip.add("OEBPS/content.opf", packageOpf(this.titleValue, manifest.join(""), spine.join("")))
-      this.download(zip.bytes(), `${this.slug}.epub`, "application/epub+zip")
+      this.download(this.buildEpub(books, this.titleValue), `${this.slug}.epub`, "application/epub+zip")
       this.setStatus("EPUB ready. Check your downloads.", "success")
     } catch (error) {
       console.error(error)
       this.setStatus("EPUB export failed. Please try again.", "error")
     }
+  }
+
+  buildEpub(books, title) {
+    const zip = new StoreZip()
+    zip.add("mimetype", "application/epub+zip")
+    zip.add("META-INF/container.xml", containerXml)
+    zip.add("OEBPS/styles.css", epubCss)
+
+    const manifest = []
+    const spine = []
+    const links = []
+    books.forEach((book, index) => {
+      const id = `chapter-${index + 1}`
+      const filename = `${id}.xhtml`
+      manifest.push(`<item id="${id}" href="${filename}" media-type="application/xhtml+xml"/>`)
+      spine.push(`<itemref idref="${id}"/>`)
+      links.push(`<li><a href="${filename}">${escapeXml(book.title)}</a></li>`)
+      zip.add(`OEBPS/${filename}`, chapterXhtml(book))
+    })
+
+    zip.add("OEBPS/nav.xhtml", navXhtml(title, links.join("")))
+    zip.add("OEBPS/content.opf", packageOpf(title, manifest.join(""), spine.join("")))
+    return zip.bytes()
   }
 
   get slug() {

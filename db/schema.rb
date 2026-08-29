@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_29_010300) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_29_010400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,6 +54,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_29_010300) do
     t.index ["bible_id"], name: "index_bible_books_on_bible_id"
   end
 
+  create_table "bible_versions", force: :cascade do |t|
+    t.string "abbreviation"
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.text "notes"
+    t.integer "position", default: 0, null: false
+    t.string "status", default: "in_progress", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "uploaded_by_id"
+    t.index ["name"], name: "index_bible_versions_on_name", unique: true
+    t.index ["position", "name"], name: "index_bible_versions_on_position_and_name"
+    t.index ["uploaded_by_id"], name: "index_bible_versions_on_uploaded_by_id"
+  end
+
   create_table "bibles", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description"
@@ -70,6 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_29_010300) do
   end
 
   create_table "library_texts", force: :cascade do |t|
+    t.bigint "bible_version_id"
     t.string "collection", null: false
     t.datetime "created_at", null: false
     t.text "formatted_text"
@@ -80,6 +95,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_29_010300) do
     t.datetime "updated_at", null: false
     t.bigint "uploaded_by_id"
     t.string "version"
+    t.index ["bible_version_id"], name: "index_library_texts_on_bible_version_id"
     t.index ["collection", "position"], name: "index_library_texts_on_collection_and_position"
     t.index ["collection", "title"], name: "index_library_texts_on_collection_and_title"
     t.index ["uploaded_by_id"], name: "index_library_texts_on_uploaded_by_id"
@@ -105,7 +121,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_29_010300) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "bible_books", "bibles"
+  add_foreign_key "bible_versions", "users", column: "uploaded_by_id"
   add_foreign_key "bibles", "bibles", column: "forked_from_id"
   add_foreign_key "bibles", "users"
+  add_foreign_key "library_texts", "bible_versions"
   add_foreign_key "library_texts", "users", column: "uploaded_by_id"
 end

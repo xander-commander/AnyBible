@@ -11,6 +11,7 @@ class User < ApplicationRecord
 
   has_many :bibles, dependent: :destroy
   has_many :uploaded_library_texts, class_name: "LibraryText", foreign_key: :uploaded_by_id, dependent: :nullify
+  has_many :uploaded_bible_versions, class_name: "BibleVersion", foreign_key: :uploaded_by_id, dependent: :nullify
 
   validates :legal_agreement, presence: { message: "must be accepted" }, on: :create
   validates :legal_agreement, acceptance: { accept: "1", message: "must be accepted" }, on: :create
