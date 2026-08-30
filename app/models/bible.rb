@@ -22,7 +22,7 @@ class Bible < ApplicationRecord
       copy = new_owner.bibles.create!(
         title: "#{title} — remix",
         description: description,
-        public: false,
+        public: true,
         forked_from: self
       )
 

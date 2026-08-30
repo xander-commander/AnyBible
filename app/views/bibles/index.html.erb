@@ -1,7 +1,7 @@
 <% content_for :title, "My Bibles — AnyBible" %>
 <section class="page-shell">
   <div class="page-heading">
-    <div><div class="eyebrow">Your workbench</div><h1>My Bibles</h1><p>Draft, publish, export, and keep remixing.</p></div>
+    <div><div class="eyebrow">Your library</div><h1>My Bibles</h1><p>Read, share, export, print, and keep remixing.</p></div>
     <%= link_to "+ New Bible", new_bible_path, class: "button button-primary" %>
   </div>
 
@@ -11,7 +11,7 @@
         <article class="dashboard-row">
           <div class="spine-mark"><%= bible.title.first.upcase %></div>
           <div class="dashboard-main">
-            <div class="dashboard-labels"><span class="badge <%= bible.public? ? "badge-live" : "" %>"><%= bible.public? ? "Public" : "Draft" %></span><span class="mono"><%= bible.bible_books.size %> books</span></div>
+            <div class="dashboard-labels"><span class="badge <%= "badge-live" if bible.public? %>"><%= bible.public? ? "Public" : "Private" %></span><span class="mono"><%= bible.bible_books.size %> books</span></div>
             <h2><%= link_to bible.title, edit_bible_path(bible) %></h2>
             <p><%= bible.description.presence || "No description yet." %></p>
             <% if bible.forked_from %><span class="fork-line">Forked from <%= link_to bible.forked_from.title, bible_path(bible.forked_from) %></span><% end %>

@@ -20,7 +20,7 @@ class BibleTest < ActiveSupport::TestCase
 
     assert_equal source, copy.forked_from
     assert_equal users(:two), copy.user
-    assert_not copy.public?
+    assert copy.public?
     assert_equal source.bible_books.pluck(:title), copy.bible_books.pluck(:title)
     assert copy.bible_books.first.source_file.attached?
     assert_not_equal source.bible_books.first.source_file.blob_id, copy.bible_books.first.source_file.blob_id

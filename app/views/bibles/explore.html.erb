@@ -1,12 +1,12 @@
-<% content_for :title, "Explore public Bibles — AnyBible" %>
+<% content_for :title, "Explore shared Bibles — AnyBible" %>
 <section class="page-shell">
   <div class="page-heading page-heading-wide">
-    <div><div class="eyebrow">The public shelf</div><h1>Made by readers,<br>for readers.</h1></div>
+    <div><div class="eyebrow">The shared shelf</div><h1>Made by readers,<br>for readers.</h1></div>
     <p>Open editions of scripture: traditional, expansive, strange, careful, personal. Fork one and take it somewhere else.</p>
   </div>
   <% if @bibles.any? %>
     <div class="bible-grid"><%= render partial: "bibles/card", collection: @bibles, as: :bible %></div>
   <% else %>
-    <div class="empty-poster"><span class="mono">NO PUBLIC EDITIONS — YET</span><h3>Bring the first book to the shelf.</h3><%= link_to "Start making", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %></div>
+    <div class="empty-poster"><span class="mono">NO EDITIONS — YET</span><h3>Bring the first book to the shelf.</h3><%= link_to "Start making", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %></div>
   <% end %>
 </section>

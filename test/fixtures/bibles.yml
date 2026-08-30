@@ -7,7 +7,7 @@ public_bible:
 
 private_bible:
   user: one
-  title: Private Notes
+  title: Personal Notes
   slug: private-notes
-  description: Still in progress.
+  description: A personal reading collection.
   public: false

@@ -5,7 +5,7 @@
     <div class="eyebrow"><span class="status-dot"></span> The canon is open</div>
     <h1>Build a Bible<br>that is <em>yours.</em></h1>
     <p class="hero-lede">We put the power of the Word of God in your hands. <strong>Read the way you want to read.</strong></p>
-    <p class="hero-support">Choose the books. Mix the versions. Leave out what you don’t need. Then print it, share it, or let someone else fork it into something new.</p>
+    <p class="hero-support">Choose the books. Mix the versions. Leave out what you don’t need. Then read it, share it, let someone else fork it into something new, or print it.</p>
     <div class="hero-actions">
       <%= link_to "Start your Bible →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
       <%= link_to "Browse the library", explore_bibles_path, class: "text-link" %>
@@ -14,7 +14,7 @@
   </div>
 
   <div class="hero-demo" aria-label="Preview of the AnyBible book composer">
-    <div class="demo-top"><span class="mono">THE OPEN CANON</span><span class="status-chip">DRAFT</span></div>
+    <div class="demo-top"><span class="mono">THE OPEN CANON</span><span class="status-chip">READY TO READ</span></div>
     <div class="demo-title">12 books <span>in your order</span></div>
     <div class="demo-row"><b>⠿</b><span>01</span><strong>Genesis</strong><small>KING JAMES</small></div>
     <div class="demo-row"><b>⠿</b><span>02</span><strong>Exodus</strong><small>KING JAMES</small></div>
@@ -26,9 +26,10 @@
 </section>
 
 <section class="manifesto-strip" aria-label="How AnyBible works">
-  <div><span>01</span><strong>Choose</strong><p>Select books from the AnyBible library.</p></div>
-  <div><span>02</span><strong>Arrange</strong><p>Mix available versions, remove books, and reorder.</p></div>
-  <div><span>03</span><strong>Release</strong><p>Export, publish, and invite a fork.</p></div>
+  <div><span>01</span><strong>Read</strong><p>Read every Bible you create or fork for free.</p></div>
+  <div><span>02</span><strong>Share</strong><p>Send one link or invite someone to fork it.</p></div>
+  <div><span>03</span><strong>Export</strong><p>Download your edition as PDF or EPUB.</p></div>
+  <div><span>04</span><strong>Print</strong><p>Prepare the finished edition for production.</p></div>
 </section>
 
 <section class="versions-strip" aria-label="Currently available editions and sources">
@@ -155,7 +156,7 @@
 <section class="home-section">
   <div class="section-heading">
     <div><div class="eyebrow">From the community</div><h2>No two Bibles<br>need be alike.</h2></div>
-    <%= link_to "See every public Bible →", explore_bibles_path, class: "text-link" %>
+    <%= link_to "See every shared Bible →", explore_bibles_path, class: "text-link" %>
   </div>
 
   <% if @featured_bibles.any? %>
@@ -166,7 +167,7 @@
     <div class="empty-poster">
       <span class="mono">LIBRARY STATUS: WIDE OPEN</span>
       <h3>The first shelf is waiting.</h3>
-      <p>Publish a Bible and it will show up here for other readers to discover and remix.</p>
+      <p>Create a Bible and it will show up here for other readers to discover and remix.</p>
       <%= link_to "Make the first one", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
     </div>
   <% end %>
@@ -176,9 +177,9 @@
   <div class="remix-copy">
     <div class="eyebrow">Share / fork / keep going</div>
     <h2>One edition can<br>start a hundred.</h2>
-    <p>Publish a link when your Bible is ready to travel. Anyone can read it, export it, or fork the whole structure into a new private draft—without changing your original.</p>
+    <p>Share its link whenever your Bible is ready to travel. Anyone can read it, export it, or fork the whole structure into a new edition—without changing your original.</p>
     <ul class="feature-checks">
-      <li><span>01</span> Share one stable public link</li>
+      <li><span>01</span> Share one stable link</li>
       <li><span>02</span> Fork every book and version in order</li>
       <li><span>03</span> Keep visible credit to the source edition</li>
     </ul>
@@ -187,19 +188,19 @@
 
   <div class="fork-map" aria-label="An example showing one Bible forked into new editions">
     <article class="fork-card fork-original">
-      <span class="mono">ORIGINAL / PUBLIC</span>
+      <span class="mono">ORIGINAL</span>
       <strong>The Open Canon</strong>
       <small>12 books · by Maya</small>
     </article>
     <div class="fork-connector"><span>⑂</span><b>FORK</b></div>
     <article class="fork-card fork-one">
-      <span class="mono">REMIX / PRIVATE</span>
+      <span class="mono">REMIX</span>
       <strong>Community Study Bible</strong>
       <small>16 books · by Jonah</small>
     </article>
     <div class="fork-connector fork-connector-two"><span>⑂</span><b>FORK</b></div>
     <article class="fork-card fork-two">
-      <span class="mono">REMIX / PUBLIC</span>
+      <span class="mono">REMIX</span>
       <strong>Reading Room Edition</strong>
       <small>9 books · by Sunday Table</small>
     </article>
@@ -211,7 +212,7 @@
   <div class="audience-heading">
     <div class="eyebrow">Use it your way</div>
     <h2>Built for every<br>way of reading.</h2>
-    <p>Create a focused edition for private study, a shared group journey, worship, or serious academic work.</p>
+    <p>Create a focused edition for personal study, a shared group journey, worship, or serious academic work.</p>
   </div>
   <div class="audience-grid">
     <article class="audience-card audience-self-study">
@@ -280,5 +281,5 @@
 <section class="open-source-callout">
   <div class="giant-asterisk">*</div>
   <div><div class="eyebrow">A living library</div><h2>Ideas get better<br>when they can be forked.</h2></div>
-  <p>Every public Bible keeps a visible trail back to the edition that inspired it. Borrow the structure, change the versions, add the books you think were missing.</p>
+  <p>Every shared Bible keeps a visible trail back to the edition that inspired it. Borrow the structure, change the versions, add the books you think were missing.</p>
 </section>

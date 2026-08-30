@@ -6,19 +6,73 @@
     <small>ASSEMBLED BY <%= @bible.user.display_name.upcase %></small>
   </div>
   <div class="reader-info">
-    <div class="eyebrow"><%= @bible.public? ? "Public edition" : "Private draft" %></div>
+    <div class="eyebrow">Reader edition · <%= @bible.public? ? "Public" : "Private" %></div>
     <h1><%= @bible.title %></h1>
     <p class="reader-description"><%= @bible.description.presence || "A custom scripture collection assembled on AnyBible." %></p>
     <div class="maker"><span class="avatar avatar-large"><%= initials_for(@bible.user) %></span><div><small>ASSEMBLED BY</small><strong><%= @bible.user.display_name %></strong></div></div>
     <% if @bible.forked_from %><p class="lineage">⑂ Forked from <%= link_to @bible.forked_from.title, bible_path(@bible.forked_from) %></p><% end %>
     <div class="reader-actions">
-      <% if user_signed_in? && @bible.user == current_user %><%= link_to "Edit edition", edit_bible_path(@bible), class: "button button-outline" %><% else %><%= button_to "Fork this Bible", fork_bible_path(@bible), class: "button button-primary" %><% end %>
-      <button class="button button-outline" type="button" data-controller="share" data-action="share#copy" data-share-url-value="<%= bible_url(@bible) %>">Copy share link</button>
+      <%= link_to "Read now", "#read", class: "button button-primary" %>
+      <%= link_to "Export", "#export", class: "button button-outline" %>
+      <% if user_signed_in? && @bible.user == current_user %>
+        <%= link_to "Edit edition", edit_bible_path(@bible), class: "button button-outline" %>
+      <% else %>
+        <%= button_to "Fork this Bible", fork_bible_path(@bible), class: "button button-outline" %>
+      <% end %>
+      <% if @bible.public? %>
+        <button class="button button-outline" type="button" data-controller="share" data-action="share#copy" data-share-url-value="<%= bible_url(@bible) %>">Copy share link</button>
+      <% elsif user_signed_in? && @bible.user == current_user %>
+        <span class="badge">Private · only you can read this</span>
+      <% end %>
     </div>
   </div>
 </section>
 
-<section class="reader-body" data-controller="export" data-export-title-value="<%= @bible.title %>" data-export-min-print-pages-value="24" data-export-max-print-pages-value="800">
+<section class="bible-reader" id="read" data-controller="reader">
+  <header class="bible-reader-heading">
+    <div><span class="eyebrow">Read on AnyBible · free</span><h2><%= @bible.title %></h2></div>
+    <% if @books.any? %>
+      <label class="reader-book-select"><span>Choose a book</span><select data-reader-target="selector" data-action="change->reader#choose"><% @books.each_with_index do |book, index| %><option value="<%= index %>"><%= book.title %> · <%= book.version.presence || "Custom edition" %></option><% end %></select></label>
+    <% end %>
+  </header>
+
+  <% if @books.any? %>
+    <div class="bible-reading-layout">
+      <nav class="reader-book-nav" aria-label="Books in this Bible">
+        <% @books.each_with_index do |book, index| %>
+          <button type="button" data-reader-target="nav" data-action="reader#open" data-reader-index-param="<%= index %>"><span><%= (index + 1).to_s.rjust(2, "0") %></span><strong><%= book.title %></strong><small><%= book.version.presence || "Custom edition" %></small></button>
+        <% end %>
+      </nav>
+
+      <main class="reading-stage">
+        <% @books.each_with_index do |book, index| %>
+          <article class="reading-book" data-reader-target="panel" data-book-id="<%= book.id %>" <%= "hidden" unless index.zero? %>>
+            <header><span><%= book.version.presence || "Custom edition" %></span><h3><%= book.title %></h3></header>
+            <% if book.content.present? %>
+              <div class="reading-text"><%= simple_format(book.content) %></div>
+            <% elsif book.source_file.attached? %>
+              <% inline_url = rails_blob_path(book.source_file, disposition: "inline") %>
+              <div class="reading-pdf-note"><p>This book is available in its print layout. Use the full-screen link if your mobile browser does not display it below.</p><%= link_to "Open #{book.title} full screen ↗", inline_url, target: "_blank", rel: "noopener", class: "text-link" %></div>
+              <iframe class="reading-pdf" title="Read <%= book.title %>" data-pdf-url="<%= inline_url %>"<% if index.zero? %> src="<%= inline_url %>"<% end %>></iframe>
+            <% else %>
+              <div class="reading-unavailable"><strong>Reading text is being prepared.</strong><p>This book is part of the edition, but its on-platform reading file is not available yet.</p></div>
+            <% end %>
+          </article>
+        <% end %>
+
+        <footer class="reading-controls">
+          <button type="button" data-reader-target="previous" data-action="reader#previous">← Previous book</button>
+          <span data-reader-target="progress" aria-live="polite">Book 1 of <%= @books.size %></span>
+          <button type="button" data-reader-target="next" data-action="reader#next">Next book →</button>
+        </footer>
+      </main>
+    </div>
+  <% else %>
+    <div class="reader-empty"><strong>This Bible does not have any books yet.</strong><% if user_signed_in? && @bible.user == current_user %><%= link_to "Add books →", edit_bible_path(@bible), class: "text-link" %><% end %></div>
+  <% end %>
+</section>
+
+<section class="reader-body" id="export" data-controller="export" data-export-title-value="<%= @bible.title %>" data-export-min-print-pages-value="24" data-export-max-print-pages-value="800">
   <script type="application/json" data-export-target="data"><%= raw json_escape(bible_export_data(@bible).to_json) %></script>
   <div class="contents-panel">
     <div class="contents-head"><div><div class="eyebrow">Contents</div><h2><%= @books.size %> books in this edition</h2></div><span class="mono"><%= @books.count { |b| b.source_file.attached? } %> BOOK FILES</span></div>

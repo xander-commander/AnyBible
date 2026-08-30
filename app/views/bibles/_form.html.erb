@@ -17,10 +17,15 @@
       <label class="switch-field">
         <%= form.check_box :public %>
         <span class="switch" aria-hidden="true"></span>
-        <span><strong>Public edition</strong><small>Anyone can read and fork it.</small></span>
+        <strong>Public Bible</strong>
+        <small>Public Bibles can be discovered, shared, and forked. Turn this off to keep the Bible visible only to you.</small>
       </label>
       <% if bible.persisted? %>
-        <div class="share-box"><span class="mono">SHARE LINK</span><%= link_to bible_url(bible), bible_path(bible) %></div>
+        <% if bible.public? %>
+          <div class="share-box"><span class="mono">READ & SHARE LINK</span><%= link_to bible_url(bible), bible_path(bible) %></div>
+        <% else %>
+          <div class="share-box"><span class="mono">PRIVATE EDITION</span><small>Only you can open this Bible. Make it public to share or allow forks.</small></div>
+        <% end %>
       <% end %>
     </aside>
 

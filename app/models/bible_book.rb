@@ -9,7 +9,6 @@ class BibleBook < ApplicationRecord
     "World English Bible (WEB)",
     "Berean Standard Bible (BSB)",
     "American Standard Version (ASV, 1901)",
-    "Jewish Publication Society translation (JPS, 1917)",
     "Young’s Literal Translation (YLT)",
     "Darby Bible",
     "Tyndale Bible",
@@ -18,7 +17,8 @@ class BibleBook < ApplicationRecord
     "Taverner’s Bible",
     "Great Bible",
     "Geneva Bible",
-    "Bishops’ Bible"
+    "Bishops’ Bible",
+    "JPS 1917"
   ].freeze
 
   belongs_to :bible, inverse_of: :bible_books

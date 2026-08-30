@@ -1,5 +1,5 @@
 <% content_for :title, "Edit #{@bible.title} — AnyBible" %>
 <section class="composer-page">
-  <div class="composer-title"><span class="eyebrow">Editing / <%= @bible.public? ? "public" : "draft" %></span><h1><%= @bible.title %></h1><p>Every save creates the edition readers see at your share link.</p></div>
+  <div class="composer-title"><span class="eyebrow">Editing / reader edition</span><h1><%= @bible.title %></h1><p>Every save updates the edition at its read and share link.</p></div>
   <%= render "form", bible: @bible %>
 </section>
