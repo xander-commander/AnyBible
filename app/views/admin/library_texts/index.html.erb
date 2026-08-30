@@ -44,7 +44,7 @@
         <% if texts.any? %>
           <div class="admin-text-list">
             <% texts.each do |text| %>
-              <article><div class="admin-text-order"><%= text.position.to_s.rjust(2, "0") %></div><div><span class="badge <%= "badge-live" if text.status == "available" %>"><%= text.status_name %></span><h3><%= link_to text.title, admin_library_text_path(text) %></h3><p><%= text.version.presence || "No source specified" %></p></div><div class="admin-file-state"><strong><%= text.source_file.attached? ? "FILE READY" : "NO FILE" %></strong><small><%= text.formatted_text.present? ? "TEXT READY" : "NO EPUB TEXT" %></small></div><%= link_to "Edit", edit_admin_library_text_path(text), class: "button button-small button-outline" %></article>
+              <article><div class="admin-text-order"><%= text.position.to_s.rjust(2, "0") %></div><div><span class="badge <%= "badge-live" if text.status == "available" %>"><%= text.status_name %></span><h3><%= link_to text.title, admin_library_text_path(text) %></h3><p><%= text.version.presence || "No source specified" %></p></div><div class="admin-file-state"><strong><%= text.source_file.attached? ? "PDF READY" : "NO FILE" %></strong><small><%= text.formatted_text.present? ? "EPUB READY" : (text.source_file.attached? ? "EPUB NEEDS OCR" : "UPLOAD PDF") %></small></div><%= link_to "Edit", edit_admin_library_text_path(text), class: "button button-small button-outline" %></article>
             <% end %>
           </div>
         <% else %>

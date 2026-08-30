@@ -79,7 +79,7 @@
   <div class="future-catalog">
     <% running_number = 0 %>
     <% future_collections.each_with_index do |(collection, books), collection_index| %>
-      <details <%= "open" if collection_index.zero? %>>
+      <details open>
         <summary><span><%= (collection_index + 1).to_s.rjust(2, "0") %></span><strong><%= collection %></strong><small><%= books.size %> TEXTS</small><b>＋</b></summary>
         <ol>
           <% books.each do |book| %>

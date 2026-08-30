@@ -303,7 +303,7 @@ export default class extends Controller {
 
   epub() {
     const books = this.books.filter(book => book.content && book.content.trim())
-    if (!books.length) return this.setStatus("Add formatted text to at least one book before exporting EPUB.", "error")
+    if (!books.length) return this.setStatus("None of the selected library books is EPUB-ready yet. Choose an EPUB-ready book or check back after the library is updated.", "error")
 
     try {
       this.setStatus(`Building EPUB from ${books.length} formatted book${books.length === 1 ? "" : "s"}…`)

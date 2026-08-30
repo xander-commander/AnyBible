@@ -5,6 +5,5 @@
     <section><div class="eyebrow">Source file</div><% if @library_text.source_file.attached? %><div class="file-record"><strong><%= @library_text.source_file.filename %></strong><span><%= number_to_human_size(@library_text.source_file.byte_size) %></span><%= link_to "Open file ↗", rails_blob_path(@library_text.source_file, disposition: "inline"), target: "_blank", rel: "noopener", class: "button button-small button-outline" %></div><% else %><div class="admin-empty">No file uploaded.</div><% end %></section>
     <section><div class="eyebrow">Editorial notes</div><p class="record-notes"><%= @library_text.notes.presence || "No editorial notes yet." %></p></section>
   </div>
-  <section class="admin-formatted-preview"><div class="eyebrow">EPUB text</div><% if @library_text.formatted_text.present? %><div><%= simple_format(@library_text.formatted_text) %></div><% else %><div class="admin-empty">No formatted text saved yet.</div><% end %></section>
   <div class="danger-zone"><div><strong>Remove this library text</strong><p>This deletes the record and its uploaded file.</p></div><%= button_to "Delete text", admin_library_text_path(@library_text), method: :delete, class: "button button-danger", data: { turbo_confirm: "Delete #{@library_text.title}?" } %></div>
 </section>

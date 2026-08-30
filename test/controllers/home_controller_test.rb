@@ -1,6 +1,14 @@
 require "test_helper"
 
 class HomeControllerTest < ActionDispatch::IntegrationTest
+  test "future library collections are expanded" do
+    get root_url
+
+    assert_response :success
+    assert_select ".future-catalog details[open]", count: 3
+    assert_select ".future-catalog details[open] li", count: 62
+  end
+
   test "terms are public" do
     get terms_url
 

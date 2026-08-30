@@ -1,12 +1,13 @@
 module ApplicationHelper
   def bible_export_data(bible)
     bible.bible_books.map do |book|
+      source_document = book.source_document
       {
         title: book.title,
         version: book.version,
-        content: book.content,
-        pdf_url: book.source_file.attached? ? rails_blob_path(book.source_file, disposition: "attachment") : nil,
-        filename: book.source_file.attached? ? book.source_file.filename.to_s : nil
+        content: book.readable_content,
+        pdf_url: source_document.attached? ? rails_blob_path(source_document, disposition: "attachment") : nil,
+        filename: source_document.attached? ? source_document.filename.to_s : nil
       }
     end
   end

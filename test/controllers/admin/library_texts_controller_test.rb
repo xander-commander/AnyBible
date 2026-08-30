@@ -42,7 +42,6 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
         library_text: {
           title: "Esther",
           status: "available",
-          formatted_text: "Now it came to pass.",
           position: 17
         }
       }

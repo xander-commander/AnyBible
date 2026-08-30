@@ -1,3 +1,6 @@
-<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="256" cy="256" r="256" fill="red"/>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title">
+  <title id="title">AnyBible AB monogram</title>
+  <rect x="18" y="18" width="476" height="476" rx="92" fill="#f2efe5" stroke="#171713" stroke-width="24"/>
+  <text x="268" y="346" text-anchor="middle" font-family="Georgia, serif" font-size="262" font-style="italic" font-weight="700" letter-spacing="-22" fill="#f04b36">AB</text>
+  <text x="250" y="328" text-anchor="middle" font-family="Georgia, serif" font-size="262" font-style="italic" font-weight="700" letter-spacing="-22" fill="#171713">AB</text>
 </svg>

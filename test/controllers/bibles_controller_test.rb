@@ -5,9 +5,30 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
 
   test "new Bible is public by default" do
     sign_in users(:one)
+    version = BibleVersion.create!(name: "Partial KJV", abbreviation: "KJV", status: "in_progress")
+    ready_book = version.library_texts.create!(title: "Revelation", collection: "bible_versions", status: "available")
     get new_bible_url
     assert_response :success
     assert_select "input[name='bible[public]'][type='checkbox'][checked]", count: 1
+    assert_select "input[type='file']", count: 0
+    assert_select ".library-book-option[data-library-text-id='#{ready_book.id}']", text: /Revelation/
+  end
+
+  test "user supplied book content is not accepted" do
+    sign_in users(:one)
+
+    assert_no_difference("Bible.count") do
+      post bibles_url, params: {
+        bible: {
+          title: "Uploaded by a reader",
+          bible_books_attributes: {
+            "0" => { title: "My Book", content: "Reader supplied text", position: 0 }
+          }
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
   end
 
   test "public Bible is readable without an account" do
@@ -42,14 +63,17 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
 
   test "owner can create a Bible with ordered books" do
     sign_in users(:one)
+    version = BibleVersion.create!(name: "Test KJV", abbreviation: "KJV", status: "available")
+    mary = version.library_texts.create!(title: "Mary", collection: "bible_versions", status: "available", position: 0, formatted_text: "A saying.")
+    thomas = version.library_texts.create!(title: "Thomas", collection: "bible_versions", status: "available", position: 1, formatted_text: "Another saying.")
     assert_difference("Bible.count") do
       assert_difference("BibleBook.count", 2) do
         post bibles_url, params: {
           bible: {
             title: "A New Shape",
             bible_books_attributes: {
-              "0" => { title: "Mary", version: "King James Version", position: 0, content: "A saying." },
-              "1" => { title: "Thomas", version: "King James Version", position: 1, content: "Another saying." }
+              "0" => { library_text_id: mary.id, position: 0 },
+              "1" => { library_text_id: thomas.id, position: 1 }
             }
           }
         }
@@ -60,6 +84,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to bible_url(created)
     assert created.public?
     assert_equal %w[Mary Thomas], created.bible_books.pluck(:title)
+    assert_equal [ mary, thomas ], created.bible_books.map(&:library_text)
   end
 
   test "reader can fork a public Bible" do

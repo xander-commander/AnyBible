@@ -9,6 +9,7 @@ class Bible < ApplicationRecord
   validates :title, presence: true, length: { maximum: 100 }
   validates :slug, presence: true, uniqueness: true
   validates :description, length: { maximum: 500 }
+  validate :library_books_are_unique
 
   before_validation :ensure_slug
 
@@ -31,9 +32,10 @@ class Bible < ApplicationRecord
           title: book.title,
           version: book.version,
           content: book.content,
-          position: book.position
+          position: book.position,
+          library_text: book.library_text
         )
-        if book.source_file.attached?
+        if book.library_text.nil? && book.source_file.attached?
           copied_book.source_file.attach(
             io: StringIO.new(book.source_file.download),
             filename: book.source_file.filename,
@@ -47,6 +49,11 @@ class Bible < ApplicationRecord
   end
 
   private
+
+  def library_books_are_unique
+    ids = bible_books.reject(&:marked_for_destruction?).filter_map(&:library_text_id)
+    errors.add(:bible_books, "cannot include the same library book twice") if ids.uniq.length != ids.length
+  end
 
   def ensure_slug
     return if slug.present?

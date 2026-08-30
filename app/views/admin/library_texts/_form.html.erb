@@ -6,16 +6,24 @@
     <section>
       <div class="form-section-title"><span>01</span><div><h2><%= bible_version ? "Book identity" : "Identity" %></h2><p><%= bible_version ? "Add one book inside #{bible_version.name}." : "Name the work and place it on the right shelf." %></p></div></div>
       <% if bible_version %><div class="parent-version-box"><span class="eyebrow">Bible version</span><strong><%= bible_version.name %></strong><small><%= bible_version.abbreviation.presence %></small></div><% end %>
-      <div class="field"><%= form.label :title, bible_version ? "Book title" : "Text title" %><%= form.text_field :title, required: true, placeholder: bible_version ? "Esther" : "Book of Jubilees" %></div>
+      <div class="field"><%= form.label :title, bible_version ? "Book title" : "Text title" %><%= form.text_field :title, required: true, placeholder: bible_version ? "Genesis" : "Book of Jubilees" %></div>
       <% unless bible_version %><div class="field"><%= form.label :version, "Source edition" %><%= form.text_field :version, placeholder: "R. H. Charles, manuscript source…" %></div><% end %>
       <div class="field-row"><% unless bible_version %><div class="field"><%= form.label :collection, "Library shelf" %><%= form.select :collection, LibraryText::COLLECTIONS.except("Bible versions"), {}, required: true %></div><% end %><div class="field"><%= form.label :status %><%= form.select :status, LibraryText::STATUSES, {}, required: true %></div></div>
       <div class="field"><%= form.label :position, bible_version ? "Book order" : "Shelf order" %><%= form.number_field :position, min: 0 %></div>
       <div class="field"><%= form.label :notes, "Editorial notes" %><%= form.text_area :notes, rows: 6, placeholder: "Provenance, formatting status, missing pages, rights notes…" %></div>
     </section>
     <section>
-      <div class="form-section-title"><span>02</span><div><h2>Files & text</h2><p>Keep the print source and ebook-ready text together.</p></div></div>
-      <div class="admin-upload-box"><%= form.label :source_file, library_text.source_file.attached? ? "Replace uploaded book" : "Upload book file" %><%= form.file_field :source_file, accept: "application/pdf,.pdf" %><small>PDF · maximum 100 MB</small><% if library_text.source_file.attached? %><div class="current-upload"><strong>Current file</strong><span><%= library_text.source_file.filename %> · <%= number_to_human_size(library_text.source_file.byte_size) %></span></div><% end %></div>
-      <div class="field formatted-text-field"><%= form.label :formatted_text, "Formatted text for EPUB" %><%= form.text_area :formatted_text, rows: 20, placeholder: "Paste the clean, finalized text here…" %><small>Paragraph breaks are preserved during ebook generation.</small></div>
+      <div class="form-section-title"><span>02</span><div><h2>Book file</h2><p>Upload once. AnyBible prepares the book for PDF and EPUB export.</p></div></div>
+      <div class="admin-upload-box"><%= form.label :source_file, library_text.source_file.attached? ? "Replace uploaded book" : "Upload book file" %><%= form.file_field :source_file, accept: "application/pdf,.pdf" %><small>PDF · maximum 100 MB · readable text is prepared for EPUB automatically</small><% if library_text.source_file.attached? %><div class="current-upload"><strong>Current file</strong><span><%= library_text.source_file.filename %> · <%= number_to_human_size(library_text.source_file.byte_size) %></span></div><% end %></div>
+      <div class="current-upload">
+        <% if library_text.formatted_text.present? %>
+          <strong>EPUB READY</strong><span>AnyBible extracted the readable text from this PDF automatically. Replace the PDF to regenerate it.</span>
+        <% elsif library_text.source_file.attached? %>
+          <strong>EPUB NEEDS ATTENTION</strong><span>No readable text was found. This PDF may be scanned and need OCR before EPUB export.</span>
+        <% else %>
+          <strong>EPUB PREPARATION</strong><span>Upload the book PDF. There is nothing to copy and paste.</span>
+        <% end %>
+      </div>
     </section>
   </div>
   <% cancel_path = library_text.persisted? ? admin_library_text_path(library_text) : (bible_version ? admin_bible_version_path(bible_version) : admin_root_path) %>

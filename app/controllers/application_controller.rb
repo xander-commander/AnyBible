@@ -14,7 +14,9 @@ class ApplicationController < ActionController::Base
   end
 
   def after_sign_in_path_for(resource)
-    resource.is_a?(User) ? bibles_path : super
+    return super unless resource.is_a?(User)
+
+    resource.admin? ? admin_root_path : bibles_path
   end
 
   def after_sign_up_path_for(resource)

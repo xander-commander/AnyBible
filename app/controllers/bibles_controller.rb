@@ -13,11 +13,12 @@ class BiblesController < ApplicationController
   end
 
   def show
-    @books = @bible.bible_books.with_attached_source_file
+    @books = @bible.bible_books.includes(library_text: { source_file_attachment: :blob }).with_attached_source_file
   end
 
   def new
     @bible = current_user.bibles.new(public: true)
+    load_library
   end
 
   def create
@@ -27,11 +28,13 @@ class BiblesController < ApplicationController
       notice = @bible.public? ? "Your Bible is ready to read, share, export, or print." : "Your private Bible is ready to read, export, or print."
       redirect_to bible_path(@bible), notice: notice
     else
+      load_library
       render :new, status: :unprocessable_entity
     end
   end
 
   def edit
+    load_library
   end
 
   def update
@@ -40,6 +43,7 @@ class BiblesController < ApplicationController
     if @bible.save
       redirect_to edit_bible_path(@bible), notice: "Changes saved. This Bible is now #{@bible.public? ? "public" : "private"}."
     else
+      load_library
       render :edit, status: :unprocessable_entity
     end
   end
@@ -73,11 +77,17 @@ class BiblesController < ApplicationController
   def bible_params
     params.require(:bible).permit(
       :title, :description, :public,
-      bible_books_attributes: %i[id title version content position source_file _destroy]
+      bible_books_attributes: %i[id library_text_id position _destroy]
     )
   end
 
   def normalize_positions
     @bible.bible_books.reject(&:marked_for_destruction?).sort_by { |book| book.position.to_i }.each_with_index { |book, index| book.position = index }
+  end
+
+  def load_library
+    @available_library_texts = LibraryText.available_for_bibles
+      .includes(:bible_version, source_file_attachment: :blob)
+      .ordered
   end
 end

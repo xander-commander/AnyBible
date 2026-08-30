@@ -48,10 +48,10 @@
         <% @books.each_with_index do |book, index| %>
           <article class="reading-book" data-reader-target="panel" data-book-id="<%= book.id %>" <%= "hidden" unless index.zero? %>>
             <header><span><%= book.version.presence || "Custom edition" %></span><h3><%= book.title %></h3></header>
-            <% if book.content.present? %>
-              <div class="reading-text"><%= simple_format(book.content) %></div>
-            <% elsif book.source_file.attached? %>
-              <% inline_url = rails_blob_path(book.source_file, disposition: "inline") %>
+            <% if book.readable_content.present? %>
+              <div class="reading-text"><%= simple_format(book.readable_content) %></div>
+            <% elsif book.source_document.attached? %>
+              <% inline_url = rails_blob_path(book.source_document, disposition: "inline") %>
               <div class="reading-pdf-note"><p>This book is available in its print layout. Use the full-screen link if your mobile browser does not display it below.</p><%= link_to "Open #{book.title} full screen ↗", inline_url, target: "_blank", rel: "noopener", class: "text-link" %></div>
               <iframe class="reading-pdf" title="Read <%= book.title %>" data-pdf-url="<%= inline_url %>"<% if index.zero? %> src="<%= inline_url %>"<% end %>></iframe>
             <% else %>
@@ -75,11 +75,11 @@
 <section class="reader-body" id="export" data-controller="export" data-export-title-value="<%= @bible.title %>" data-export-min-print-pages-value="24" data-export-max-print-pages-value="800">
   <script type="application/json" data-export-target="data"><%= raw json_escape(bible_export_data(@bible).to_json) %></script>
   <div class="contents-panel">
-    <div class="contents-head"><div><div class="eyebrow">Contents</div><h2><%= @books.size %> books in this edition</h2></div><span class="mono"><%= @books.count { |b| b.source_file.attached? } %> BOOK FILES</span></div>
+    <div class="contents-head"><div><div class="eyebrow">Contents</div><h2><%= @books.size %> books in this edition</h2></div><span class="mono"><%= @books.count { |b| b.source_document.attached? } %> BOOK FILES</span></div>
     <% if @books.any? %>
       <ol class="contents-list">
         <% @books.each do |book| %>
-          <li><span><%= (book.position + 1).to_s.rjust(2, "0") %></span><div><strong><%= book.title %></strong><small><%= book.version.presence || "Custom edition" %></small></div><div class="format-pills"><% if book.source_file.attached? %><span>PRINT</span><% end %><% if book.content.present? %><span>EBOOK</span><% end %></div></li>
+          <li><span><%= (book.position + 1).to_s.rjust(2, "0") %></span><div><strong><%= book.title %></strong><small><%= book.version.presence || "Custom edition" %></small></div><div class="format-pills"><% if book.source_document.attached? %><span>PRINT</span><% end %><% if book.readable_content.present? %><span>EBOOK</span><% end %></div></li>
         <% end %>
       </ol>
     <% else %>

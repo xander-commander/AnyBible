@@ -26,8 +26,10 @@ module Admin
       @library_text.version = @bible_version.name if @bible_version
       @library_text.uploaded_by = current_user
       if @library_text.save
+        epub_ready = prepare_epub_text(@library_text)
         destination = @bible_version ? admin_bible_version_path(@bible_version) : admin_library_text_path(@library_text)
-        redirect_to destination, notice: "#{@library_text.title} was added to the library."
+        notice = epub_ready ? "#{@library_text.title} was added and prepared for EPUB." : "#{@library_text.title} was added. Its PDF may need OCR before EPUB export."
+        redirect_to destination, notice: notice
       else
         render :new, status: :unprocessable_entity
       end
@@ -41,7 +43,9 @@ module Admin
       @bible_version = @library_text.bible_version
       @library_text.version = @bible_version.name if @bible_version
       if @library_text.update(library_text_params)
-        redirect_to admin_library_text_path(@library_text), notice: "Library text updated."
+        epub_ready = source_file_submitted? ? prepare_epub_text(@library_text) : @library_text.formatted_text.present?
+        notice = epub_ready ? "Library text updated and ready for EPUB." : "Library text updated. Its PDF may need OCR before EPUB export."
+        redirect_to admin_library_text_path(@library_text), notice: notice
       else
         render :edit, status: :unprocessable_entity
       end
@@ -50,6 +54,10 @@ module Admin
     def destroy
       title = @library_text.title
       bible_version = @library_text.bible_version
+      if @library_text.bible_books.exists?
+        redirect_to admin_library_text_path(@library_text), alert: "#{title} is used in a reader’s Bible and cannot be deleted. Mark it In the works to remove it from the picker."
+        return
+      end
       @library_text.destroy!
       redirect_to(bible_version ? admin_bible_version_path(bible_version) : admin_root_path, notice: "#{title} was removed from the library.")
     end
@@ -61,11 +69,27 @@ module Admin
     end
 
     def library_text_params
-      params.require(:library_text).permit(:title, :version, :collection, :status, :notes, :formatted_text, :position, :source_file)
+      params.require(:library_text).permit(:title, :version, :collection, :status, :notes, :position, :source_file)
     end
 
     def non_bible_collections
       LibraryText::COLLECTIONS.values - [ "bible_versions" ]
+    end
+
+    def source_file_submitted?
+      params.dig(:library_text, :source_file).present?
+    end
+
+    def prepare_epub_text(library_text)
+      return false unless library_text.source_file.attached?
+
+      text = PdfTextExtractor.call(library_text.source_file)
+      library_text.update_column(:formatted_text, text.presence)
+      text.present?
+    rescue PdfTextExtractor::ExtractionError => error
+      Rails.logger.warn("EPUB text extraction failed for LibraryText #{library_text.id}: #{error.message}")
+      library_text.update_column(:formatted_text, nil)
+      false
     end
   end
 end

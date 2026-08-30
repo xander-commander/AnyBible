@@ -15,6 +15,7 @@ class LibraryText < ApplicationRecord
 
   belongs_to :uploaded_by, class_name: "User", optional: true
   belongs_to :bible_version, optional: true, inverse_of: :library_texts
+  has_many :bible_books, dependent: :restrict_with_error
   has_one_attached :source_file
 
   validates :title, presence: true, length: { maximum: 160 }
@@ -28,6 +29,7 @@ class LibraryText < ApplicationRecord
 
   scope :ordered, -> { order(:collection, :position, :title) }
   scope :ordered_within_version, -> { order(:position, :title) }
+  scope :available_for_bibles, -> { where(status: "available") }
 
   def collection_name
     COLLECTIONS.key(collection)
