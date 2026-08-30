@@ -24,7 +24,8 @@ class BiblesController < ApplicationController
   def create
     @bible = current_user.bibles.new(bible_params)
     normalize_positions
-    if @bible.save
+    require_a_book
+    if @bible.errors.empty? && @bible.save
       notice = @bible.public? ? "Your Bible is ready to read, share, export, or print." : "Your private Bible is ready to read, export, or print."
       redirect_to bible_path(@bible), notice: notice
     else
@@ -40,7 +41,8 @@ class BiblesController < ApplicationController
   def update
     @bible.assign_attributes(bible_params)
     normalize_positions
-    if @bible.save
+    require_a_book
+    if @bible.errors.empty? && @bible.save
       redirect_to edit_bible_path(@bible), notice: "Changes saved. This Bible is now #{@bible.public? ? "public" : "private"}."
     else
       load_library
@@ -50,7 +52,7 @@ class BiblesController < ApplicationController
 
   def destroy
     @bible.destroy!
-    redirect_to bibles_path, notice: "Bible deleted."
+    redirect_to library_path, notice: "Bible deleted."
   end
 
   def fork
@@ -83,6 +85,12 @@ class BiblesController < ApplicationController
 
   def normalize_positions
     @bible.bible_books.reject(&:marked_for_destruction?).sort_by { |book| book.position.to_i }.each_with_index { |book, index| book.position = index }
+  end
+
+  def require_a_book
+    return if @bible.bible_books.reject(&:marked_for_destruction?).any?
+
+    @bible.errors.add(:bible_books, "must include at least one book")
   end
 
   def load_library

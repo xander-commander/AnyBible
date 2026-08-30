@@ -1,2 +1,2 @@
 <% content_for :title, "Edit #{@bible_version.name} — AnyBible Admin" %>
-<section class="admin-shell"><div class="admin-heading"><div><div class="eyebrow">Bible version / editing</div><h1 style="font-size:clamp(2.75rem,4vw,4.75rem);line-height:.9;max-width:1200px"><%= @bible_version.name %></h1><p>Changes apply to the parent version; uploaded books remain inside it.</p></div></div></div><%= render "form", bible_version: @bible_version %></section>
+<section class="admin-shell"><div class="admin-heading"><div><div class="eyebrow">Bible version / editing</div><h1><%= @bible_version.name %></h1><p>Changes apply to the parent version; uploaded books remain inside it.</p></div></div></div><%= render "form", bible_version: @bible_version %></section>

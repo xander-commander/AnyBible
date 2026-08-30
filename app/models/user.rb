@@ -15,11 +15,12 @@ class User < ApplicationRecord
 
   validates :legal_agreement, presence: { message: "must be accepted" }, on: :create
   validates :legal_agreement, acceptance: { accept: "1", message: "must be accepted" }, on: :create
+  validates :full_name, length: { maximum: 100 }
 
   before_create :record_legal_acceptance
 
   def display_name
-    email.split("@").first.tr("._-", " ").titleize
+    full_name.presence || email.split("@").first.tr("._-", " ").titleize
   end
 
   private

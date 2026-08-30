@@ -1,10 +1,13 @@
 Rails.application.routes.draw do
-  devise_for :users
+  devise_for :users, controllers: { registrations: "users/registrations" }
 
   root "home#index"
   get "terms", to: "home#terms", as: :terms
   get "privacy", to: "home#privacy", as: :privacy
   get "explore", to: "bibles#explore", as: :explore_bibles
+  get "library", to: "bibles#index", as: :library
+  get "dashboard", to: redirect("/library"), as: :legacy_dashboard
+  get "bibles", to: redirect("/library"), as: :legacy_bibles
 
   namespace :admin do
     root "library_texts#index"
@@ -14,7 +17,7 @@ Rails.application.routes.draw do
     resources :library_texts
   end
 
-  resources :bibles, param: :slug do
+  resources :bibles, param: :slug, except: :index do
     member do
       post :fork
     end

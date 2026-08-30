@@ -1,0 +1,51 @@
+<% content_for :title, "Profile — AnyBible" %>
+<section class="profile-shell">
+  <%= link_to "← Library", library_path, class: "text-link profile-back" %>
+  <header class="profile-heading">
+    <div><div class="eyebrow">Account / Profile</div><h1>Profile</h1><p>Manage the name readers see, your login, password, and account.</p></div>
+  </header>
+
+  <div class="profile-layout">
+    <aside class="profile-summary">
+      <span class="profile-avatar"><%= initials_for(resource) %></span>
+      <div><span class="eyebrow">Public identity</span><h2><%= resource.display_name %></h2><p><%= resource.email %></p></div>
+      <dl><div><dt>Bibles</dt><dd><%= resource.bibles.count %></dd></div><div><dt>Member since</dt><dd><%= resource.created_at.strftime("%b %Y") %></dd></div></dl>
+      <p class="profile-summary-note">Your display name appears beside public Bibles you assemble.</p>
+    </aside>
+
+    <div>
+      <%= form_for(resource, as: resource_name, url: registration_path(resource_name), html: { method: :put, class: "profile-form" }) do |form| %>
+        <%= render "devise/shared/error_messages", resource: resource %>
+        <section class="profile-card">
+          <div class="profile-card-heading"><span>01</span><div><h2>Identity</h2><p>Choose how readers recognize you and where account messages are sent.</p></div></div>
+          <div class="profile-field-grid">
+            <div class="field"><%= form.label :full_name, "Display name" %><%= form.text_field :full_name, maxlength: 100, autocomplete: "name", placeholder: resource.display_name %><small>Shown on public Bibles. Leave blank to use your email name.</small></div>
+            <div class="field"><%= form.label :email %><%= form.email_field :email, required: true, autocomplete: "email" %></div>
+          </div>
+        </section>
+
+        <section class="profile-card">
+          <div class="profile-card-heading"><span>02</span><div><h2>Change password</h2><p>Leave both fields blank to keep your current password.</p></div></div>
+          <div class="profile-field-grid">
+            <div class="field"><%= form.label :password, "New password" %><%= form.password_field :password, autocomplete: "new-password", minlength: @minimum_password_length %></div>
+            <div class="field"><%= form.label :password_confirmation, "Confirm new password" %><%= form.password_field :password_confirmation, autocomplete: "new-password", minlength: @minimum_password_length %></div>
+          </div>
+        </section>
+
+        <section class="profile-card profile-confirm">
+          <div class="profile-card-heading"><span>03</span><div><h2>Confirm changes</h2><p>Enter your current password before saving profile or login changes.</p></div></div>
+          <div class="field"><%= form.label :current_password %><%= form.password_field :current_password, required: true, autocomplete: "current-password" %></div>
+          <%= form.submit "Save profile", class: "button button-ink" %>
+        </section>
+      <% end %>
+
+      <section class="profile-danger">
+        <div><div class="eyebrow">Danger zone</div><h2>Delete account</h2><p>This permanently removes your account and every Bible you created. Type <strong>DELETE</strong> to confirm.</p></div>
+        <%= form_with url: registration_path(resource_name), method: :delete, scope: :user do |form| %>
+          <%= form.text_field :delete_confirmation, required: true, autocomplete: "off", placeholder: "Type DELETE", aria: { label: "Type DELETE to confirm" } %>
+          <%= form.submit "Permanently delete account", class: "button button-danger" %>
+        <% end %>
+      </section>
+    </div>
+  </div>
+</section>

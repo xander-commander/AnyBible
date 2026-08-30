@@ -42,7 +42,7 @@
               <header><strong><%= collection %></strong><span><%= pluralize(texts.size, "book") %></span></header>
               <div>
                 <% texts.each do |text| %>
-                  <button type="button" class="library-book-option" data-action="composer#addLibraryBook" data-library-text-id="<%= text.id %>" data-composer-library-id-param="<%= text.id %>" data-composer-title-param="<%= text.title %>" data-composer-version-param="<%= text.bible_version&.name || text.version %>" data-composer-pdf-param="<%= text.source_file.attached? %>" data-composer-epub-param="<%= text.formatted_text.present? %>">
+                  <button type="button" class="library-book-option" data-action="composer#addLibraryBook" data-library-text-id="<%= text.id %>" data-composer-library-id-param="<%= text.id %>" data-composer-title-param="<%= text.title %>" data-composer-version-param="<%= text.bible_version&.name || text.version %>">
                     <span>＋</span><strong><%= text.title %></strong><small><%= text.bible_version&.abbreviation.presence || text.version.presence || text.collection_name %></small>
                   </button>
                 <% end %>
@@ -76,8 +76,20 @@
 <% end %>
 
 <% if bible.persisted? %>
-  <div class="danger-zone page-shell-narrow">
+  <div class="danger-zone page-shell-narrow" data-controller="confirmation">
     <div><strong>Delete this Bible</strong><p>This removes your edition and its book arrangement. The admin library and existing forks stay independent.</p></div>
-    <%= button_to "Delete Bible", bible_path(bible), method: :delete, class: "button button-danger", data: { turbo_confirm: "Delete #{bible.title}? This cannot be undone." } %>
+    <button type="button" class="button button-danger" data-action="confirmation#open">Delete Bible</button>
+
+    <dialog class="confirmation-dialog" data-confirmation-target="dialog" data-action="click->confirmation#closeOnBackdrop">
+      <div class="confirmation-card">
+        <span class="eyebrow">Permanent action</span>
+        <h2>Delete “<%= bible.title %>”?</h2>
+        <p>This permanently removes this Bible and its book arrangement. The admin library and existing forks will not be deleted.</p>
+        <div class="confirmation-actions">
+          <button type="button" class="button button-outline" data-action="confirmation#close">Keep Bible</button>
+          <%= button_to "Yes, delete Bible", bible_path(bible), method: :delete, class: "button button-danger" %>
+        </div>
+      </div>
+    </dialog>
   </div>
 <% end %>

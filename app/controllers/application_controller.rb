@@ -11,15 +11,16 @@ class ApplicationController < ActionController::Base
 
   def configure_permitted_parameters
     devise_parameter_sanitizer.permit(:sign_up, keys: [ :legal_agreement ])
+    devise_parameter_sanitizer.permit(:account_update, keys: [ :full_name ])
   end
 
   def after_sign_in_path_for(resource)
     return super unless resource.is_a?(User)
 
-    resource.admin? ? admin_root_path : bibles_path
+    resource.admin? ? admin_root_path : library_path
   end
 
   def after_sign_up_path_for(resource)
-    resource.is_a?(User) ? bibles_path : super
+    resource.is_a?(User) ? library_path : super
   end
 end

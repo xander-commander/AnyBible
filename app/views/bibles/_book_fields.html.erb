@@ -9,11 +9,6 @@
   <div class="selected-book-copy">
     <strong data-composer-target="bookTitle"><%= library_text&.title || form.object.title %></strong>
     <small data-composer-target="bookVersion"><%= library_text&.bible_version&.name || library_text&.version || form.object.version %></small>
-    <div class="format-pills" data-composer-target="bookFormats">
-      <% source_document = form.object.source_document %>
-      <% if source_document.attached? %><span>PDF</span><% end %>
-      <% if form.object.readable_content.present? %><span>EPUB</span><% end %>
-    </div>
   </div>
   <button type="button" class="remove-book" data-action="composer#remove" aria-label="Remove book">×</button>
 </div>

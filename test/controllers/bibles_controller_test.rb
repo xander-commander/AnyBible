@@ -3,6 +3,27 @@ require "test_helper"
 class BiblesControllerTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
+  test "logo links signed-in users to their library" do
+    sign_in users(:one)
+
+    get library_url
+
+    assert_response :success
+    assert_select "h1", "Library"
+    assert_select "a.wordmark[href='#{library_path}'][aria-label='AnyBible library']", count: 1
+    assert_select "a.nav-current[href='#{library_path}'][aria-current='page']", "Library"
+  end
+
+  test "old Bible library URLs redirect to the library" do
+    sign_in users(:one)
+
+    get legacy_bibles_url
+    assert_redirected_to library_url
+
+    get legacy_dashboard_url
+    assert_redirected_to library_url
+  end
+
   test "new Bible is public by default" do
     sign_in users(:one)
     version = BibleVersion.create!(name: "Partial KJV", abbreviation: "KJV", status: "in_progress")
@@ -99,14 +120,35 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
 
   test "owner can create a private Bible" do
     sign_in users(:one)
+    version = BibleVersion.create!(name: "Private KJV", abbreviation: "KJV-P", status: "available")
+    revelation = version.library_texts.create!(title: "Revelation", collection: "bible_versions", status: "available")
 
     assert_difference("Bible.count") do
-      post bibles_url, params: { bible: { title: "Private Study", public: "0" } }
+      post bibles_url, params: {
+        bible: {
+          title: "Private Study",
+          public: "0",
+          bible_books_attributes: {
+            "1788125987061" => { library_text_id: revelation.id, position: 0 }
+          }
+        }
+      }
     end
 
     created = Bible.order(:created_at).last
     assert_redirected_to bible_url(created)
     assert_not created.public?
+  end
+
+  test "owner cannot create a Bible without choosing a book" do
+    sign_in users(:one)
+
+    assert_no_difference("Bible.count") do
+      post bibles_url, params: { bible: { title: "Empty Edition" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".error-panel", text: /must include at least one book/
   end
 
   test "owner can change Bible visibility" do
@@ -117,5 +159,17 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to edit_bible_url(bible)
     assert_not bible.reload.public?
+  end
+
+  test "delete confirmation is rendered inside the application" do
+    sign_in users(:one)
+    bible = bibles(:public_bible)
+
+    get edit_bible_url(bible)
+
+    assert_response :success
+    assert_select "dialog.confirmation-dialog", text: /Delete.*#{Regexp.escape(bible.title)}/
+    assert_select "button[data-action='confirmation#open']", "Delete Bible"
+    assert_select "[data-turbo-confirm]", count: 0
   end
 end

@@ -75,7 +75,7 @@
 <section class="reader-body" id="export" data-controller="export" data-export-title-value="<%= @bible.title %>" data-export-min-print-pages-value="24" data-export-max-print-pages-value="800">
   <script type="application/json" data-export-target="data"><%= raw json_escape(bible_export_data(@bible).to_json) %></script>
   <div class="contents-panel">
-    <div class="contents-head"><div><div class="eyebrow">Contents</div><h2><%= @books.size %> books in this edition</h2></div><span class="mono"><%= @books.count { |b| b.source_document.attached? } %> BOOK FILES</span></div>
+    <div class="contents-head"><div><div class="eyebrow">Contents</div><h2><%= pluralize(@books.size, "book") %> in this edition</h2></div><span class="mono"><%= pluralize(@books.count { |b| b.source_document.attached? }, "book file") %></span></div>
     <% if @books.any? %>
       <ol class="contents-list">
         <% @books.each do |book| %>

@@ -14,6 +14,6 @@ class AuthenticationRedirectsTest < ActionDispatch::IntegrationTest
       user: { email: users(:one).email, password: "password123" }
     }
 
-    assert_redirected_to bibles_url
+    assert_redirected_to library_url
   end
 end

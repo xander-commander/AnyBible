@@ -5,6 +5,7 @@ export default class extends Controller {
 
   connect() {
     this.draggedRow = null
+    this.nextNestedIndex = Date.now()
     this.refresh()
   }
 
@@ -12,7 +13,7 @@ export default class extends Controller {
     const libraryId = String(event.params.libraryId)
     if (this.activeRows().some(row => row.dataset.libraryTextId === libraryId)) return
 
-    const key = `${Date.now()}_${Math.random().toString(36).slice(2)}`
+    const key = String(this.nextNestedIndex++)
     const wrapper = document.createElement("div")
     wrapper.innerHTML = this.templateTarget.innerHTML.replaceAll("NEW_RECORD", key).trim()
     const row = wrapper.firstElementChild
@@ -21,19 +22,8 @@ export default class extends Controller {
     row.querySelector('[data-composer-target="bookTitle"]').textContent = event.params.title
     row.querySelector('[data-composer-target="bookVersion"]').textContent = event.params.version
 
-    const formats = row.querySelector('[data-composer-target="bookFormats"]')
-    formats.replaceChildren()
-    if (event.params.pdf) formats.appendChild(this.formatPill("PDF"))
-    if (event.params.epub) formats.appendChild(this.formatPill("EPUB"))
-
     this.listTarget.appendChild(row)
     this.refresh()
-  }
-
-  formatPill(label) {
-    const pill = document.createElement("span")
-    pill.textContent = label
-    return pill
   }
 
   remove(event) {

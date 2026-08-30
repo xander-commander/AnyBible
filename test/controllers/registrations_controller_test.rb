@@ -1,7 +1,57 @@
 require "test_helper"
 
 class RegistrationsControllerTest < ActionDispatch::IntegrationTest
-  test "signup requires and records legal acceptance then opens dashboard" do
+  include Devise::Test::IntegrationHelpers
+
+  test "signed-in reader can open and update their profile" do
+    user = users(:one)
+    sign_in user
+
+    get edit_user_registration_url
+
+    assert_response :success
+    assert_select "h1", "Profile"
+    assert_select "a.nav-current[href='#{edit_user_registration_path}'][aria-current='page']", "Profile"
+    assert_select "input[name='user[full_name]']"
+    assert_select "input[name='user[current_password]']"
+    assert_select "input[name='user[delete_confirmation]']"
+
+    patch user_registration_url, params: {
+      user: {
+        full_name: "Alex Reader",
+        email: user.email,
+        current_password: "password123"
+      }
+    }
+
+    assert_redirected_to library_url
+    assert_equal "Alex Reader", user.reload.full_name
+    assert_equal "Alex Reader", user.display_name
+  end
+
+  test "account deletion requires typed confirmation" do
+    user = users(:one)
+    sign_in user
+
+    assert_no_difference("User.count") do
+      delete user_registration_url, params: { user: { delete_confirmation: "delete" } }
+    end
+
+    assert_redirected_to edit_user_registration_url
+    assert_equal "Type DELETE to confirm account deletion.", flash[:alert]
+  end
+
+  test "account can be deleted after exact typed confirmation" do
+    sign_in users(:two)
+
+    assert_difference("User.count", -1) do
+      delete user_registration_url, params: { user: { delete_confirmation: "DELETE" } }
+    end
+
+    assert_redirected_to root_url
+  end
+
+  test "signup requires and records legal acceptance then opens library" do
     assert_difference("User.count") do
       post user_registration_url, params: {
         user: {
@@ -14,7 +64,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     end
 
     user = User.find_by!(email: "new-reader@example.com")
-    assert_redirected_to bibles_url
+    assert_redirected_to library_url
     assert_not_nil user.terms_accepted_at
     assert_not_nil user.privacy_accepted_at
     assert_equal User::TERMS_VERSION, user.terms_version
