@@ -9,6 +9,16 @@
       <div class="bulk-upload-divider"><span>OR</span></div>
       <div class="bulk-upload-choice"><span class="bulk-upload-label">ZIP file</span><%= form.file_field :archive, id: "bulk_archive", class: "visually-hidden", accept: "application/zip,.zip", data: { bulk_upload_target: "archive", action: "change->bulk-upload#chooseArchive" } %><%= form.label :archive, "Choose ZIP file", for: "bulk_archive", class: "button bulk-picker-button bulk-picker-zip", data: { bulk_upload_target: "archiveButton" } %><strong data-bulk-upload-target="archiveStatus">No ZIP selected</strong><small>Select one ZIP containing up to 200 PDF books.</small></div>
       <%= form.submit "Select a folder or ZIP first", class: "button button-primary", disabled: true, data: { bulk_upload_target: "submit" } %>
+      <div class="bulk-upload-overlay" data-bulk-upload-target="overlay" role="status" aria-live="assertive" aria-label="Bible upload in progress" hidden>
+        <div class="bulk-upload-loading-card">
+          <div class="bulk-upload-spinner" aria-hidden="true"></div>
+          <span class="eyebrow">AnyBible is working</span>
+          <h2>Uploading your Bible</h2>
+          <p>We’re adding and preparing your selected books. Larger uploads may take a minute.</p>
+          <div class="bulk-upload-progress" role="progressbar" aria-label="Upload in progress"><span></span></div>
+          <small>Please keep this page open until the upload finishes.</small>
+        </div>
+      </div>
     <% end %>
   </section>
   <section class="admin-shelf version-bookshelf"><header><div><span class="mono">BOOKS / <%= @bible_version.abbreviation.presence || @bible_version.name.upcase %></span><h2>Uploaded books</h2></div><div><span class="count-badge"><%= @books.size %> books</span><%= link_to "+ Add book", new_admin_bible_version_library_text_path(@bible_version), class: "text-link" %></div></header>

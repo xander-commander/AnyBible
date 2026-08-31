@@ -69,11 +69,27 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     assert_select "label.bulk-picker-zip[for='bulk_archive']", "Choose ZIP file"
     assert_select "input[type='file'][name='archive'][accept*='.zip']"
     assert_select "input[type='submit'][data-bulk-upload-target='submit'][disabled][value='Select a folder or ZIP first']"
+    assert_select "[data-bulk-upload-target='overlay'][role='status'][hidden]" do
+      assert_select ".bulk-upload-spinner"
+      assert_select "h2", "Uploading your Bible"
+      assert_select "[role='progressbar'][aria-label='Upload in progress']"
+    end
   end
 
   test "Bible version deletion uses an in-app confirmation and returns to the library" do
     sign_in users(:admin)
     version = BibleVersion.create!(name: "Delete Me Version", status: "in_progress", position: 1)
+    book = version.library_texts.create!(
+      title: "Genesis",
+      collection: "bible_versions",
+      status: "in_progress",
+      uploaded_by: users(:admin)
+    )
+    book.source_file.attach(
+      io: StringIO.new("%PDF-1.4\n%%EOF\n"),
+      filename: "genesis.pdf",
+      content_type: "application/pdf"
+    )
 
     get admin_bible_version_url(version)
 
@@ -82,7 +98,9 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     assert_select "button[data-action='confirmation#open']", "Delete version"
     assert_select "[data-turbo-confirm]", count: 0
 
-    assert_difference("BibleVersion.count", -1) do
+    original_queue_adapter = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :inline
+    assert_difference([ "BibleVersion.count", "LibraryText.count", "ActiveStorage::Attachment.count", "ActiveStorage::Blob.count" ], -1) do
       delete admin_bible_version_url(version)
     end
 
@@ -91,6 +109,8 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select ".flash", /Delete Me Version.*removed/
+  ensure
+    ActiveJob::Base.queue_adapter = original_queue_adapter if original_queue_adapter
   end
 
   test "administrator can bulk upload a folder of numbered PDF books" do
