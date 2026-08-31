@@ -21,6 +21,7 @@ gem "tailwindcss-rails"
 
 gem "devise"
 gem "pdf-reader", "~> 2.16"
+gem "rubyzip", "~> 3.2"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"

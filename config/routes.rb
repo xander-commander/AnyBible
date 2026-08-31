@@ -18,6 +18,7 @@ Rails.application.routes.draw do
     end
     resources :requests, controller: "feedbacks", only: %i[index update destroy]
     resources :bible_versions, except: :index do
+      post :bulk_upload, on: :member
       resources :library_texts, only: %i[new create]
     end
     resources :library_texts

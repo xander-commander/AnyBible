@@ -1,6 +1,6 @@
 module Admin
   class BibleVersionsController < BaseController
-    before_action :set_bible_version, only: %i[show edit update destroy]
+    before_action :set_bible_version, only: %i[show edit update destroy bulk_upload]
 
     def show
       @books = @bible_version.library_texts.with_attached_source_file
@@ -29,6 +29,21 @@ module Admin
       else
         render :edit, status: :unprocessable_entity
       end
+    end
+
+    def bulk_upload
+      result = BibleVersionBulkImporter.new(
+        bible_version: @bible_version,
+        uploaded_by: current_user,
+        folder_files: params[:folder_books],
+        archive: params[:archive]
+      ).call
+
+      flash[:notice] = "#{result.imported_count} #{"book".pluralize(result.imported_count)} uploaded to #{@bible_version.name}."
+      flash[:alert] = "Skipped: #{result.errors.join("; ")}" if result.errors.any?
+      redirect_to admin_bible_version_path(@bible_version)
+    rescue BibleVersionBulkImporter::ImportError => error
+      redirect_to admin_bible_version_path(@bible_version), alert: error.message
     end
 
     def destroy

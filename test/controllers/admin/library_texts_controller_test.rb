@@ -1,4 +1,6 @@
 require "test_helper"
+require "tempfile"
+require "zip"
 
 class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
@@ -54,6 +56,40 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "King James Version", book.version
   end
 
+  test "administrator can bulk upload a folder of numbered PDF books" do
+    sign_in users(:admin)
+    version = BibleVersion.create!(name: "Folder Version", status: "in_progress", position: 1)
+    with_uploaded_pdf("01 Genesis.pdf") do |genesis|
+      with_uploaded_pdf("02_Exodus.pdf") do |exodus|
+        assert_difference("LibraryText.count", 2) do
+          post bulk_upload_admin_bible_version_url(version), params: { folder_books: [ genesis, exodus ] }
+        end
+      end
+    end
+
+    assert_redirected_to admin_bible_version_url(version)
+    assert_equal [ "Genesis", "Exodus" ], version.library_texts.order(:position).pluck(:title)
+    assert_equal [ 1, 2 ], version.library_texts.order(:position).pluck(:position)
+    assert version.library_texts.all? { |book| book.source_file.attached? }
+  end
+
+  test "administrator can bulk upload PDF books from a ZIP" do
+    sign_in users(:admin)
+    version = BibleVersion.create!(name: "ZIP Version", status: "in_progress", position: 1)
+    with_uploaded_zip(
+      "Bible/01 Genesis.pdf" => "%PDF-1.4\n",
+      "Bible/02 Exodus.pdf" => "%PDF-1.4\n",
+      "Bible/notes.txt" => "not a book"
+    ) do |archive|
+      assert_difference("LibraryText.count", 2) do
+        post bulk_upload_admin_bible_version_url(version), params: { archive: archive }
+      end
+    end
+
+    assert_redirected_to admin_bible_version_url(version)
+    assert_equal [ "Genesis", "Exodus" ], version.library_texts.order(:position).pluck(:title)
+  end
+
   test "administrator can save an individual text" do
     sign_in users(:admin)
 
@@ -74,5 +110,27 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     text = LibraryText.order(:created_at).last
     assert_redirected_to admin_library_text_url(text)
     assert_equal users(:admin), text.uploaded_by
+  end
+
+
+  private
+
+  def with_uploaded_pdf(filename)
+    Tempfile.create([ "bulk-book", ".pdf" ]) do |tempfile|
+      tempfile.binmode
+      tempfile.write("%PDF-1.4\n")
+      tempfile.rewind
+      yield Rack::Test::UploadedFile.new(tempfile.path, "application/pdf", true, original_filename: filename)
+    end
+  end
+
+  def with_uploaded_zip(entries)
+    Tempfile.create([ "bulk-bible", ".zip" ]) do |tempfile|
+      tempfile.close
+      Zip::File.open(tempfile.path, create: true) do |zip|
+        entries.each { |name, contents| zip.get_output_stream(name) { |stream| stream.write(contents) } }
+      end
+      yield Rack::Test::UploadedFile.new(tempfile.path, "application/zip", true, original_filename: "bible.zip")
+    end
   end
 end
