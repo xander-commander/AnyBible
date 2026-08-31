@@ -128,8 +128,18 @@ class BibleVersionBulkImporter
     numbered = stem.match(/\A\s*(\d{1,3})[\s._-]+(.+)\z/)
     position = numbered ? numbered[1].to_i : next_position
     raw_title = numbered ? numbered[2] : stem
-    title = raw_title.tr("_-", " ").squish.titleize
+    title = titleize_with_version_abbreviation(raw_title)
     [ title, position ]
+  end
+
+  def titleize_with_version_abbreviation(raw_title)
+    title = raw_title.tr("_-", " ").squish.titleize
+    abbreviation = @bible_version.abbreviation.to_s.squish
+    return title if abbreviation.blank?
+
+    titleized_abbreviation = abbreviation.tr("_-", " ").squish.titleize
+    prefix = /\A#{Regexp.escape(titleized_abbreviation)}(?=\s|\z)/i
+    title.sub(prefix, abbreviation)
   end
 
   def next_position

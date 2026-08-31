@@ -14,5 +14,20 @@
   <section class="admin-shelf version-bookshelf"><header><div><span class="mono">BOOKS / <%= @bible_version.abbreviation.presence || @bible_version.name.upcase %></span><h2>Uploaded books</h2></div><div><span class="count-badge"><%= @books.size %> books</span><%= link_to "+ Add book", new_admin_bible_version_library_text_path(@bible_version), class: "text-link" %></div></header>
     <% if @books.any? %><div class="admin-text-list"><% @books.each do |book| %><article><div class="admin-text-order"><%= book.position.to_s.rjust(2, "0") %></div><div><h3><%= link_to book.title, admin_library_text_path(book) %></h3><p><%= @bible_version.name %></p></div><div class="admin-file-state"><strong><%= book.source_file.attached? ? "PDF READY" : "NO PDF" %></strong><small><%= book.formatted_text.present? ? "EPUB READY" : (book.source_file.attached? ? "EPUB NEEDS OCR" : "UPLOAD PDF") %></small></div><%= link_to "Edit", edit_admin_library_text_path(book), class: "button button-small button-outline" %></article><% end %></div><% else %><div class="admin-empty"><p>No books uploaded for this version yet.</p><%= link_to "Upload the first book →", new_admin_bible_version_library_text_path(@bible_version), class: "text-link" %></div><% end %>
   </section>
-  <div class="danger-zone"><div><strong>Remove this Bible version</strong><p>This also removes every uploaded book inside it.</p></div><%= button_to "Delete version", admin_bible_version_path(@bible_version), method: :delete, class: "button button-danger", data: { turbo_confirm: "Delete #{@bible_version.name} and all of its books?" } %></div>
+  <div class="danger-zone" data-controller="confirmation">
+    <div><strong>Remove this Bible version</strong><p>This also removes every uploaded book inside it.</p></div>
+    <button type="button" class="button button-danger" data-action="confirmation#open">Delete version</button>
+
+    <dialog class="confirmation-dialog" data-confirmation-target="dialog" data-action="click->confirmation#closeOnBackdrop">
+      <div class="confirmation-card">
+        <span class="eyebrow">Permanent admin action</span>
+        <h2>Delete “<%= @bible_version.name %>”?</h2>
+        <p>This permanently removes the Bible version, all <%= pluralize(@books.size, "uploaded book") %>, and their source files. This cannot be undone.</p>
+        <div class="confirmation-actions">
+          <button type="button" class="button button-outline" data-action="confirmation#close">Keep version</button>
+          <%= button_to "Yes, delete version", admin_bible_version_path(@bible_version), method: :delete, class: "button button-danger" %>
+        </div>
+      </div>
+    </dialog>
+  </div>
 </section>

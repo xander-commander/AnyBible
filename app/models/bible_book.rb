@@ -56,7 +56,7 @@ class BibleBook < ApplicationRecord
 
   def library_text_is_available
     return unless library_text
-    return if library_text.status == "available"
+    return if library_text.available_for_bible?
 
     errors.add(:library_text, "is not available in the library")
   end

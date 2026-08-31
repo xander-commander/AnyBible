@@ -49,11 +49,11 @@ module Admin
     def destroy
       name = @bible_version.name
       if BibleBook.joins(:library_text).where(library_texts: { bible_version_id: @bible_version.id }).exists?
-        redirect_to admin_bible_version_path(@bible_version), alert: "#{name} is used in a reader’s Bible and cannot be deleted. Mark its books In the works to remove them from the picker."
+        redirect_to admin_bible_version_path(@bible_version), alert: "#{name} is used in a reader’s Bible and cannot be deleted. Mark its books In the works to remove them from the picker.", status: :see_other
         return
       end
       @bible_version.destroy!
-      redirect_to admin_root_path, notice: "#{name} and its uploaded books were removed."
+      redirect_to admin_root_path, notice: "#{name} and its uploaded books were removed.", status: :see_other
     end
 
     private

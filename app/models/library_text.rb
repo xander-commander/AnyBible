@@ -18,6 +18,8 @@ class LibraryText < ApplicationRecord
   has_many :bible_books, dependent: :restrict_with_error
   has_one_attached :source_file
 
+  before_validation :normalize_bible_version_abbreviation_in_title
+
   validates :title, presence: true, length: { maximum: 160 }
   validates :version, length: { maximum: 120 }
   validates :collection, inclusion: { in: COLLECTIONS.values }
@@ -29,7 +31,12 @@ class LibraryText < ApplicationRecord
 
   scope :ordered, -> { order(:collection, :position, :title) }
   scope :ordered_within_version, -> { order(:position, :title) }
-  scope :available_for_bibles, -> { where(status: "available") }
+  scope :available_for_bibles, lambda {
+    left_outer_joins(:bible_version).where(
+      "library_texts.status = :available OR bible_versions.status = :available",
+      available: "available"
+    )
+  }
 
   def collection_name
     COLLECTIONS.key(collection)
@@ -43,7 +50,20 @@ class LibraryText < ApplicationRecord
     collection == "bible_versions"
   end
 
+  def available_for_bible?
+    status == "available" || bible_version&.status == "available"
+  end
+
   private
+
+  def normalize_bible_version_abbreviation_in_title
+    abbreviation = bible_version&.abbreviation.to_s.squish
+    return if title.blank? || abbreviation.blank?
+
+    titleized_abbreviation = abbreviation.tr("_-", " ").squish.titleize
+    prefix = /\A#{Regexp.escape(titleized_abbreviation)}(?=\s|\z)/i
+    self.title = title.sub(prefix, abbreviation)
+  end
 
   def bible_version_required_for_bible_book
     errors.add(:bible_version, "must be selected") if bible_book? && bible_version.blank?

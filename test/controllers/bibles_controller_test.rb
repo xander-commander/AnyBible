@@ -35,6 +35,30 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".library-book-option[data-library-text-id='#{ready_book.id}']", text: /Revelation/
   end
 
+  test "books from a ready Bible version remain available when their old child status is stale" do
+    sign_in users(:one)
+    version = BibleVersion.create!(name: "Ready Imported KJV", abbreviation: "KJV-80", status: "available")
+    genesis = version.library_texts.create!(title: "Genesis", collection: "bible_versions", status: "in_progress")
+
+    get new_bible_url
+
+    assert_response :success
+    assert_select ".library-book-option[data-library-text-id='#{genesis.id}']", text: /Genesis/
+
+    assert_difference("Bible.count") do
+      post bibles_url, params: {
+        bible: {
+          title: "Imported Edition",
+          bible_books_attributes: {
+            "0" => { library_text_id: genesis.id, position: 0 }
+          }
+        }
+      }
+    end
+
+    assert_redirected_to bible_url(Bible.order(:created_at).last)
+  end
+
   test "user supplied book content is not accepted" do
     sign_in users(:one)
 

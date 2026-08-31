@@ -71,6 +71,28 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type='submit'][data-bulk-upload-target='submit'][disabled][value='Select a folder or ZIP first']"
   end
 
+  test "Bible version deletion uses an in-app confirmation and returns to the library" do
+    sign_in users(:admin)
+    version = BibleVersion.create!(name: "Delete Me Version", status: "in_progress", position: 1)
+
+    get admin_bible_version_url(version)
+
+    assert_response :success
+    assert_select "dialog.confirmation-dialog", text: /Delete.*Delete Me Version/
+    assert_select "button[data-action='confirmation#open']", "Delete version"
+    assert_select "[data-turbo-confirm]", count: 0
+
+    assert_difference("BibleVersion.count", -1) do
+      delete admin_bible_version_url(version)
+    end
+
+    assert_response :see_other
+    assert_redirected_to admin_root_url
+    follow_redirect!
+    assert_response :success
+    assert_select ".flash", /Delete Me Version.*removed/
+  end
+
   test "administrator can bulk upload a folder of numbered PDF books" do
     sign_in users(:admin)
     version = BibleVersion.create!(name: "Folder Version", status: "available", position: 1)
@@ -107,6 +129,24 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to admin_bible_version_url(version)
     assert_equal [ "Genesis", "Exodus" ], version.library_texts.order(:position).pluck(:title)
+  end
+
+  test "bulk uploader preserves the configured version abbreviation casing in every book title" do
+    sign_in users(:admin)
+    version = BibleVersion.create!(
+      name: "King James Version",
+      abbreviation: "KJV",
+      status: "available",
+      position: 1
+    )
+
+    with_uploaded_pdf("78-kjv-3-john.pdf") do |book|
+      assert_difference("LibraryText.count") do
+        post bulk_upload_admin_bible_version_url(version), params: { folder_books: [ book ] }
+      end
+    end
+
+    assert_equal "KJV 3 John", version.library_texts.sole.title
   end
 
   test "administrator can save an individual text" do
