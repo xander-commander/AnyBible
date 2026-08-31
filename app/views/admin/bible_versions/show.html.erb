@@ -24,7 +24,7 @@
   <section class="admin-shelf version-bookshelf"><header><div><span class="mono">BOOKS / <%= @bible_version.abbreviation.presence || @bible_version.name.upcase %></span><h2>Uploaded books</h2></div><div><span class="count-badge"><%= @books.size %> books</span><%= link_to "+ Add book", new_admin_bible_version_library_text_path(@bible_version), class: "text-link" %></div></header>
     <% if @books.any? %><div class="admin-text-list"><% @books.each do |book| %><article><div class="admin-text-order"><%= book.position.to_s.rjust(2, "0") %></div><div><h3><%= link_to book.title, admin_library_text_path(book) %></h3><p><%= @bible_version.name %></p></div><div class="admin-file-state"><strong><%= book.source_file.attached? ? "PDF READY" : "NO PDF" %></strong><small><%= book.formatted_text.present? ? "EPUB READY" : (book.source_file.attached? ? "EPUB NEEDS OCR" : "UPLOAD PDF") %></small></div><%= link_to "Edit", edit_admin_library_text_path(book), class: "button button-small button-outline" %></article><% end %></div><% else %><div class="admin-empty"><p>No books uploaded for this version yet.</p><%= link_to "Upload the first book →", new_admin_bible_version_library_text_path(@bible_version), class: "text-link" %></div><% end %>
   </section>
-  <div class="danger-zone" data-controller="confirmation">
+  <div class="danger-zone" data-controller="confirmation" data-action="submit->confirmation#submit">
     <div><strong>Remove this Bible version</strong><p>This also removes every uploaded book inside it.</p></div>
     <button type="button" class="button button-danger" data-action="confirmation#open">Delete version</button>
 
@@ -39,5 +39,15 @@
         </div>
       </div>
     </dialog>
+
+    <div class="version-delete-overlay" data-confirmation-target="overlay" role="status" aria-live="assertive" aria-label="Bible version deletion in progress" hidden>
+      <div class="version-delete-loading-card">
+        <div class="version-delete-loading-square" aria-hidden="true"></div>
+        <span class="eyebrow">AnyBible is working</span>
+        <h2>Deleting Bible version</h2>
+        <p>We’re removing “<%= @bible_version.name %>,” its uploaded books, and their source files.</p>
+        <small>Please keep this page open until deletion finishes.</small>
+      </div>
+    </div>
   </div>
 </section>

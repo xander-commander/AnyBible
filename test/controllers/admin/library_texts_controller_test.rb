@@ -96,6 +96,12 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "dialog.confirmation-dialog", text: /Delete.*Delete Me Version/
     assert_select "button[data-action='confirmation#open']", "Delete version"
+    assert_select ".danger-zone[data-controller='confirmation'][data-action='submit->confirmation#submit']"
+    assert_select "[data-confirmation-target='overlay'][role='status'][aria-label='Bible version deletion in progress'][hidden]" do
+      assert_select ".version-delete-loading-square"
+      assert_select "h2", "Deleting Bible version"
+      assert_select "p", /Delete Me Version/
+    end
     assert_select "[data-turbo-confirm]", count: 0
 
     original_queue_adapter = ActiveJob::Base.queue_adapter
