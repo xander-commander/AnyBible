@@ -5,8 +5,10 @@ King James Version + Apocrypha source published by eBible.org:
 
 - Source: https://ebible.org/eng-kjv/
 - Source package: `eng-kjv_usfm.zip`
-- Order: 39 Old Testament works, 14 Apocrypha/Deuterocanon works, and 27 New
-  Testament works
+- Order: 39 Old Testament works, 14 Apocrypha/Deuterocanon works (1 Esdras,
+  2 Esdras, Tobit, Judith, Additions to Esther, Wisdom of Solomon, Sirach,
+  Baruch, Song of the Three Holy Children, Susanna, Bel and the Dragon, Prayer
+  of Manasseh, 1 Maccabees, and 2 Maccabees), and 27 New Testament works
 - Numbering: `01-kjv-genesis.pdf` through `80-kjv-revelation.pdf`
 
 Each PDF is 5.5 × 8.5 inches, portrait, single-column, typeset in embedded and

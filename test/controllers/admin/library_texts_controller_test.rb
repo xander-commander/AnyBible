@@ -73,7 +73,7 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
 
   test "administrator can bulk upload a folder of numbered PDF books" do
     sign_in users(:admin)
-    version = BibleVersion.create!(name: "Folder Version", status: "in_progress", position: 1)
+    version = BibleVersion.create!(name: "Folder Version", status: "available", position: 1)
     with_uploaded_pdf("01 Genesis.pdf") do |genesis|
       with_uploaded_pdf("02_Exodus.pdf") do |exodus|
         assert_difference("LibraryText.count", 2) do
@@ -85,7 +85,11 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_bible_version_url(version)
     assert_equal [ "Genesis", "Exodus" ], version.library_texts.order(:position).pluck(:title)
     assert_equal [ 1, 2 ], version.library_texts.order(:position).pluck(:position)
+    assert_equal [ "available" ], version.library_texts.unscope(:order).distinct.pluck(:status)
     assert version.library_texts.all? { |book| book.source_file.attached? }
+
+    get admin_bible_version_url(version)
+    assert_select ".admin-text-list .badge", count: 0
   end
 
   test "administrator can bulk upload PDF books from a ZIP" do

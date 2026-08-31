@@ -95,7 +95,7 @@ class BibleVersionBulkImporter
       title: title,
       version: @bible_version.name,
       collection: "bible_versions",
-      status: "in_progress",
+      status: @bible_version.status,
       position: position,
       uploaded_by: @uploaded_by
     )
