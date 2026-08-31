@@ -56,6 +56,19 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "King James Version", book.version
   end
 
+  test "bulk uploader waits for a folder or ZIP selection" do
+    sign_in users(:admin)
+    version = BibleVersion.create!(name: "Upload UI Version", status: "in_progress", position: 1)
+
+    get admin_bible_version_url(version)
+
+    assert_response :success
+    assert_select "form[data-controller='bulk-upload']"
+    assert_select "input[type='file'][name='folder_books[]'][webkitdirectory]"
+    assert_select "input[type='file'][name='archive'][accept*='.zip']"
+    assert_select "input[type='submit'][data-bulk-upload-target='submit'][disabled]"
+  end
+
   test "administrator can bulk upload a folder of numbered PDF books" do
     sign_in users(:admin)
     version = BibleVersion.create!(name: "Folder Version", status: "in_progress", position: 1)
