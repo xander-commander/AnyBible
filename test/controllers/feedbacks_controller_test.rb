@@ -57,6 +57,7 @@ class FeedbacksControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "details.contact-menu summary", "Contact"
     assert_select "a[href='#{requests_path}']", "My requests"
+    assert_select "nav[aria-label='Main navigation'] a[href='#{admin_lulu_path}']", count: 0
     assert_select "body[data-controller~='theme'][data-authenticated='true'][data-theme-storage-key='anybible-theme']"
     assert_select "button.theme-toggle[data-action='theme#toggle'][aria-label='Switch to dark mode']"
   end

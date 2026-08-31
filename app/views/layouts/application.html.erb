@@ -41,7 +41,10 @@
       <nav class="site-nav" aria-label="Main navigation">
         <%= link_to "Explore", explore_bibles_path %>
         <% if user_signed_in? %>
-          <% if current_user.admin? %><%= link_to "Admin", admin_root_path %><% end %>
+          <% if current_user.admin? %>
+            <%= link_to "Admin", admin_root_path %>
+            <%= link_to "Lulu API", admin_lulu_path, class: ("nav-current" if current_page?(admin_lulu_path)), aria: { current: ("page" if current_page?(admin_lulu_path)) } %>
+          <% end %>
           <%= link_to "Library", library_path, class: ("nav-current" if current_page?(library_path)), aria: { current: ("page" if current_page?(library_path)) } %>
           <details class="contact-menu">
             <summary>Contact</summary>

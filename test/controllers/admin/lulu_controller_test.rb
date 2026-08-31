@@ -14,6 +14,7 @@ class Admin::LuluControllerTest < ActionDispatch::IntegrationTest
     get admin_lulu_url
 
     assert_response :success
+    assert_select "nav[aria-label='Main navigation'] a.nav-current[href='#{admin_lulu_path}'][aria-current='page']", "Lulu API"
     assert_select ".lulu-safety-banner", /SANDBOX MODE/
     assert_select "button", { text: "Test Lulu connection", disabled: "disabled" }
     assert_select "select[name='bible_id'] option", text: /The Open Canon/
