@@ -46,6 +46,13 @@ class LibraryText < ApplicationRecord
     STATUSES.key(status)
   end
 
+  def display_title
+    abbreviation = bible_version&.abbreviation.to_s.squish
+    return title if abbreviation.blank?
+
+    title.sub(/\A#{Regexp.escape(abbreviation)}(?=\s|\z)\s*/i, "").presence || title
+  end
+
   def bible_book?
     collection == "bible_versions"
   end

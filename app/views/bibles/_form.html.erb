@@ -40,11 +40,17 @@
           <% @available_library_texts.group_by { |text| text.bible_version&.name || text.collection_name }.each do |collection, texts| %>
             <section class="library-picker-group">
               <header><strong><%= collection %></strong><span><%= pluralize(texts.size, "book") %></span></header>
-              <div>
-                <% texts.each do |text| %>
-                  <button type="button" class="library-book-option" data-action="composer#addLibraryBook" data-library-text-id="<%= text.id %>" data-composer-library-id-param="<%= text.id %>" data-composer-title-param="<%= text.title %>" data-composer-version-param="<%= text.bible_version&.name || text.version %>">
-                    <span>＋</span><strong><%= text.title %></strong><small><%= text.bible_version&.abbreviation.presence || text.version.presence || text.collection_name %></small>
-                  </button>
+              <div class="library-book-columns">
+                <% texts.in_groups(2, false).each do |column_texts| %>
+                  <div class="library-book-column">
+                    <% column_texts.each do |text| %>
+                      <button type="button" class="library-book-option" aria-pressed="false" data-action="composer#addLibraryBook" data-library-text-id="<%= text.id %>" data-composer-library-id-param="<%= text.id %>" data-composer-title-param="<%= text.display_title %>" data-composer-version-param="<%= text.bible_version&.name || text.version %>">
+                        <span class="library-book-marker" aria-hidden="true">＋</span>
+                        <span class="library-book-copy"><strong><%= text.display_title %></strong><small><%= text.bible_version&.abbreviation.presence || text.version.presence || text.collection_name %></small></span>
+                        <span class="library-book-action" aria-hidden="true">Add <b>→</b></span>
+                      </button>
+                    <% end %>
+                  </div>
                 <% end %>
               </div>
             </section>

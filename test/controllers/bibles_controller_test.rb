@@ -27,12 +27,15 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
   test "new Bible is public by default" do
     sign_in users(:one)
     version = BibleVersion.create!(name: "Partial KJV", abbreviation: "KJV", status: "in_progress")
-    ready_book = version.library_texts.create!(title: "Revelation", collection: "bible_versions", status: "available")
+    ready_book = version.library_texts.create!(title: "KJV Revelation", collection: "bible_versions", status: "available")
     get new_bible_url
     assert_response :success
     assert_select "input[name='bible[public]'][type='checkbox'][checked]", count: 1
     assert_select "input[type='file']", count: 0
-    assert_select ".library-book-option[data-library-text-id='#{ready_book.id}']", text: /Revelation/
+    assert_select ".library-book-option[data-library-text-id='#{ready_book.id}'][aria-pressed='false']", text: /Revelation.*Add/ do
+      assert_select "strong", "Revelation"
+      assert_select "small", "KJV"
+    end
   end
 
   test "books from a ready Bible version remain available when their old child status is stale" do

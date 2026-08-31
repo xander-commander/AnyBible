@@ -15,5 +15,6 @@ class LibraryTextTest < ActiveSupport::TestCase
     )
 
     assert_equal "KJV 3 John", book.title
+    assert_equal "3 John", book.display_title
   end
 end

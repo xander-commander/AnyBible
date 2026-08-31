@@ -7,7 +7,7 @@
   <div class="drag-grip" title="Drag to reorder" aria-hidden="true">⠿</div>
   <div class="book-number" data-composer-target="number">01</div>
   <div class="selected-book-copy">
-    <strong data-composer-target="bookTitle"><%= library_text&.title || form.object.title %></strong>
+    <strong data-composer-target="bookTitle"><%= library_text&.display_title || form.object.title %></strong>
     <small data-composer-target="bookVersion"><%= library_text&.bible_version&.name || library_text&.version || form.object.version %></small>
   </div>
   <button type="button" class="remove-book" data-action="composer#remove" aria-label="Remove book">×</button>

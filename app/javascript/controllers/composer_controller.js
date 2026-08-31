@@ -11,7 +11,21 @@ export default class extends Controller {
 
   addLibraryBook(event) {
     const libraryId = String(event.params.libraryId)
-    if (this.activeRows().some(row => row.dataset.libraryTextId === libraryId)) return
+    const existingRow = this.rowTargets.find(row => row.dataset.libraryTextId === libraryId)
+
+    if (existingRow && !existingRow.hidden) {
+      this.removeRow(existingRow)
+      this.refresh()
+      return
+    }
+
+    if (existingRow) {
+      existingRow.hidden = false
+      existingRow.querySelector('input[name$="[_destroy]"]').value = "0"
+      this.listTarget.appendChild(existingRow)
+      this.refresh()
+      return
+    }
 
     const key = String(this.nextNestedIndex++)
     const wrapper = document.createElement("div")
@@ -28,6 +42,11 @@ export default class extends Controller {
 
   remove(event) {
     const row = event.currentTarget.closest(".book-row")
+    this.removeRow(row)
+    this.refresh()
+  }
+
+  removeRow(row) {
     const idInput = row.querySelector('input[name$="[id]"]')
     if (idInput) {
       row.querySelector('input[name$="[_destroy]"]').value = "1"
@@ -35,7 +54,6 @@ export default class extends Controller {
     } else {
       row.remove()
     }
-    this.refresh()
   }
 
   startDrag(event) {
@@ -82,10 +100,12 @@ export default class extends Controller {
     const selectedIds = new Set(rows.map(row => row.dataset.libraryTextId).filter(Boolean))
     this.element.querySelectorAll(".library-book-option").forEach(button => {
       const selected = selectedIds.has(button.dataset.libraryTextId)
-      button.disabled = selected
       button.classList.toggle("is-selected", selected)
-      const marker = button.querySelector(":scope > span")
+      button.setAttribute("aria-pressed", String(selected))
+      const marker = button.querySelector(".library-book-marker")
       if (marker) marker.textContent = selected ? "✓" : "＋"
+      const action = button.querySelector(".library-book-action")
+      if (action) action.innerHTML = selected ? "Remove <b>×</b>" : "Add <b>→</b>"
     })
   }
 }
