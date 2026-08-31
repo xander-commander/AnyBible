@@ -60,20 +60,21 @@ export class PrintPdfBuilder {
 
     document.setTitle(title)
     document.setSubject("Custom scripture edition")
-    document.setAuthor("")
+    document.setAuthor("AnyBible.com")
     document.setCreator("")
     document.setProducer("")
 
     const tocPageCount = Math.max(1, Math.ceil(books.length / TOC_ENTRIES_PER_PAGE))
-    const tocPages = Array.from({ length: tocPageCount }, () => this.addPage(document, profile, { folio: true }))
+    const tocPages = Array.from({ length: tocPageCount }, () => this.addPage(document, profile, { folio: false }))
     this.ensureNextPageIsRecto(document, profile)
+    const frontMatterPageCount = document.getPageCount()
 
     const contents = []
     for (const book of books) {
       this.ensureNextPageIsRecto(document, profile)
-      const startPage = document.getPageCount() + 1
+      const startPage = document.getPageCount() - frontMatterPageCount + 1
       contents.push({ title: book.title, version: book.version_label || book.version || "", page: startPage })
-      this.typesetBook({ document, book, fonts, profile })
+      this.typesetBook({ document, book, fonts, profile, folioOffset: frontMatterPageCount })
     }
 
     this.drawContents({ pages: tocPages, contents, title, fonts, profile })
@@ -90,7 +91,7 @@ export class PrintPdfBuilder {
     return this.fontBytesPromise
   }
 
-  addPage(document, profile, { header = "", folio = true, blank = false } = {}) {
+  addPage(document, profile, { header = "", folio = true, blank = false, folioOffset = 0 } = {}) {
     const page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT])
     page.setCropBox(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
     page.setTrimBox(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
@@ -98,7 +99,7 @@ export class PrintPdfBuilder {
     const margins = pageMargins(pageNumber, profile)
     const state = {
       page,
-      pageNumber,
+      pageNumber: pageNumber - folioOffset,
       margins,
       textX: margins.left + VERSE_GUTTER,
       textWidth: PAGE_WIDTH - margins.left - margins.right - VERSE_GUTTER,
@@ -132,13 +133,13 @@ export class PrintPdfBuilder {
     if (nextPageNumber % 2 === 0) this.addPage(document, profile, { blank: true })
   }
 
-  typesetBook({ document, book, fonts, profile }) {
+  typesetBook({ document, book, fonts, profile, folioOffset }) {
     const events = parseBookEvents(book.content)
     if (!events.some(event => event.kind === "verse" || event.kind === "prose")) {
       throw new Error(`${book.title} does not contain typesettable scripture text.`)
     }
 
-    let state = this.addPage(document, profile, { folio: true })
+    let state = this.addPage(document, profile, { folio: true, folioOffset })
     this.decoratePage(state, fonts)
     this.drawOpening({ state, book, fonts })
 
@@ -158,19 +159,19 @@ export class PrintPdfBuilder {
           0
         )
         if (requiredHeight <= usableBodyHeight() && state.y - requiredHeight < BOTTOM_MARGIN) {
-          state = this.nextScripturePage({ document, book, fonts, profile })
+          state = this.nextScripturePage({ document, book, fonts, profile, folioOffset })
         }
       }
 
       if (event.kind === "chapter") {
-        state = this.drawChapter({ document, state, book, fonts, profile, number: event.number, opening: firstChapter })
+        state = this.drawChapter({ document, state, book, fonts, profile, folioOffset, number: event.number, opening: firstChapter })
         firstChapter = false
       } else if (event.kind === "verse") {
-        state = this.drawVerse({ document, state, book, fonts, profile, event })
+        state = this.drawVerse({ document, state, book, fonts, profile, folioOffset, event })
       } else if (event.kind === "superscription") {
-        state = this.drawCenteredText({ document, state, book, fonts, profile, text: event.text, size: 9.25 })
+        state = this.drawCenteredText({ document, state, book, fonts, profile, folioOffset, text: event.text, size: 9.25 })
       } else if (event.kind === "prose") {
-        state = this.drawProse({ document, state, book, fonts, profile, text: event.text })
+        state = this.drawProse({ document, state, book, fonts, profile, folioOffset, text: event.text })
       }
     }
   }
@@ -198,10 +199,10 @@ export class PrintPdfBuilder {
     state.y = PAGE_HEIGHT - 152
   }
 
-  drawChapter({ document, state, book, fonts, profile, number, opening }) {
+  drawChapter({ document, state, book, fonts, profile, folioOffset, number, opening }) {
     const required = 14.4 + CHAPTER_SPACE_AFTER + BODY_LEADING * 2 + (opening ? 0 : CHAPTER_SPACE_BEFORE)
     if (!opening) state.y -= CHAPTER_SPACE_BEFORE
-    if (state.y - required < BOTTOM_MARGIN) state = this.nextScripturePage({ document, book, fonts, profile })
+    if (state.y - required < BOTTOM_MARGIN) state = this.nextScripturePage({ document, book, fonts, profile, folioOffset })
 
     const heading = `CHAPTER ${number}`
     const center = state.margins.left + (PAGE_WIDTH - state.margins.left - state.margins.right) / 2
@@ -215,11 +216,11 @@ export class PrintPdfBuilder {
     return state
   }
 
-  drawVerse({ document, state, book, fonts, profile, event }) {
+  drawVerse({ document, state, book, fonts, profile, folioOffset, event }) {
     let lines = wrapText(event.text, fonts.regular, BODY_SIZE, state.textWidth)
     for (let index = 0; index < lines.length; index += 1) {
       if (state.y < BOTTOM_MARGIN + BODY_LEADING) {
-        state = this.nextScripturePage({ document, book, fonts, profile })
+        state = this.nextScripturePage({ document, book, fonts, profile, folioOffset })
       }
       if (index === 0) {
         const numberWidth = fonts.regular.widthOfTextAtSize(event.number, VERSE_SIZE)
@@ -245,11 +246,11 @@ export class PrintPdfBuilder {
     return state
   }
 
-  drawProse({ document, state, book, fonts, profile, text }) {
+  drawProse({ document, state, book, fonts, profile, folioOffset, text }) {
     const lines = wrapText(text, fonts.regular, BODY_SIZE, state.textWidth)
     lines.forEach((line, index) => {
       if (state.y < BOTTOM_MARGIN + BODY_LEADING) {
-        state = this.nextScripturePage({ document, book, fonts, profile })
+        state = this.nextScripturePage({ document, book, fonts, profile, folioOffset })
       }
       drawTextLine({
         page: state.page,
@@ -267,10 +268,10 @@ export class PrintPdfBuilder {
     return state
   }
 
-  drawCenteredText({ document, state, book, fonts, profile, text, size }) {
+  drawCenteredText({ document, state, book, fonts, profile, folioOffset, text, size }) {
     const lines = wrapText(text, fonts.regular, size, state.textWidth - 24)
     if (state.y - lines.length * (size + 1.5) < BOTTOM_MARGIN) {
-      state = this.nextScripturePage({ document, book, fonts, profile })
+      state = this.nextScripturePage({ document, book, fonts, profile, folioOffset })
     }
     const center = state.textX + state.textWidth / 2
     lines.forEach(line => {
@@ -286,13 +287,16 @@ export class PrintPdfBuilder {
     return state
   }
 
-  nextScripturePage({ document, book, fonts, profile }) {
-    const state = this.addPage(document, profile, { header: book.title, folio: true })
+  nextScripturePage({ document, book, fonts, profile, folioOffset }) {
+    const state = this.addPage(document, profile, { header: book.title, folio: true, folioOffset })
     this.decoratePage(state, fonts)
     return state
   }
 
   drawContents({ pages, contents, title, fonts, profile }) {
+    const versions = [...new Set(contents.map(entry => String(entry.version || "").trim().toUpperCase()).filter(Boolean))]
+    const sharedVersion = versions.length === 1 ? versions[0] : ""
+
     pages.forEach((state, pageIndex) => {
       this.decoratePage(state, fonts)
       const center = state.margins.left + (PAGE_WIDTH - state.margins.left - state.margins.right) / 2
@@ -311,6 +315,16 @@ export class PrintPdfBuilder {
           size: 12,
           font: fonts.semibold
         })
+        if (sharedVersion) {
+          const versionWidth = fonts.regular.widthOfTextAtSize(sharedVersion, 7)
+          state.page.drawText(sharedVersion, {
+            x: center - versionWidth / 2,
+            y: PAGE_HEIGHT - 117,
+            size: 7,
+            font: fonts.regular,
+            opacity: 0.5
+          })
+        }
       } else {
         state.page.drawText("CONTENTS", {
           x: state.margins.left,
@@ -318,6 +332,15 @@ export class PrintPdfBuilder {
           size: 10,
           font: fonts.semibold
         })
+        if (sharedVersion) {
+          state.page.drawText(sharedVersion, {
+            x: state.margins.left + fonts.semibold.widthOfTextAtSize("CONTENTS", 10) + 8,
+            y: PAGE_HEIGHT - 57,
+            size: 6.5,
+            font: fonts.regular,
+            opacity: 0.5
+          })
+        }
       }
 
       const start = pageIndex * TOC_ENTRIES_PER_PAGE
@@ -326,7 +349,10 @@ export class PrintPdfBuilder {
       pageContents.forEach(entry => {
         const pageText = String(entry.page)
         const pageWidth = fonts.semibold.widthOfTextAtSize(pageText, 9)
-        const titleWidth = state.textWidth - pageWidth - 20
+        const version = sharedVersion ? "" : String(entry.version || "").trim().toUpperCase()
+        const versionWidth = version ? fonts.regular.widthOfTextAtSize(version, 6.5) : 0
+        const rightColumnX = PAGE_WIDTH - state.margins.right - pageWidth - 18
+        const titleWidth = rightColumnX - state.margins.left - versionWidth - (version ? 10 : 0)
         const displayTitle = truncateToWidth(entry.title, fonts.regular, 9.5, titleWidth)
         state.page.drawText(displayTitle, { x: state.margins.left, y, size: 9.5, font: fonts.regular })
         state.page.drawText(pageText, {
@@ -335,11 +361,10 @@ export class PrintPdfBuilder {
           size: 9,
           font: fonts.semibold
         })
-        const version = String(entry.version || "").toUpperCase()
         if (version) {
           state.page.drawText(version, {
-            x: state.margins.left,
-            y: y - 9,
+            x: rightColumnX - versionWidth,
+            y: y + 1,
             size: 6.5,
             font: fonts.regular,
             opacity: 0.5

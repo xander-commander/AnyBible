@@ -93,7 +93,13 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-export-target='volumeOrganizer'][hidden]"
     assert_select "[data-export-target='volumeGrid']", count: 1
     assert_select "[data-export-target='volumeList']", count: 0
-    assert_select "button[data-action='export#pdf']", /Dynamic gutter.*contents.*continuous page numbers/i
+    assert_select "button[data-export-target='pdfButton'][data-action='export#pdf']", /Dynamic gutter.*contents.*continuous page numbers/i
+    assert_select "button[data-export-target='epubButton'][data-action='export#epub']", /Build from formatted book text/i
+    assert_select ".bulk-upload-overlay[data-export-target='overlay'][hidden]" do
+      assert_select ".bulk-upload-spinner", count: 1
+      assert_select ".bulk-upload-progress[role='progressbar']", count: 1
+      assert_select "[data-export-target='overlayHeading']", "Building your edition"
+    end
     assert_includes response.body, '"@pdf-lib/fontkit"'
   end
 

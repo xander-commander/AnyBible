@@ -7,7 +7,8 @@ export default class extends Controller {
   static targets = [
     "data", "status", "printReadiness", "printMessage", "addBookLink",
     "volumeOrganizer", "volumeGrid", "volumeList", "volumePageCount", "volumeStatus",
-    "volumePdfButton", "volumeEpubButton"
+    "pdfButton", "epubButton", "volumePdfButton", "volumeEpubButton",
+    "overlay", "overlayHeading", "overlayMessage"
   ]
   static values = {
     title: String,
@@ -20,6 +21,7 @@ export default class extends Controller {
     this.pdfDocuments = new Map()
     this.bookPageCounts = []
     this.draggedVolumeItem = null
+    this.exporting = false
     this.updatePrintReadiness()
   }
 
@@ -41,15 +43,17 @@ export default class extends Controller {
       return this.setStatus(`This edition is about ${estimatedPages} pages. Divide it into print-safe volumes below.`, "error")
     }
 
-    try {
-      this.setStatus(`Typesetting ${this.books.length} book${this.books.length === 1 ? "" : "s"} with dynamic gutters, contents, and folios…`)
-      const result = await this.buildPrintPdf(this.books, this.titleValue)
-      this.download(result.bytes, `${this.slug}.pdf`, "application/pdf")
-      this.setStatus(`Print PDF ready · ${result.pageCount} pages · ${result.profile.label}.`, "success")
-    } catch (error) {
-      console.error(error)
-      this.setStatus(error.message || "Print export failed. Please try again.", "error")
-    }
+    await this.withExportLoading(this.pdfButtonTarget, "Building print PDF…", "We’re typesetting your edition with its contents, gutters, and page numbers. Larger editions may take a minute.", async () => {
+      try {
+        this.setStatus(`Typesetting ${this.books.length} book${this.books.length === 1 ? "" : "s"} with dynamic gutters, contents, and folios…`)
+        const result = await this.buildPrintPdf(this.books, this.titleValue)
+        this.download(result.bytes, `${this.slug}.pdf`, "application/pdf")
+        this.setStatus(`Print PDF ready · ${result.pageCount} pages · ${result.profile.label}.`, "success")
+      } catch (error) {
+        console.error(error)
+        this.setStatus(error.message || "Print export failed. Please try again.", "error")
+      }
+    })
   }
 
   async updatePrintReadiness() {
@@ -286,40 +290,44 @@ export default class extends Controller {
   async pdfVolumes() {
     if (this.volumePdfButtonTarget.disabled) return
 
-    try {
-      this.setVolumeStatus(`Typesetting ${this.volumeListTargets.length} print volumes…`)
-      for (const [index, list] of this.volumeListTargets.entries()) {
-        const books = this.volumeBooks(list)
-        const volumeTitle = `${this.titleValue} — Volume ${index + 1}`
-        this.setVolumeStatus(`Typesetting volume ${index + 1} of ${this.volumeListTargets.length}…`)
-        const result = await this.buildPrintPdf(books, volumeTitle)
-        if (result.pageCount > this.maxPrintPagesValue) {
-          throw new Error(`Volume ${index + 1} is ${result.pageCount} pages after reflow. Move a book to another volume and try again.`)
+    await this.withExportLoading(this.volumePdfButtonTarget, "Building print PDFs…", "We’re typesetting each volume with its own contents, gutters, and page numbers. This may take a minute.", async () => {
+      try {
+        this.setVolumeStatus(`Typesetting ${this.volumeListTargets.length} print volumes…`)
+        for (const [index, list] of this.volumeListTargets.entries()) {
+          const books = this.volumeBooks(list)
+          const volumeTitle = `${this.titleValue} — Volume ${index + 1}`
+          this.setVolumeStatus(`Typesetting volume ${index + 1} of ${this.volumeListTargets.length}…`)
+          const result = await this.buildPrintPdf(books, volumeTitle)
+          if (result.pageCount > this.maxPrintPagesValue) {
+            throw new Error(`Volume ${index + 1} is ${result.pageCount} pages after reflow. Move a book to another volume and try again.`)
+          }
+          this.download(result.bytes, `${this.slug}-volume-${index + 1}.pdf`, "application/pdf")
         }
-        this.download(result.bytes, `${this.slug}-volume-${index + 1}.pdf`, "application/pdf")
+        this.setVolumeStatus(`${this.volumeListTargets.length} publisher-ready PDFs are ready. Check your downloads.`, "success")
+      } catch (error) {
+        console.error(error)
+        this.setVolumeStatus(error.message || "The multi-volume print export failed. Please try again.", "error")
       }
-      this.setVolumeStatus(`${this.volumeListTargets.length} publisher-ready PDFs are ready. Check your downloads.`, "success")
-    } catch (error) {
-      console.error(error)
-      this.setVolumeStatus(error.message || "The multi-volume print export failed. Please try again.", "error")
-    }
+    })
   }
 
-  epubVolumes() {
+  async epubVolumes() {
     if (this.volumeEpubButtonTarget.disabled) return
 
-    try {
-      this.setVolumeStatus(`Building ${this.volumeListTargets.length} ebook volumes…`)
-      this.volumeListTargets.forEach((list, index) => {
-        const books = this.volumeBooks(list).filter(book => book.content && book.content.trim())
-        const title = `${this.titleValue} — Volume ${index + 1}`
-        this.download(this.buildEpub(books, title), `${this.slug}-volume-${index + 1}.epub`, "application/epub+zip")
-      })
-      this.setVolumeStatus(`${this.volumeListTargets.length} EPUBs ready. Check your downloads.`, "success")
-    } catch (error) {
-      console.error(error)
-      this.setVolumeStatus("The multi-volume EPUB export failed. Please try again.", "error")
-    }
+    await this.withExportLoading(this.volumeEpubButtonTarget, "Building EPUBs…", "We’re packaging each volume into an ebook. This may take a moment.", async () => {
+      try {
+        this.setVolumeStatus(`Building ${this.volumeListTargets.length} ebook volumes…`)
+        this.volumeListTargets.forEach((list, index) => {
+          const books = this.volumeBooks(list).filter(book => book.content && book.content.trim())
+          const title = `${this.titleValue} — Volume ${index + 1}`
+          this.download(this.buildEpub(books, title), `${this.slug}-volume-${index + 1}.epub`, "application/epub+zip")
+        })
+        this.setVolumeStatus(`${this.volumeListTargets.length} EPUBs ready. Check your downloads.`, "success")
+      } catch (error) {
+        console.error(error)
+        this.setVolumeStatus("The multi-volume EPUB export failed. Please try again.", "error")
+      }
+    })
   }
 
   setVolumeStatus(message, type = "") {
@@ -372,18 +380,60 @@ export default class extends Controller {
     if (this.hasAddBookLinkTarget) this.addBookLinkTarget.hidden = !show
   }
 
-  epub() {
+  async epub() {
     const books = this.books.filter(book => book.content && book.content.trim())
     if (!books.length) return this.setStatus("None of the selected library books is EPUB-ready yet. Choose an EPUB-ready book or check back after the library is updated.", "error")
 
+    await this.withExportLoading(this.epubButtonTarget, "Building EPUB…", "We’re packaging your formatted books into an ebook. This may take a moment.", async () => {
+      try {
+        this.setStatus(`Building EPUB from ${books.length} formatted book${books.length === 1 ? "" : "s"}…`)
+        this.download(this.buildEpub(books, this.titleValue), `${this.slug}.epub`, "application/epub+zip")
+        this.setStatus("EPUB ready. Check your downloads.", "success")
+      } catch (error) {
+        console.error(error)
+        this.setStatus("EPUB export failed. Please try again.", "error")
+      }
+    })
+  }
+
+  async withExportLoading(button, label, message, callback) {
+    if (this.exporting) return
+
+    this.exporting = true
+    const controls = [this.pdfButtonTarget, this.epubButtonTarget, this.volumePdfButtonTarget, this.volumeEpubButtonTarget]
+    const disabledStates = controls.map(control => control.disabled)
+    const labelTarget = button.querySelector("strong")
+    const idleLabel = labelTarget ? labelTarget.textContent : button.textContent
+
+    controls.forEach(control => { control.disabled = true })
+    this.element.setAttribute("aria-busy", "true")
+    button.classList.add("is-loading")
+    button.setAttribute("aria-busy", "true")
+    if (labelTarget) labelTarget.textContent = label
+    else button.textContent = label
+    this.overlayHeadingTarget.textContent = label.replace(/…$/, "")
+    this.overlayMessageTarget.textContent = message
+    this.overlayTarget.hidden = false
+    document.body.classList.add("has-upload-overlay")
+
     try {
-      this.setStatus(`Building EPUB from ${books.length} formatted book${books.length === 1 ? "" : "s"}…`)
-      this.download(this.buildEpub(books, this.titleValue), `${this.slug}.epub`, "application/epub+zip")
-      this.setStatus("EPUB ready. Check your downloads.", "success")
-    } catch (error) {
-      console.error(error)
-      this.setStatus("EPUB export failed. Please try again.", "error")
+      await this.waitForLoadingPaint()
+      return await callback()
+    } finally {
+      this.overlayTarget.hidden = true
+      document.body.classList.remove("has-upload-overlay")
+      if (labelTarget) labelTarget.textContent = idleLabel
+      else button.textContent = idleLabel
+      button.classList.remove("is-loading")
+      button.removeAttribute("aria-busy")
+      this.element.removeAttribute("aria-busy")
+      controls.forEach((control, index) => { control.disabled = disabledStates[index] })
+      this.exporting = false
     }
+  }
+
+  waitForLoadingPaint() {
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }
 
   buildEpub(books, title) {
@@ -486,10 +536,10 @@ const bookContentXhtml = book => {
   return output.join("")
 }
 const chapterXhtml = book => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${escapeXml(book.title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head><body><article><p class="version">${escapeXml(book.version || "Custom edition")}</p><h1>${escapeXml(book.title)}</h1>${bookContentXhtml(book)}</article></body></html>`
-const navXhtml = (title, links) => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${escapeXml(title)}</title></head><body><nav epub:type="toc"><h1>Contents</h1><ol>${links}</ol></nav></body></html>`
-const packageOpf = (title, manifest, spine) => `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="book-id">urn:uuid:${crypto.randomUUID()}</dc:identifier><dc:title>${escapeXml(title)}</dc:title><dc:language>en</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d{3}Z$/, "Z")}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="styles.css" media-type="text/css"/>${manifest}</manifest><spine>${spine}</spine></package>`
+const navXhtml = (title, links) => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents — ${escapeXml(title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head><body><main class="contents"><p class="imprint">AnyBible.com</p><h1>${escapeXml(title)}</h1><nav epub:type="toc" role="doc-toc" aria-labelledby="contents-heading"><h2 id="contents-heading">Contents</h2><ol>${links}</ol></nav></main></body></html>`
+const packageOpf = (title, manifest, spine) => `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="book-id">urn:uuid:${crypto.randomUUID()}</dc:identifier><dc:title>${escapeXml(title)}</dc:title><dc:creator id="creator">AnyBible.com</dc:creator><meta refines="#creator" property="role" scheme="marc:relators">aut</meta><dc:publisher>AnyBible.com</dc:publisher><dc:language>en</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d{3}Z$/, "Z")}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="styles.css" media-type="text/css"/>${manifest}</manifest><spine><itemref idref="nav"/>${spine}</spine></package>`
 const containerXml = `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`
-const epubCss = `body{font-family:serif;line-height:1.55;margin:8%;color:#171713}article{max-width:36em;margin:0 auto}h1{font-size:2em;line-height:1.1;margin:0 0 1.5em}.version{font-family:sans-serif;font-size:.75em;letter-spacing:.12em;text-transform:uppercase;color:#666}.chapter{margin:2em 0 1em;text-align:center;font-size:1.15em;text-transform:uppercase;letter-spacing:.08em}.verse{margin:.35em 0 .35em 2.6em;text-indent:-2.6em;text-align:justify}.verse-number{display:inline-block;width:1.8em;margin-right:.8em;text-align:right;text-indent:0;font-size:.72em;font-family:sans-serif;font-weight:bold;vertical-align:.15em}.verse-text{text-indent:0}p{margin:0 0 1em}`
+const epubCss = `body{font-family:serif;line-height:1.55;margin:8%;color:#171713}article,.contents{max-width:36em;margin:0 auto}h1{font-size:2em;line-height:1.1;margin:0 0 1.5em}.version,.imprint{font-family:sans-serif;font-size:.75em;letter-spacing:.12em;text-transform:uppercase;color:#666}.contents h1{margin-bottom:.5em}.contents h2{margin:2em 0 1em;font-size:1.15em;text-transform:uppercase;letter-spacing:.08em}.contents ol{padding:0;list-style-position:inside;border-top:1px solid #aaa}.contents li{padding:.65em 0;border-bottom:1px solid #ccc}.contents a{color:inherit;text-decoration:none}.chapter{margin:2em 0 1em;text-align:center;font-size:1.15em;text-transform:uppercase;letter-spacing:.08em}.verse{margin:.35em 0 .35em 2.6em;text-indent:-2.6em;text-align:justify}.verse-number{display:inline-block;width:1.8em;margin-right:.8em;text-align:right;text-indent:0;font-size:.72em;font-family:sans-serif;font-weight:bold;vertical-align:.15em}.verse-text{text-indent:0}p{margin:0 0 1em}`
 
 class StoreZip {
   constructor() { this.files = [] }

@@ -102,8 +102,8 @@
 
   <aside class="export-panel">
     <span class="eyebrow">Take it with you</span><h2>Export edition</h2><p>Your edition is assembled locally in your browser. AnyBible does not send it to a third-party converter.</p>
-    <button type="button" class="export-button" data-action="export#pdf"><span><strong>Print PDF</strong><small>Dynamic gutter · contents · continuous page numbers</small></span><b>↓</b></button>
-    <button type="button" class="export-button" data-action="export#epub"><span><strong>EPUB</strong><small>Build from formatted book text</small></span><b>↓</b></button>
+    <button type="button" class="export-button" data-export-target="pdfButton" data-action="export#pdf"><span><strong>Print PDF</strong><small>Dynamic gutter · contents · continuous page numbers</small></span><b aria-hidden="true">↓</b></button>
+    <button type="button" class="export-button" data-export-target="epubButton" data-action="export#epub"><span><strong>EPUB</strong><small>Build from formatted book text</small></span><b aria-hidden="true">↓</b></button>
     <div class="export-status" data-export-target="status" aria-live="polite"></div>
     <div class="print-readiness" data-export-target="printReadiness" aria-live="polite">
       <span class="eyebrow">Lulu print readiness</span>
@@ -114,4 +114,15 @@
       <% end %>
     </div>
   </aside>
+
+  <div class="bulk-upload-overlay export-loading-overlay" data-export-target="overlay" role="status" aria-live="assertive" aria-label="Edition export in progress" hidden>
+    <div class="bulk-upload-loading-card">
+      <div class="bulk-upload-spinner" aria-hidden="true"></div>
+      <span class="eyebrow">AnyBible is working</span>
+      <h2 data-export-target="overlayHeading">Building your edition</h2>
+      <p data-export-target="overlayMessage">We’re assembling your selected books. Larger editions may take a minute.</p>
+      <div class="bulk-upload-progress" role="progressbar" aria-label="Export in progress"><span></span></div>
+      <small>Please keep this page open until your download starts.</small>
+    </div>
+  </div>
 </section>
