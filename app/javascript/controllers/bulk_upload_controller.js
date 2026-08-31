@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["folder", "archive", "folderStatus", "archiveStatus", "submit"]
+  static targets = ["folder", "archive", "folderButton", "archiveButton", "folderStatus", "archiveStatus", "submit"]
 
   connect() {
     this.update()
@@ -25,7 +25,7 @@ export default class extends Controller {
     }
 
     this.submitTarget.disabled = true
-    this.submitTarget.textContent = "Uploading…"
+    this.submitTarget.value = "Uploading…"
     this.element.classList.add("is-uploading")
   }
 
@@ -36,6 +36,9 @@ export default class extends Controller {
     this.folderStatusTarget.textContent = folderCount > 0 ? `${folderCount} PDF ${folderCount === 1 ? "file" : "files"} selected` : "No folder selected"
     this.archiveStatusTarget.textContent = archive ? archive.name : "No ZIP selected"
     this.submitTarget.disabled = !this.hasSelection
+    this.submitTarget.value = folderCount > 0 ? `Upload ${folderCount} selected ${folderCount === 1 ? "book" : "books"}` : (archive ? "Upload books from ZIP" : "Select a folder or ZIP first")
+    this.folderButtonTarget.textContent = folderCount > 0 ? "Change PDF folder" : "Choose PDF folder"
+    this.archiveButtonTarget.textContent = archive ? "Change ZIP file" : "Choose ZIP file"
 
     this.folderTarget.closest(".bulk-upload-choice").classList.toggle("is-selected", folderCount > 0)
     this.archiveTarget.closest(".bulk-upload-choice").classList.toggle("is-selected", Boolean(archive))

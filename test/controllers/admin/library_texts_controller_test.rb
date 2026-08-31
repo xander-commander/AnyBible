@@ -64,9 +64,11 @@ class Admin::LibraryTextsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "form[data-controller='bulk-upload']"
+    assert_select "label.bulk-picker-folder[for='bulk_folder_books']", "Choose PDF folder"
     assert_select "input[type='file'][name='folder_books[]'][webkitdirectory]"
+    assert_select "label.bulk-picker-zip[for='bulk_archive']", "Choose ZIP file"
     assert_select "input[type='file'][name='archive'][accept*='.zip']"
-    assert_select "input[type='submit'][data-bulk-upload-target='submit'][disabled]"
+    assert_select "input[type='submit'][data-bulk-upload-target='submit'][disabled][value='Select a folder or ZIP first']"
   end
 
   test "administrator can bulk upload a folder of numbered PDF books" do
