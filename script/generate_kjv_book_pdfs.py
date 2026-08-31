@@ -70,7 +70,7 @@ FONT_CONFIGS = {
         "SourceSerif4-Regular",
     ),
 }
-ACTIVE_FONT = FONT_CONFIGS["eb-garamond"]
+ACTIVE_FONT = FONT_CONFIGS["source-serif-4"]
 ADDITIONAL_CHAPTER_TEXT_GAP = 0.0
 
 PAGE_WIDTH = 5.5 * inch  # 396 pt
@@ -241,7 +241,7 @@ def parse_usfm(path: Path) -> tuple[list[Event], dict[str, str]]:
         elif marker in {"s1", "ms1", "is1", "imt1"}:
             text = clean_usfm_text(value)
             if text:
-                # EB Garamond does not contain Hebrew. The English acrostic labels
+                # The production fonts do not contain Hebrew. The English acrostic labels
                 # retain the source's identifying wording without a fallback font.
                 text = re.sub(r"^[\u0590-\u05ff]+\s*", "", text)
                 events.append(Event("section", "", text))
@@ -750,8 +750,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--font",
         choices=sorted(FONT_CONFIGS),
-        default="eb-garamond",
-        help="Embedded typeface; default: eb-garamond",
+        default="source-serif-4",
+        help="Embedded typeface; default: source-serif-4",
     )
     parser.add_argument(
         "--additional-chapter-text-gap",

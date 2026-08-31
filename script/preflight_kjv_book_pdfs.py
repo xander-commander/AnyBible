@@ -21,7 +21,21 @@ def box_tuple(box: object) -> tuple[float, float, float, float]:
     return tuple(round(float(value), 4) for value in box)  # type: ignore[arg-type,return-value]
 
 
-def preflight_pdf(path: Path) -> dict[str, object]:
+FONT_EXPECTATIONS = {
+    "EB Garamond": {
+        "family": "EBGaramond",
+        "regular": "EBGaramond-Regular",
+        "bold": "EBGaramond-Bold",
+    },
+    "Source Serif 4": {
+        "family": "SourceSerif4",
+        "regular": "SourceSerif4-Regular",
+        "bold": "SourceSerif4-Semibold",
+    },
+}
+
+
+def preflight_pdf(path: Path, expected_fonts: dict[str, str]) -> dict[str, object]:
     reader = PdfReader(str(path))
     errors: list[str] = []
     font_names: set[str] = set()
@@ -45,8 +59,11 @@ def preflight_pdf(path: Path) -> dict[str, object]:
             font = reference.get_object()
             name = str(font.get("/BaseFont", ""))
             font_names.add(name)
-            if "EBGaramond" not in name:
-                errors.append(f"page {page_number}: non-EB-Garamond font {name}")
+            if expected_fonts["family"] not in name:
+                errors.append(
+                    f"page {page_number}: unexpected font {name}; "
+                    f"expected {expected_fonts['family']}"
+                )
             descriptor = font.get("/FontDescriptor")
             descriptor = descriptor.get_object() if descriptor else None
             if not descriptor or descriptor.get("/FontFile2") is None:
@@ -60,10 +77,10 @@ def preflight_pdf(path: Path) -> dict[str, object]:
 
     if blank_pages:
         errors.append(f"blank pages: {blank_pages}")
-    if not any("EBGaramond-Regular" in name for name in font_names):
-        errors.append("embedded EB Garamond regular face not found")
-    if not any("EBGaramond-Bold" in name for name in font_names):
-        errors.append("embedded EB Garamond bold face not found")
+    if not any(expected_fonts["regular"] in name for name in font_names):
+        errors.append(f"embedded {expected_fonts['regular']} face not found")
+    if not any(expected_fonts["bold"] in name for name in font_names):
+        errors.append(f"embedded {expected_fonts['bold']} face not found")
 
     first_text = re.sub(r"\s+", " ", reader.pages[0].extract_text() or "").strip()
     if "KJV" not in first_text or "CHAPTER" not in first_text:
@@ -87,6 +104,10 @@ def main() -> int:
 
     manifest_path = args.output_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    typeface = manifest.get("typeface")
+    if typeface not in FONT_EXPECTATIONS:
+        raise ValueError(f"Unsupported manifest typeface: {typeface}")
+    expected_fonts = FONT_EXPECTATIONS[typeface]
     expected = [book["filename"] for book in manifest["books"]]
     actual = sorted(path.name for path in args.output_dir.glob("[0-9][0-9]-kjv-*.pdf"))
     results: list[dict[str, object]] = []
@@ -98,13 +119,14 @@ def main() -> int:
         suite_errors.append("PDF filenames do not match the 80-book manifest")
 
     for filename in expected:
-        result = preflight_pdf(args.output_dir / filename)
+        result = preflight_pdf(args.output_dir / filename, expected_fonts)
         results.append(result)
         if result["status"] != "PASS":
             suite_errors.append(f"{filename} failed PDF preflight")
 
     report = {
         "status": "PASS" if not suite_errors else "FAIL",
+        "typeface": typeface,
         "pdf_count": len(actual),
         "total_pages": sum(int(result["pages"]) for result in results),
         "suite_errors": suite_errors,
