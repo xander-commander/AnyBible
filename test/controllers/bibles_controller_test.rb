@@ -91,7 +91,38 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-export-max-print-pages-value='800']"
     assert_select "[data-export-target='printReadiness']", /Checking page count/
     assert_select "[data-export-target='volumeOrganizer'][hidden]"
-    assert_select "[data-export-target='volumeList']", count: 2
+    assert_select "[data-export-target='volumeGrid']", count: 1
+    assert_select "[data-export-target='volumeList']", count: 0
+    assert_select "button[data-action='export#pdf']", /Dynamic gutter.*contents.*continuous page numbers/i
+    assert_includes response.body, '"@pdf-lib/fontkit"'
+  end
+
+  test "reader preserves an uploaded PDF instead of replacing it with extracted text" do
+    version = BibleVersion.create!(name: "Print Layout Version", abbreviation: "PLV", status: "available")
+    library_text = version.library_texts.create!(
+      title: "Genesis",
+      collection: "bible_versions",
+      status: "available",
+      formatted_text: "CHAPTER 1\n\n1 In the beginning."
+    )
+    library_text.source_file.attach(
+      io: StringIO.new("%PDF-1.4\n%%EOF\n"),
+      filename: "genesis.pdf",
+      content_type: "application/pdf"
+    )
+    bible = users(:one).bibles.create!(title: "Original Layout", public: true)
+    bible.bible_books.create!(library_text: library_text, position: 0)
+
+    get bible_url(bible)
+
+    assert_response :success
+    assert_select ".reading-pdf-note", /original uploaded layout/
+    assert_select "iframe.reading-pdf[data-pdf-url]", count: 1
+    assert_select ".reading-text", count: 0
+    export_data = JSON.parse(css_select("script[data-export-target='data']").sole.text)
+    assert_equal "Genesis", export_data.sole.fetch("title")
+    assert_equal "PLV", export_data.sole.fetch("version_label")
+    assert_equal "CHAPTER 1\n\n1 In the beginning.", export_data.sole.fetch("content")
   end
 
   test "private Bible remains protected from other users" do

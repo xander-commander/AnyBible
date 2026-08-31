@@ -2,8 +2,8 @@
 """Generate publisher-neutral, individual KJV scripture PDFs from eBible USFM.
 
 The layout is based on the supplied AnyBible Revelation reference: 5.5 x 8.5
-inch pages, EB Garamond, a single justified column, and verse numbers hanging in
-a narrow gutter immediately to the left of the scripture text.
+inch pages, a single justified column, and verse numbers hanging in a narrow
+gutter immediately to the left of the scripture text.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from reportlab.platypus import (
     BaseDocTemplate,
     Flowable,
     Frame,
+    KeepTogether,
     PageTemplate,
     Paragraph,
     Spacer,
@@ -39,8 +40,38 @@ from pypdf import PdfWriter
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE_DIR = ROOT / "source" / "ebible" / "usfm"
 DEFAULT_OUTPUT_DIR = ROOT / "output" / "kjv"
-REGULAR_FONT = ROOT / "vendor" / "fonts" / "EBGaramond-Regular.ttf"
-BOLD_FONT = ROOT / "vendor" / "fonts" / "EBGaramond-Bold.ttf"
+
+
+@dataclass(frozen=True)
+class FontConfig:
+    family_label: str
+    regular_path: Path
+    bold_path: Path
+    regular_name: str
+    bold_name: str
+    pdf_regular_suffix: str
+
+
+FONT_CONFIGS = {
+    "eb-garamond": FontConfig(
+        "EB Garamond",
+        ROOT / "vendor" / "fonts" / "EBGaramond-Regular.ttf",
+        ROOT / "vendor" / "fonts" / "EBGaramond-Bold.ttf",
+        "EBGaramond",
+        "EBGaramond-Bold",
+        "EBGaramond-Regular",
+    ),
+    "source-serif-4": FontConfig(
+        "Source Serif 4",
+        ROOT / "vendor" / "fonts" / "SourceSerif4-Regular.ttf",
+        ROOT / "vendor" / "fonts" / "SourceSerif4-Semibold.ttf",
+        "SourceSerif4",
+        "SourceSerif4-Semibold",
+        "SourceSerif4-Regular",
+    ),
+}
+ACTIVE_FONT = FONT_CONFIGS["eb-garamond"]
+ADDITIONAL_CHAPTER_TEXT_GAP = 0.0
 
 PAGE_WIDTH = 5.5 * inch  # 396 pt
 PAGE_HEIGHT = 8.5 * inch  # 612 pt
@@ -231,17 +262,17 @@ def find_usfm(source_dir: Path, code: str) -> Path:
 
 
 def register_fonts() -> None:
-    for path in (REGULAR_FONT, BOLD_FONT):
+    for path in (ACTIVE_FONT.regular_path, ACTIVE_FONT.bold_path):
         if not path.exists():
             raise FileNotFoundError(f"Missing required font: {path}")
-    pdfmetrics.registerFont(TTFont("EBGaramond", str(REGULAR_FONT)))
-    pdfmetrics.registerFont(TTFont("EBGaramond-Bold", str(BOLD_FONT)))
+    pdfmetrics.registerFont(TTFont(ACTIVE_FONT.regular_name, str(ACTIVE_FONT.regular_path)))
+    pdfmetrics.registerFont(TTFont(ACTIVE_FONT.bold_name, str(ACTIVE_FONT.bold_path)))
     pdfmetrics.registerFontFamily(
-        "EBGaramond",
-        normal="EBGaramond",
-        bold="EBGaramond-Bold",
-        italic="EBGaramond",
-        boldItalic="EBGaramond-Bold",
+        ACTIVE_FONT.regular_name,
+        normal=ACTIVE_FONT.regular_name,
+        bold=ACTIVE_FONT.bold_name,
+        italic=ACTIVE_FONT.regular_name,
+        boldItalic=ACTIVE_FONT.bold_name,
     )
 
 
@@ -251,7 +282,7 @@ def xml_text(text: str) -> str:
 
 BODY_STYLE = ParagraphStyle(
     "Scripture",
-    fontName="EBGaramond",
+    fontName=ACTIVE_FONT.regular_name,
     fontSize=BODY_SIZE,
     leading=LEADING,
     alignment=TA_JUSTIFY,
@@ -307,7 +338,7 @@ class VerseFlowable(Flowable):
         if self.show_number:
             self.canv.saveState()
             self.canv.setFillColor(black)
-            self.canv.setFont("EBGaramond", 7.5)
+            self.canv.setFont(ACTIVE_FONT.regular_name, 7.5)
             # Three points of clear space between the number and scripture.
             number_x = VERSE_GUTTER - 3.0
             number_y = self.height - LEADING + 3.2
@@ -334,10 +365,10 @@ class ScriptureDocTemplate(BaseDocTemplate):
 
 
 class EmbeddedFontCanvas(Canvas):
-    """Canvas whose initial font is embedded EB Garamond, never Helvetica."""
+    """Canvas whose initial font is the selected embedded face, never Helvetica."""
 
     def __init__(self, *args: object, **kwargs: object) -> None:
-        kwargs.setdefault("initialFontName", "EBGaramond")
+        kwargs.setdefault("initialFontName", ACTIVE_FONT.regular_name)
         kwargs.setdefault("initialFontSize", BODY_SIZE)
         kwargs.setdefault("initialLeading", LEADING)
         super().__init__(*args, **kwargs)
@@ -351,7 +382,7 @@ def set_page_boxes(canvas: Canvas) -> None:
 
 def header_font_size(title: str) -> float:
     size = 8.5
-    while size > 6.5 and pdfmetrics.stringWidth(title.upper(), "EBGaramond", size) > 112:
+    while size > 6.5 and pdfmetrics.stringWidth(title.upper(), ACTIVE_FONT.regular_name, size) > 112:
         size -= 0.25
     return size
 
@@ -361,10 +392,10 @@ def draw_later_page(canvas: Canvas, doc: ScriptureDocTemplate) -> None:
     canvas.saveState()
     canvas.setFillColor(black)
     size = header_font_size(doc.book.title)
-    canvas.setFont("EBGaramond", size)
+    canvas.setFont(ACTIVE_FONT.regular_name, size)
     header_x = 34.0 if doc.page % 2 == 0 else 42.0
     canvas.drawString(header_x, PAGE_HEIGHT - 29.0, doc.book.title.upper())
-    canvas.setFont("EBGaramond", 8.0)
+    canvas.setFont(ACTIVE_FONT.regular_name, 8.0)
     if doc.page % 2 == 0:
         canvas.drawString(34.0, 16.0, str(doc.page))
     else:
@@ -379,7 +410,7 @@ def draw_first_page(canvas: Canvas, doc: ScriptureDocTemplate) -> None:
 def title_size(title: str) -> float:
     size = 19.0
     available = 308.0
-    while size > 13.0 and pdfmetrics.stringWidth(title.upper(), "EBGaramond-Bold", size) > available:
+    while size > 13.0 and pdfmetrics.stringWidth(title.upper(), ACTIVE_FONT.bold_name, size) > available:
         size -= 0.25
     return size
 
@@ -388,7 +419,7 @@ def styles() -> dict[str, ParagraphStyle]:
     return {
         "title": ParagraphStyle(
             "BookTitle",
-            fontName="EBGaramond-Bold",
+            fontName=ACTIVE_FONT.bold_name,
             fontSize=20,
             leading=24,
             alignment=TA_CENTER,
@@ -398,7 +429,7 @@ def styles() -> dict[str, ParagraphStyle]:
         ),
         "version": ParagraphStyle(
             "Version",
-            fontName="EBGaramond",
+            fontName=ACTIVE_FONT.regular_name,
             fontSize=9,
             leading=11,
             alignment=TA_CENTER,
@@ -408,29 +439,29 @@ def styles() -> dict[str, ParagraphStyle]:
         ),
         "chapter": ParagraphStyle(
             "Chapter",
-            fontName="EBGaramond-Bold",
+            fontName=ACTIVE_FONT.bold_name,
             fontSize=12,
             leading=14.4,
             alignment=TA_CENTER,
             textColor=black,
             spaceBefore=12.15,
-            spaceAfter=0,
+            spaceAfter=ADDITIONAL_CHAPTER_TEXT_GAP,
             keepWithNext=True,
         ),
         "opening_chapter": ParagraphStyle(
             "OpeningChapter",
-            fontName="EBGaramond-Bold",
+            fontName=ACTIVE_FONT.bold_name,
             fontSize=12,
             leading=14.4,
             alignment=TA_CENTER,
             textColor=black,
             spaceBefore=0,
-            spaceAfter=0,
+            spaceAfter=ADDITIONAL_CHAPTER_TEXT_GAP,
             keepWithNext=True,
         ),
         "superscription": ParagraphStyle(
             "Superscription",
-            fontName="EBGaramond",
+            fontName=ACTIVE_FONT.regular_name,
             fontSize=9.25,
             leading=10.8,
             alignment=TA_CENTER,
@@ -443,7 +474,7 @@ def styles() -> dict[str, ParagraphStyle]:
         ),
         "section": ParagraphStyle(
             "Section",
-            fontName="EBGaramond-Bold",
+            fontName=ACTIVE_FONT.bold_name,
             fontSize=9.25,
             leading=11.2,
             alignment=TA_CENTER,
@@ -456,7 +487,7 @@ def styles() -> dict[str, ParagraphStyle]:
         ),
         "prose": ParagraphStyle(
             "Prose",
-            fontName="EBGaramond",
+            fontName=ACTIVE_FONT.regular_name,
             fontSize=BODY_SIZE,
             leading=LEADING,
             alignment=TA_JUSTIFY,
@@ -477,16 +508,34 @@ def build_story(book: Book, events: Sequence[Event]) -> list[Flowable]:
         Paragraph(xml_text(book.title.upper()), style["title"]),
         Spacer(1, 1.8),
         Paragraph("KJV", style["version"]),
-        Spacer(1, 30.75),
+        Spacer(1, 15.375),
     ]
 
+    trailing_verse_indexes = [
+        index for index, event in enumerate(events) if event.kind == "verse"
+    ][-3:]
+    balanced_ending_start = (
+        trailing_verse_indexes[0]
+        if len(trailing_verse_indexes) == 3
+        and trailing_verse_indexes == list(range(trailing_verse_indexes[0], len(events)))
+        else None
+    )
+
     first_chapter_seen = False
-    for event in events:
+    for index, event in enumerate(events):
+        if balanced_ending_start is not None and index == balanced_ending_start:
+            story.append(
+                KeepTogether(
+                    [
+                        VerseFlowable(trailing.value, trailing.text)
+                        for trailing in events[balanced_ending_start:]
+                    ]
+                )
+            )
+            break
         if event.kind == "chapter":
             chapter_style = style["opening_chapter"] if not first_chapter_seen else style["chapter"]
             story.append(Paragraph(f"CHAPTER {xml_text(event.value)}", chapter_style))
-            if not first_chapter_seen:
-                story.append(Spacer(1, 13.15))
             first_chapter_seen = True
         elif event.kind == "verse":
             story.append(VerseFlowable(event.value, event.text))
@@ -567,7 +616,7 @@ def make_document(path: Path, book: Book, events: Sequence[Event]) -> None:
 
 
 def remove_fallback_font_and_neutralize_metadata(path: Path) -> None:
-    """Remap ReportLab's initial font to EB Garamond and neutralize metadata."""
+    """Remap ReportLab's initial font to the embedded face and neutralize metadata."""
     writer = PdfWriter(clone_from=str(path))
     writer.pdf_header = "%PDF-1.4"
     for page in writer.pages:
@@ -584,13 +633,13 @@ def remove_fallback_font_and_neutralize_metadata(path: Path) -> None:
                 reference
                 for reference in fonts.values()
                 if str(reference.get_object().get("/BaseFont", "")).endswith(
-                    "EBGaramond-Regular"
+                    ACTIVE_FONT.pdf_regular_suffix
                 )
             ),
             None,
         )
         if regular_reference is None:
-            raise ValueError(f"Embedded EB Garamond resource missing from {path}")
+            raise ValueError(f"Embedded regular font resource missing from {path}")
         for key, reference in list(fonts.items()):
             font = reference.get_object()
             if str(font.get("/BaseFont", "")) == "/Helvetica":
@@ -675,6 +724,8 @@ def write_manifest(output_dir: Path, records: list[dict[str, object]]) -> None:
         "source": "https://ebible.org/eng-kjv/",
         "source_package": "eng-kjv_usfm.zip",
         "public_domain": True,
+        "typeface": ACTIVE_FONT.family_label,
+        "additional_chapter_text_gap_points": ADDITIONAL_CHAPTER_TEXT_GAP,
         "book_count": len(records),
         "books": records,
     }
@@ -685,6 +736,8 @@ def write_manifest(output_dir: Path, records: list[dict[str, object]]) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    global ACTIVE_FONT, ADDITIONAL_CHAPTER_TEXT_GAP
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--book",
@@ -694,8 +747,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--source-dir", type=Path, default=DEFAULT_SOURCE_DIR)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument(
+        "--font",
+        choices=sorted(FONT_CONFIGS),
+        default="eb-garamond",
+        help="Embedded typeface; default: eb-garamond",
+    )
+    parser.add_argument(
+        "--additional-chapter-text-gap",
+        type=float,
+        default=0.0,
+        help="Extra points between each chapter heading and its first verse",
+    )
     args = parser.parse_args(argv)
 
+    ACTIVE_FONT = FONT_CONFIGS[args.font]
+    ADDITIONAL_CHAPTER_TEXT_GAP = max(0.0, args.additional_chapter_text_gap)
+    BODY_STYLE.fontName = ACTIVE_FONT.regular_name
     register_fonts()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     selected = select_books(args.book)

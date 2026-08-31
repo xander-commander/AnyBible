@@ -48,12 +48,12 @@
         <% @books.each_with_index do |book, index| %>
           <article class="reading-book" data-reader-target="panel" data-book-id="<%= book.id %>" <%= "hidden" unless index.zero? %>>
             <header><span><%= book.version.presence || "Custom edition" %></span><h3><%= book.title %></h3></header>
-            <% if book.readable_content.present? %>
-              <div class="reading-text"><%= simple_format(book.readable_content) %></div>
-            <% elsif book.source_document.attached? %>
+            <% if book.source_document.attached? %>
               <% inline_url = rails_blob_path(book.source_document, disposition: "inline") %>
-              <div class="reading-pdf-note"><p>This book is available in its print layout. Use the full-screen link if your mobile browser does not display it below.</p><%= link_to "Open #{book.title} full screen ↗", inline_url, target: "_blank", rel: "noopener", class: "text-link" %></div>
+              <div class="reading-pdf-note"><p>Showing the original uploaded layout. Use the full-screen link for a larger view.</p><%= link_to "Open #{book.title} full screen ↗", inline_url, target: "_blank", rel: "noopener", class: "text-link" %></div>
               <iframe class="reading-pdf" title="Read <%= book.title %>" data-pdf-url="<%= inline_url %>"<% if index.zero? %> src="<%= inline_url %>"<% end %>></iframe>
+            <% elsif book.readable_content.present? %>
+              <div class="reading-text"><%= simple_format(book.readable_content) %></div>
             <% else %>
               <div class="reading-unavailable"><strong>Reading text is being prepared.</strong><p>This book is part of the edition, but its on-platform reading file is not available yet.</p></div>
             <% end %>
@@ -88,20 +88,13 @@
 
     <section class="volume-organizer" data-export-target="volumeOrganizer" hidden>
       <div class="volume-organizer-head">
-        <div><span class="eyebrow">Two-volume edition</span><h2>Divide the stack</h2></div>
-        <p>Drag books between volumes. Each book stays intact and the order shown here becomes the export order.</p>
+        <div><span class="eyebrow">Multi-volume edition</span><h2>Divide the stack</h2></div>
+        <p>Drag books between volumes. Each print PDF receives its own contents, continuous folios, recto book starts, and page-count-based gutter.</p>
       </div>
-      <div class="volume-grid">
-        <% ["I", "II"].each do |volume| %>
-          <section class="volume-column">
-            <header><div><span>VOLUME</span><strong><%= volume %></strong></div><b data-export-target="volumePageCount">0 / 800 pages</b></header>
-            <div class="volume-list" data-export-target="volumeList" data-action="dragover->export#volumeDragOver dragleave->export#volumeDragLeave drop->export#volumeDrop"></div>
-          </section>
-        <% end %>
-      </div>
+      <div class="volume-grid" data-export-target="volumeGrid"></div>
       <div class="volume-export-actions">
-        <button type="button" class="button button-primary" data-export-target="volumePdfButton" data-action="export#pdfVolumes">Download 2 PDFs</button>
-        <button type="button" class="button button-outline" data-export-target="volumeEpubButton" data-action="export#epubVolumes">Download 2 EPUBs</button>
+        <button type="button" class="button button-primary" data-export-target="volumePdfButton" data-action="export#pdfVolumes">Download print PDFs</button>
+        <button type="button" class="button button-outline" data-export-target="volumeEpubButton" data-action="export#epubVolumes">Download EPUBs</button>
         <p class="volume-status" data-export-target="volumeStatus" aria-live="polite"></p>
       </div>
     </section>
@@ -109,7 +102,7 @@
 
   <aside class="export-panel">
     <span class="eyebrow">Take it with you</span><h2>Export edition</h2><p>Your edition is assembled locally in your browser. AnyBible does not send it to a third-party converter.</p>
-    <button type="button" class="export-button" data-action="export#pdf"><span><strong>PDF</strong><small>Download the complete print edition</small></span><b>↓</b></button>
+    <button type="button" class="export-button" data-action="export#pdf"><span><strong>Print PDF</strong><small>Dynamic gutter · contents · continuous page numbers</small></span><b>↓</b></button>
     <button type="button" class="export-button" data-action="export#epub"><span><strong>EPUB</strong><small>Build from formatted book text</small></span><b>↓</b></button>
     <div class="export-status" data-export-target="status" aria-live="polite"></div>
     <div class="print-readiness" data-export-target="printReadiness" aria-live="polite">

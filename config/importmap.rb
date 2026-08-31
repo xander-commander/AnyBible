@@ -1,6 +1,10 @@
 # Pin npm packages by running ./bin/importmap
 
 pin "application"
+pin "print_pdf_builder", to: "print_pdf_builder.js"
+pin "pdf-lib", to: "vendor/pdf-lib.esm.min.js"
+pin "@pdf-lib/fontkit", to: "vendor/fontkit.es.js"
+pin "pako", to: "vendor/pako.esm.js"
 pin "@hotwired/turbo-rails", to: "turbo.min.js"
 pin "@hotwired/stimulus", to: "stimulus.min.js"
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"

@@ -1,9 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
+import { PrintPdfBuilder, estimateEditionPages } from "print_pdf_builder"
+import * as PDFLib from "pdf-lib"
+import fontkit from "@pdf-lib/fontkit"
 
 export default class extends Controller {
   static targets = [
     "data", "status", "printReadiness", "printMessage", "addBookLink",
-    "volumeOrganizer", "volumeList", "volumePageCount", "volumeStatus",
+    "volumeOrganizer", "volumeGrid", "volumeList", "volumePageCount", "volumeStatus",
     "volumePdfButton", "volumeEpubButton"
   ]
   static values = {
@@ -13,6 +16,7 @@ export default class extends Controller {
   }
 
   connect() {
+    this.bookData = JSON.parse(this.dataTarget.textContent)
     this.pdfDocuments = new Map()
     this.bookPageCounts = []
     this.draggedVolumeItem = null
@@ -20,64 +24,71 @@ export default class extends Controller {
   }
 
   get books() {
-    return JSON.parse(this.dataTarget.textContent)
+    return this.bookData
   }
 
   async pdf() {
-    const sources = this.books.filter(book => book.pdf_url)
-    if (!sources.length) return this.setStatus("Add at least one book before exporting.", "error")
-    if (!window.PDFLib) return this.setStatus("The export engine did not load. Refresh and try again.", "error")
+    if (!this.books.length) return this.setStatus("Add at least one book before exporting.", "error")
+    if (!this.printEngineReady) return this.setStatus("The print export engine did not load. Refresh and try again.", "error")
+    const unavailable = this.books.filter(book => !String(book.content || "").trim())
+    if (unavailable.length) {
+      return this.setStatus(`Print text is still being prepared for: ${unavailable.map(book => book.title).join(", ")}.`, "error")
+    }
+
+    const estimatedPages = estimateEditionPages(this.books)
+    if (estimatedPages > this.maxPrintPagesValue) {
+      this.renderVolumeOrganizer()
+      return this.setStatus(`This edition is about ${estimatedPages} pages. Divide it into print-safe volumes below.`, "error")
+    }
 
     try {
-      this.setStatus(`Assembling ${sources.length} book${sources.length === 1 ? "" : "s"}…`)
-      const merged = await window.PDFLib.PDFDocument.create()
-      for (const source of sources) {
-        const document = await this.loadPdf(source)
-        const pages = await merged.copyPages(document, document.getPageIndices())
-        pages.forEach(page => merged.addPage(page))
-      }
-      this.download(await merged.save(), `${this.slug}.pdf`, "application/pdf")
-      this.setStatus("PDF ready. Check your downloads.", "success")
+      this.setStatus(`Typesetting ${this.books.length} book${this.books.length === 1 ? "" : "s"} with dynamic gutters, contents, and folios…`)
+      const result = await this.buildPrintPdf(this.books, this.titleValue)
+      this.download(result.bytes, `${this.slug}.pdf`, "application/pdf")
+      this.setStatus(`Print PDF ready · ${result.pageCount} pages · ${result.profile.label}.`, "success")
     } catch (error) {
       console.error(error)
-      this.setStatus("Export failed. A book file may be locked, damaged, or unavailable.", "error")
+      this.setStatus(error.message || "Print export failed. Please try again.", "error")
     }
   }
 
   async updatePrintReadiness() {
     if (!this.hasPrintReadinessTarget || !this.hasPrintMessageTarget) return
 
-    const sources = this.books.filter(book => book.pdf_url)
-    if (!sources.length) {
-      this.showPrintReadiness("not-ready", "No printable pages yet", "Add a book with a print file to prepare this edition for Lulu.")
+    const formattedBooks = this.books.filter(book => String(book.content || "").trim())
+    if (!formattedBooks.length) {
+      this.showPrintReadiness("not-ready", "No printable text yet", "Add a book whose formatted scripture text is ready for print typesetting.")
       this.toggleAddBookLink(true)
       return
     }
 
-    if (!window.PDFLib) {
+    if (!this.printEngineReady) {
       this.showPrintReadiness("unknown", "Page count unavailable", "Refresh the page so AnyBible can check whether this edition is ready for print.")
       return
     }
 
     try {
-      const pageCounts = await Promise.all(this.books.map(async (book, index) => {
-        if (!book.pdf_url) return 0
-
-        const document = await this.loadPdf(book)
-        this.bookPageCounts[index] = document.getPageCount()
-        return document.getPageCount()
+      await Promise.all(this.books.map(async (book, index) => {
+        let pageCount = Math.max(1, Math.ceil(String(book.content || "").length / 1800))
+        if (book.pdf_url) {
+          const document = await this.loadPdf(book)
+          pageCount = document.getPageCount()
+        }
+        this.bookPageCounts[index] = pageCount
+        book.source_page_count = pageCount
       }))
-      const pageCount = pageCounts.reduce((total, count) => total + count, 0)
+      const pageCount = estimateEditionPages(formattedBooks)
       const pagesMissing = Math.max(this.minPrintPagesValue - pageCount, 0)
 
       if (pageCount > this.maxPrintPagesValue) {
+        const volumeCount = Math.ceil(pageCount / this.maxPrintPagesValue)
         this.showPrintReadiness(
           "split",
-          `Two volumes needed · ${pageCount} pages`,
-          `Lulu’s hardcover limit is ${this.maxPrintPagesValue} pages per volume. Arrange the books below, then export two files.`
+          `${volumeCount} volumes needed · about ${pageCount} pages`,
+          `The print exporter will calculate each volume’s final gutter, contents, recto blanks, and continuous folios.`
         )
         this.toggleAddBookLink(false)
-        this.renderVolumeOrganizer()
+        this.renderVolumeOrganizer(volumeCount)
       } else if (pagesMissing > 0) {
         const pageWord = pagesMissing === 1 ? "page" : "pages"
         this.showPrintReadiness(
@@ -89,8 +100,8 @@ export default class extends Controller {
       } else {
         this.showPrintReadiness(
           "ready",
-          `Ready for print · ${pageCount} pages`,
-          `This edition meets the ${this.minPrintPagesValue}-page minimum for AnyBible’s initial Lulu hardcover format.`
+          `Ready for print · about ${pageCount} pages`,
+          "Final pagination and the publisher-safe inside margin will be calculated during export."
         )
         this.toggleAddBookLink(false)
       }
@@ -100,36 +111,72 @@ export default class extends Controller {
     }
   }
 
-  renderVolumeOrganizer() {
-    if (!this.hasVolumeOrganizerTarget || this.volumeListTargets.length !== 2) return
+  renderVolumeOrganizer(requestedVolumeCount = null) {
+    if (!this.hasVolumeOrganizerTarget || !this.hasVolumeGridTarget) return
 
     this.volumeOrganizerTarget.hidden = false
-    this.volumeListTargets.forEach(list => list.replaceChildren())
+    this.volumeGridTarget.replaceChildren()
 
-    const splitIndex = this.bestVolumeSplitIndex()
-    this.books.forEach((book, index) => {
-      const volumeIndex = index < splitIndex ? 0 : 1
-      this.volumeListTargets[volumeIndex].appendChild(this.volumeBookElement(book, index))
+    const estimatedPages = estimateEditionPages(this.books)
+    const volumeCount = requestedVolumeCount || Math.max(2, Math.ceil(estimatedPages / this.maxPrintPagesValue))
+    this.balancedVolumeBookIndexes(volumeCount).forEach((bookIndexes, index) => {
+      this.volumeGridTarget.appendChild(this.volumeColumnElement(index, bookIndexes))
     })
+    this.volumePdfButtonTarget.textContent = `Download ${volumeCount} print PDFs`
+    this.volumeEpubButtonTarget.textContent = `Download ${volumeCount} EPUBs`
     this.refreshVolumes()
   }
 
-  bestVolumeSplitIndex() {
-    const total = this.bookPageCounts.reduce((sum, pages) => sum + (pages || 0), 0)
-    let running = 0
-    let bestIndex = 1
-    let bestDifference = Number.POSITIVE_INFINITY
+  balancedVolumeBookIndexes(volumeCount) {
+    const groups = Array.from({ length: volumeCount }, () => [])
+    let groupIndex = 0
+    let runningPages = 0
+    let remainingPages = this.bookPageCounts.reduce((sum, pages) => sum + (pages || 1), 0)
 
-    for (let index = 1; index < this.books.length; index += 1) {
-      running += this.bookPageCounts[index - 1] || 0
-      const difference = Math.abs(total - (running * 2))
-      if (difference < bestDifference) {
-        bestDifference = difference
-        bestIndex = index
+    this.books.forEach((book, index) => {
+      const pages = this.bookPageCounts[index] || 1
+      const remainingGroups = volumeCount - groupIndex
+      const target = remainingPages / remainingGroups
+      const remainingBooks = this.books.length - index
+      if (
+        groupIndex < volumeCount - 1 &&
+        groups[groupIndex].length > 0 &&
+        runningPages + pages > target &&
+        remainingBooks >= remainingGroups
+      ) {
+        remainingPages -= runningPages
+        groupIndex += 1
+        runningPages = 0
       }
-    }
+      groups[groupIndex].push(index)
+      runningPages += pages
+    })
+    return groups
+  }
 
-    return bestIndex
+  volumeColumnElement(index, bookIndexes) {
+    const section = document.createElement("section")
+    section.className = "volume-column"
+
+    const header = document.createElement("header")
+    const identity = document.createElement("div")
+    const label = document.createElement("span")
+    label.textContent = "VOLUME"
+    const number = document.createElement("strong")
+    number.textContent = romanNumeral(index + 1)
+    identity.append(label, number)
+    const pages = document.createElement("b")
+    pages.dataset.exportTarget = "volumePageCount"
+    pages.textContent = `0 / ${this.maxPrintPagesValue} pages`
+    header.append(identity, pages)
+
+    const list = document.createElement("div")
+    list.className = "volume-list"
+    list.dataset.exportTarget = "volumeList"
+    list.dataset.action = "dragover->export#volumeDragOver dragleave->export#volumeDragLeave drop->export#volumeDrop"
+    bookIndexes.forEach(bookIndex => list.appendChild(this.volumeBookElement(this.books[bookIndex], bookIndex)))
+    section.append(header, list)
+    return section
   }
 
   volumeBookElement(book, index) {
@@ -201,27 +248,30 @@ export default class extends Controller {
 
   refreshVolumes() {
     const totals = this.volumeListTargets.map((list, index) => {
-      const total = this.volumeBookIndexes(list).reduce((sum, bookIndex) => sum + (this.bookPageCounts[bookIndex] || 0), 0)
-      this.volumePageCountTargets[index].textContent = `${total} / ${this.maxPrintPagesValue} pages`
+      const total = estimateEditionPages(this.volumeBooks(list))
+      this.volumePageCountTargets[index].textContent = `about ${total} / ${this.maxPrintPagesValue} pages`
       list.closest(".volume-column").classList.toggle("over-limit", total > this.maxPrintPagesValue)
       return total
     })
     const emptyVolume = this.volumeListTargets.some(list => this.volumeBookIndexes(list).length === 0)
     const oversizeBook = this.bookPageCounts.some(count => count > this.maxPrintPagesValue)
     const overLimit = totals.some(total => total > this.maxPrintPagesValue)
-    const valid = !emptyVolume && !oversizeBook && !overLimit
+    const missingPrintText = this.books.some(book => !String(book.content || "").trim())
+    const valid = !emptyVolume && !oversizeBook && !overLimit && !missingPrintText
 
-    this.volumePdfButtonTarget.disabled = !valid || this.volumeListTargets.some(list => !this.volumeBooks(list).some(book => book.pdf_url))
+    this.volumePdfButtonTarget.disabled = !valid
     this.volumeEpubButtonTarget.disabled = !valid || this.volumeListTargets.some(list => !this.volumeBooks(list).some(book => book.content && book.content.trim()))
 
-    if (oversizeBook) {
+    if (missingPrintText) {
+      this.setVolumeStatus("Every selected book needs formatted scripture text before a publisher-safe print PDF can be built.", "error")
+    } else if (oversizeBook) {
       this.setVolumeStatus(`One book is over ${this.maxPrintPagesValue} pages and must be divided before this edition can be printed.`, "error")
     } else if (emptyVolume) {
       this.setVolumeStatus("Keep at least one book in each volume.", "error")
     } else if (overLimit) {
       this.setVolumeStatus(`A volume is over ${this.maxPrintPagesValue} pages. Drag one or more books to the other volume.`, "error")
     } else {
-      this.setVolumeStatus("Both volumes fit Lulu’s hardcover page limit.", "success")
+      this.setVolumeStatus("Every volume fits the configured print limit. Final page counts and gutters are calculated during export.", "success")
     }
   }
 
@@ -237,20 +287,21 @@ export default class extends Controller {
     if (this.volumePdfButtonTarget.disabled) return
 
     try {
-      this.setVolumeStatus("Building both print volumes…")
+      this.setVolumeStatus(`Typesetting ${this.volumeListTargets.length} print volumes…`)
       for (const [index, list] of this.volumeListTargets.entries()) {
-        const merged = await window.PDFLib.PDFDocument.create()
-        for (const source of this.volumeBooks(list).filter(book => book.pdf_url)) {
-          const document = await this.loadPdf(source)
-          const pages = await merged.copyPages(document, document.getPageIndices())
-          pages.forEach(page => merged.addPage(page))
+        const books = this.volumeBooks(list)
+        const volumeTitle = `${this.titleValue} — Volume ${index + 1}`
+        this.setVolumeStatus(`Typesetting volume ${index + 1} of ${this.volumeListTargets.length}…`)
+        const result = await this.buildPrintPdf(books, volumeTitle)
+        if (result.pageCount > this.maxPrintPagesValue) {
+          throw new Error(`Volume ${index + 1} is ${result.pageCount} pages after reflow. Move a book to another volume and try again.`)
         }
-        this.download(await merged.save(), `${this.slug}-volume-${index + 1}.pdf`, "application/pdf")
+        this.download(result.bytes, `${this.slug}-volume-${index + 1}.pdf`, "application/pdf")
       }
-      this.setVolumeStatus("Two PDFs ready. Check your downloads.", "success")
+      this.setVolumeStatus(`${this.volumeListTargets.length} publisher-ready PDFs are ready. Check your downloads.`, "success")
     } catch (error) {
       console.error(error)
-      this.setVolumeStatus("The two-volume PDF export failed. Check the book files and try again.", "error")
+      this.setVolumeStatus(error.message || "The multi-volume print export failed. Please try again.", "error")
     }
   }
 
@@ -258,22 +309,42 @@ export default class extends Controller {
     if (this.volumeEpubButtonTarget.disabled) return
 
     try {
-      this.setVolumeStatus("Building both ebook volumes…")
+      this.setVolumeStatus(`Building ${this.volumeListTargets.length} ebook volumes…`)
       this.volumeListTargets.forEach((list, index) => {
         const books = this.volumeBooks(list).filter(book => book.content && book.content.trim())
         const title = `${this.titleValue} — Volume ${index + 1}`
         this.download(this.buildEpub(books, title), `${this.slug}-volume-${index + 1}.epub`, "application/epub+zip")
       })
-      this.setVolumeStatus("Two EPUBs ready. Check your downloads.", "success")
+      this.setVolumeStatus(`${this.volumeListTargets.length} EPUBs ready. Check your downloads.`, "success")
     } catch (error) {
       console.error(error)
-      this.setVolumeStatus("The two-volume EPUB export failed. Please try again.", "error")
+      this.setVolumeStatus("The multi-volume EPUB export failed. Please try again.", "error")
     }
   }
 
   setVolumeStatus(message, type = "") {
     this.volumeStatusTarget.textContent = message
     this.volumeStatusTarget.className = `volume-status ${type}`
+  }
+
+  get printEngineReady() {
+    return Boolean(PDFLib?.PDFDocument && fontkit)
+  }
+
+  async buildPrintPdf(books, title) {
+    if (!this.printPdfBuilder) {
+      this.printPdfBuilder = new PrintPdfBuilder({
+        pdfLib: PDFLib,
+        fontkit,
+        regularFontUrl: "/fonts/source-serif-4/SourceSerif4-Regular.ttf",
+        semiboldFontUrl: "/fonts/source-serif-4/SourceSerif4-Semibold.ttf"
+      })
+    }
+    return this.printPdfBuilder.build({
+      books,
+      title,
+      estimatedPages: estimateEditionPages(books)
+    })
   }
 
   async loadPdf(source) {
@@ -288,7 +359,7 @@ export default class extends Controller {
     const response = await fetch(source.pdf_url)
     if (!response.ok) throw new Error(`Could not load ${source.filename}`)
 
-    return window.PDFLib.PDFDocument.load(await response.arrayBuffer(), { ignoreEncryption: false })
+    return PDFLib.PDFDocument.load(await response.arrayBuffer(), { ignoreEncryption: false })
   }
 
   showPrintReadiness(state, heading, message) {
@@ -362,12 +433,63 @@ export default class extends Controller {
 
 const encoder = new TextEncoder()
 const escapeXml = value => String(value || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
-const paragraphs = text => text.trim().split(/\n\s*\n/).map(paragraph => `<p>${escapeXml(paragraph).replaceAll("\n", "<br/>")}</p>`).join("")
-const chapterXhtml = book => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${escapeXml(book.title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head><body><article><p class="version">${escapeXml(book.version || "Custom edition")}</p><h1>${escapeXml(book.title)}</h1>${paragraphs(book.content)}</article></body></html>`
+const romanNumeral = value => {
+  const numerals = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]
+  let remaining = value
+  return numerals.map(([number, numeral]) => {
+    const count = Math.floor(remaining / number)
+    remaining %= number
+    return numeral.repeat(count)
+  }).join("")
+}
+const verseParagraphs = block => {
+  const matches = Array.from(block.matchAll(/(?:^|\s)(\d{1,3})[ \t]+(?=[A-Z“‘'([])/g))
+  if (!matches.length || block.slice(0, matches[0].index).trim()) return null
+
+  return matches.map((match, index) => {
+    const textStart = match.index + match[0].length
+    const textEnd = matches[index + 1]?.index ?? block.length
+    const verseText = block.slice(textStart, textEnd).replace(/\s+/g, " ").trim()
+    return `<p class="verse"><span class="verse-number">${match[1]}</span><span class="verse-text">${escapeXml(verseText)}</span></p>`
+  }).join("")
+}
+const bookContentXhtml = book => {
+  const blocks = String(book.content || "").trim().split(/\n\s*\n/).filter(Boolean)
+  const output = []
+  let chapterBlocks = []
+
+  const flushChapter = () => {
+    if (!chapterBlocks.length) return
+    const content = chapterBlocks.join(" ").replace(/\s+/g, " ").trim()
+    output.push(verseParagraphs(content) || `<p>${escapeXml(content)}</p>`)
+    chapterBlocks = []
+  }
+
+  blocks.forEach((block, index) => {
+    const chapter = block.trim().match(/^CHAPTER\s+(\d+)$/i)
+    if (chapter) {
+      flushChapter()
+      output.push(`<h2 class="chapter">Chapter ${chapter[1]}</h2>`)
+      return
+    }
+
+    if (output.some(fragment => fragment.startsWith('<h2 class="chapter">'))) {
+      chapterBlocks.push(block)
+      return
+    }
+
+    const nextIsChapter = /^CHAPTER\s+\d+$/i.test(blocks[index + 1]?.trim() || "")
+    if (index === 0 && nextIsChapter) return
+    output.push(verseParagraphs(block) || `<p>${escapeXml(block.trim()).replaceAll("\n", "<br/>")}</p>`)
+  })
+  flushChapter()
+  return output.join("")
+}
+const chapterXhtml = book => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${escapeXml(book.title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head><body><article><p class="version">${escapeXml(book.version || "Custom edition")}</p><h1>${escapeXml(book.title)}</h1>${bookContentXhtml(book)}</article></body></html>`
 const navXhtml = (title, links) => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>${escapeXml(title)}</title></head><body><nav epub:type="toc"><h1>Contents</h1><ol>${links}</ol></nav></body></html>`
 const packageOpf = (title, manifest, spine) => `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="book-id">urn:uuid:${crypto.randomUUID()}</dc:identifier><dc:title>${escapeXml(title)}</dc:title><dc:language>en</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d{3}Z$/, "Z")}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="styles.css" media-type="text/css"/>${manifest}</manifest><spine>${spine}</spine></package>`
 const containerXml = `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`
-const epubCss = `body{font-family:serif;line-height:1.65;margin:8%;color:#171713}h1{font-size:2em;line-height:1.1;margin:0 0 1.5em}.version{font-family:sans-serif;font-size:.75em;letter-spacing:.12em;text-transform:uppercase;color:#666}p{margin:0 0 1em}`
+const epubCss = `body{font-family:serif;line-height:1.55;margin:8%;color:#171713}article{max-width:36em;margin:0 auto}h1{font-size:2em;line-height:1.1;margin:0 0 1.5em}.version{font-family:sans-serif;font-size:.75em;letter-spacing:.12em;text-transform:uppercase;color:#666}.chapter{margin:2em 0 1em;text-align:center;font-size:1.15em;text-transform:uppercase;letter-spacing:.08em}.verse{margin:.35em 0 .35em 2.6em;text-indent:-2.6em;text-align:justify}.verse-number{display:inline-block;width:1.8em;margin-right:.8em;text-align:right;text-indent:0;font-size:.72em;font-family:sans-serif;font-weight:bold;vertical-align:.15em}.verse-text{text-indent:0}p{margin:0 0 1em}`
 
 class StoreZip {
   constructor() { this.files = [] }

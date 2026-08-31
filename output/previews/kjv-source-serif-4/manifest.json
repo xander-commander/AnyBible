@@ -1,0 +1,44 @@
+{
+  "translation": "King James Version + Apocrypha",
+  "abbreviation": "KJV",
+  "source": "https://ebible.org/eng-kjv/",
+  "source_package": "eng-kjv_usfm.zip",
+  "public_domain": true,
+  "typeface": "Source Serif 4",
+  "additional_chapter_text_gap_points": 6.0,
+  "book_count": 2,
+  "books": [
+    {
+      "number": 22,
+      "section": "Old Testament",
+      "code": "SNG",
+      "title": "Song of Songs",
+      "filename": "22-kjv-song-of-songs.pdf",
+      "source": "23-SNGeng-kjv.usfm",
+      "source_sha256": "5fe7513b34a50f56e8f6945ad1cffeabcdb9dc565148b9e3637aa247c007dcc9",
+      "pdf_sha256": "73ce5f2c866796df7c9050e60f4855fd762ea8a3c1d43fdfd663f027a12e685d",
+      "chapters": 8,
+      "verses": 117,
+      "source_title": "Song of Solomon",
+      "first_reference": "1:1",
+      "last_chapter": "8",
+      "last_verse": "14"
+    },
+    {
+      "number": 77,
+      "section": "New Testament",
+      "code": "2JN",
+      "title": "2 John",
+      "filename": "77-kjv-2-john.pdf",
+      "source": "93-2JNeng-kjv.usfm",
+      "source_sha256": "47f1d8394fe44b414d8c1481cc40bfdb859ce8f22c630aaa6120b086122fe824",
+      "pdf_sha256": "81964686ffbc0a8e4d2371e26741723fa21453fbce8438b3b6a2de3a84ba18c1",
+      "chapters": 1,
+      "verses": 13,
+      "source_title": "2 John",
+      "first_reference": "1:1",
+      "last_chapter": "1",
+      "last_verse": "13"
+    }
+  ]
+}
