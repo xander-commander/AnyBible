@@ -1,0 +1,22 @@
+<% content_for :title, "Settings — AnyBible Admin" %>
+<section class="admin-shell settings-shell">
+  <div class="admin-heading"><div><div class="eyebrow">AnyBible administration</div><h1>Settings</h1><p>Control site-wide account and security behavior.</p></div><%= link_to "← Text library", admin_root_path, class: "button button-outline" %></div>
+
+  <section class="admin-setting-card">
+    <div>
+      <span class="eyebrow">Account creation</span>
+      <h2>Human verification</h2>
+      <p>When enabled, every new account must pass Cloudflare Turnstile. When disabled, the signup form does not load or require Turnstile.</p>
+    </div>
+    <div class="admin-setting-control">
+      <span class="setting-state <%= "setting-state-on" if @settings.human_verification_required? %>"><%= @settings.human_verification_required? ? "ON" : "OFF" %></span>
+      <%= button_to(
+        @settings.human_verification_required? ? "Turn verification off" : "Turn verification on",
+        admin_settings_path,
+        method: :patch,
+        params: { site_setting: { human_verification_required: !@settings.human_verification_required? } },
+        class: "button #{@settings.human_verification_required? ? "button-outline" : "button-primary"}"
+      ) %>
+    </div>
+  </section>
+</section>

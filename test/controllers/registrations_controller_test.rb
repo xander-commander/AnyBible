@@ -52,18 +52,15 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "signup requires and records legal acceptance then opens library" do
-    with_turnstile_result(true) do
-      assert_difference("User.count") do
-        post user_registration_url, params: {
-          "cf-turnstile-response" => "verified-token",
-          user: {
-            email: "new-reader@example.com",
-            password: "password123",
-            password_confirmation: "password123",
-            legal_agreement: "1"
-          }
+    assert_difference("User.count") do
+      post user_registration_url, params: {
+        user: {
+          email: "new-reader@example.com",
+          password: "password123",
+          password_confirmation: "password123",
+          legal_agreement: "1"
         }
-      end
+      }
     end
 
     user = User.find_by!(email: "new-reader@example.com")
@@ -93,25 +90,38 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "signup page includes Cloudflare Turnstile" do
+    with_human_verification(true) do
+      get new_user_registration_url
+
+      assert_response :success
+      assert_select "script[src='https://challenges.cloudflare.com/turnstile/v0/api.js']"
+      assert_select ".cf-turnstile[data-sitekey='#{TurnstileVerifier::TEST_SITE_KEY}'][data-action='signup']"
+    end
+  end
+
+  test "human verification is off by default" do
     get new_user_registration_url
 
     assert_response :success
-    assert_select "script[src='https://challenges.cloudflare.com/turnstile/v0/api.js']"
-    assert_select ".cf-turnstile[data-sitekey='#{TurnstileVerifier::TEST_SITE_KEY}'][data-action='signup']"
+    assert_select "script[src='https://challenges.cloudflare.com/turnstile/v0/api.js']", count: 0
+    assert_select ".cf-turnstile", count: 0
+    assert_select "input[type='submit']:not([disabled])"
   end
 
   test "signup is rejected when human verification fails" do
-    with_turnstile_result(false) do
-      assert_no_difference("User.count") do
-        post user_registration_url, params: {
-          "cf-turnstile-response" => "forged-token",
-          user: {
-            email: "robot@example.com",
-            password: "password123",
-            password_confirmation: "password123",
-            legal_agreement: "1"
+    with_human_verification(true) do
+      with_turnstile_result(false) do
+        assert_no_difference("User.count") do
+          post user_registration_url, params: {
+            "cf-turnstile-response" => "forged-token",
+            user: {
+              email: "robot@example.com",
+              password: "password123",
+              password_confirmation: "password123",
+              legal_agreement: "1"
+            }
           }
-        }
+        end
       end
     end
 
@@ -120,15 +130,17 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "missing Turnstile token is rejected before verification request" do
-    assert_no_difference("User.count") do
-      post user_registration_url, params: {
-        user: {
-          email: "missing-check@example.com",
-          password: "password123",
-          password_confirmation: "password123",
-          legal_agreement: "1"
+    with_human_verification(true) do
+      assert_no_difference("User.count") do
+        post user_registration_url, params: {
+          user: {
+            email: "missing-check@example.com",
+            password: "password123",
+            password_confirmation: "password123",
+            legal_agreement: "1"
+          }
         }
-      }
+      end
     end
 
     assert_response :unprocessable_entity
@@ -143,5 +155,14 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     yield
   ensure
     TurnstileVerifier.define_singleton_method(:call, original_call)
+  end
+
+  def with_human_verification(required)
+    settings = SiteSetting.current
+    previous_value = settings.human_verification_required?
+    settings.update!(human_verification_required: required)
+    yield
+  ensure
+    settings.update!(human_verification_required: previous_value)
   end
 end

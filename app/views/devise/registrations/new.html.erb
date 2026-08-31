@@ -1,5 +1,6 @@
 <% content_for :title, "Sign up — AnyBible" %>
-<% if TurnstileVerifier.site_key.present? %>
+<% human_verification_required = SiteSetting.human_verification_required? %>
+<% if human_verification_required && TurnstileVerifier.site_key.present? %>
   <% content_for :head do %>
     <link rel="preconnect" href="https://challenges.cloudflare.com">
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -18,12 +19,12 @@
         <%= f.check_box :legal_agreement, required: true %>
         <span>I agree to the <%= link_to "Terms of Service", terms_path, target: "_blank", rel: "noopener" %> and acknowledge the <%= link_to "Privacy Policy", privacy_path, target: "_blank", rel: "noopener" %>.</span>
       </label>
-      <% if TurnstileVerifier.site_key.present? %>
+      <% if human_verification_required && TurnstileVerifier.site_key.present? %>
         <div class="human-check"><div class="eyebrow">Spam protection</div><div class="cf-turnstile" data-sitekey="<%= TurnstileVerifier.site_key %>" data-action="<%= TurnstileVerifier::ACTION %>" data-theme="light" data-size="flexible"></div></div>
-      <% else %>
+      <% elsif human_verification_required %>
         <div class="error-panel" role="alert">Account creation is temporarily unavailable because human verification is not configured.</div>
       <% end %>
-      <%= f.submit "Create my account →", class: "button button-primary button-full", disabled: !TurnstileVerifier.configured? %>
+      <%= f.submit "Create my account →", class: "button button-primary button-full", disabled: human_verification_required && !TurnstileVerifier.configured? %>
     <% end %>
     <%= render "devise/shared/links" %>
   </div>

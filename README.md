@@ -27,7 +27,7 @@ Open `http://127.0.0.1:3000`.
 
 ## Spam protection
 
-Account creation is protected by Cloudflare Turnstile. Development and test use Cloudflare's official test keys. Production must provide both environment variables; signup fails closed when either is missing:
+Account creation can be protected by Cloudflare Turnstile from Admin → Settings. The database setting defaults to off. Development and test use Cloudflare's official test keys. When verification is enabled, production must provide both environment variables; signup fails closed when either is missing:
 
 ```sh
 TURNSTILE_SITE_KEY=your-public-site-key

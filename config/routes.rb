@@ -12,6 +12,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "library_texts#index"
+    resource :settings, only: %i[show update]
     resource :lulu, only: :show, controller: "lulu" do
       post :check
       post :demo

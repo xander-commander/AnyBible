@@ -1,7 +1,7 @@
 module Users
   class RegistrationsController < Devise::RegistrationsController
     def create
-      unless TurnstileVerifier.call(
+      if SiteSetting.human_verification_required? && !TurnstileVerifier.call(
         token: params["cf-turnstile-response"],
         remote_ip: request.remote_ip,
         hostname: request.host
