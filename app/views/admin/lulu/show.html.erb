@@ -1,0 +1,29 @@
+<% content_for :title, "Lulu API — AnyBible Admin" %>
+<section class="admin-shell lulu-shell">
+  <div class="admin-heading"><div><div class="eyebrow">AnyBible administration / print</div><h1>Lulu API</h1><p>Verify the integration safely before any real Bible or payment information is involved.</p></div><%= link_to "← Text library", admin_root_path, class: "button button-outline" %></div>
+
+  <div class="lulu-safety-banner"><strong><%= @environment.upcase %> MODE</strong><p><%= @environment == "sandbox" ? "Jobs created here never reach production and cannot produce a real book or charge." : "Production credentials are active. The demo order control is locked." %></p></div>
+
+  <div class="lulu-grid">
+    <article class="lulu-card">
+      <span class="mono">01 / CONNECTION</span><h2>API credentials</h2>
+      <dl><div><dt>Environment</dt><dd><%= @environment %></dd></div><div><dt>Client key</dt><dd><%= ENV["LULU_CLIENT_KEY"].present? ? "Configured" : "Missing" %></dd></div><div><dt>Secret</dt><dd><%= ENV["LULU_CLIENT_SECRET"].present? ? "Configured" : "Missing" %></dd></div></dl>
+      <%= button_to "Test Lulu connection", check_admin_lulu_path, class: "button button-primary", disabled: !@configured %>
+      <% unless @configured %><p class="lulu-note">Add sandbox credentials to enable this test. Secrets are never displayed or sent to the browser.</p><% end %>
+    </article>
+
+    <article class="lulu-card">
+      <span class="mono">02 / HARMLESS TEST</span><h2>Demo print job</h2><p>Create one sandbox job using Lulu’s published sample interior and cover PDFs, a sample address, and one 6×9 paperback. The selected user title becomes the title of the Lulu book.</p>
+      <% if @bibles.any? %>
+        <%= form_with url: demo_admin_lulu_path, method: :post, class: "lulu-demo-form", data: { turbo_confirm: "Create a harmless Lulu sandbox print job? It will not be printed or charged." } do |form| %>
+          <div class="field"><%= form.label :bible_id, "Bible title" %><%= form.select :bible_id, @bibles.map { |bible| ["#{bible.title} — #{bible.user.display_name}", bible.id] }, required: true %></div>
+          <%= form.submit "Create sandbox test job", class: "button button-outline", disabled: !@configured || @environment != "sandbox" %>
+        <% end %>
+      <% else %>
+        <p class="lulu-note">Create a Bible first. Its title will become the printed book title.</p>
+      <% end %>
+    </article>
+  </div>
+
+  <section class="lulu-next"><div class="eyebrow">What the real order still needs</div><h2>Two public print files</h2><p>Lulu must download a multipage interior PDF and a single-page cover PDF from public URLs. AnyBible currently assembles the interior in the browser and does not yet generate a spine-aware cover, so those are the next pieces before a production order can be enabled.</p></section>
+</section>

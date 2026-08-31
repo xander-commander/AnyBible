@@ -14,6 +14,8 @@
   </div>
 
   <nav class="admin-shelf-links" aria-label="Library collections">
+    <%= link_to "Lulu API", admin_lulu_path %>
+    <%= link_to "Contact requests", admin_requests_path %>
     <a href="#bible-versions">Bible versions</a>
     <% LibraryText::COLLECTIONS.except("Bible versions").each do |name, key| %><a href="#<%= key %>"><%= name %></a><% end %>
   </nav>

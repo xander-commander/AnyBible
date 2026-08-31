@@ -1,0 +1,32 @@
+<% if @category.blank? %>
+  <% content_for :title, "Contact — AnyBible" %>
+  <section class="contact-shell">
+    <%= link_to "← Library", library_path, class: "text-link" %>
+    <header class="contact-heading"><div class="eyebrow">Contact AnyBible</div><h1>What do you need?</h1><p>Choose a message type so it reaches us with the right context.</p></header>
+    <div class="contact-category-grid" data-testid="request-category-picker">
+      <% [["Send feedback", "Share what is working, confusing, or could be clearer.", :feedback, "✦"], ["Request a feature", "Suggest a capability that would improve AnyBible.", :suggestion, "+"], ["Request support", "Get help with something you are trying to do.", :support, "?"]].each do |title, description, category, icon| %>
+        <%= link_to new_request_path(category: category), class: "contact-category" do %><span><%= icon %></span><h2><%= title %></h2><p><%= description %></p><strong>Choose →</strong><% end %>
+      <% end %>
+    </div>
+  </section>
+<% else %>
+  <% support_request = @feedback.support? %>
+  <% feature_request = @feedback.suggestion? %>
+  <% page_title = support_request ? "Request support" : feature_request ? "Request a feature" : "Send feedback" %>
+  <% content_for :title, "#{page_title} — AnyBible" %>
+  <section class="contact-shell contact-shell-narrow">
+    <%= link_to "← Choose request type", new_request_path, class: "text-link" %>
+    <div class="contact-form-card">
+      <span class="contact-form-icon"><%= support_request ? "?" : feature_request ? "+" : "✦" %></span>
+      <div class="eyebrow"><%= support_request ? "Get help" : "Help shape AnyBible" %></div>
+      <h1><%= support_request ? "How can we help?" : feature_request ? "What should AnyBible do next?" : "What’s on your mind?" %></h1>
+      <p><%= support_request ? "Describe what you’re trying to do and where you got stuck." : feature_request ? "Tell us about the feature and how it would improve your reading or publishing workflow." : "Share something confusing, something working well, or honest feedback." %></p>
+      <%= form_with model: @feedback, url: requests_path do |form| %>
+        <% if @feedback.errors.any? %><div class="error-panel"><%= @feedback.errors.full_messages.to_sentence %></div><% end %>
+        <%= form.hidden_field :category %>
+        <div class="field"><%= form.label :message, support_request ? "Your support message" : feature_request ? "Your feature request" : "Your feedback" %><%= form.text_area :message, required: true, maxlength: 2_000, rows: 8, placeholder: support_request ? "I need help with…" : feature_request ? "It would make AnyBible better if…" : "I noticed…" %></div>
+        <%= form.submit support_request ? "Request support" : feature_request ? "Send feature request" : "Send feedback", class: "button button-primary" %>
+      <% end %>
+    </div>
+  </section>
+<% end %>

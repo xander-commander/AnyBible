@@ -1,0 +1,18 @@
+<% content_for :title, "My requests — AnyBible" %>
+<section class="contact-shell">
+  <%= link_to "← Library", library_path, class: "text-link" %>
+  <header class="contact-heading contact-heading-row"><div><div class="eyebrow">Contact AnyBible</div><h1>My requests</h1><p>Review your feedback, feature requests, support questions, and responses.</p></div><%= link_to "+ New request", new_request_path, class: "button button-primary" %></header>
+  <% if @feedbacks.any? %>
+    <div class="request-list">
+      <% @feedbacks.each do |feedback| %>
+        <article class="request-card" data-testid="user-feedback">
+          <header><div><span class="badge"><%= feedback.category_label %></span><span class="badge <%= "badge-live" if feedback.resolved? %>"><%= feedback.status_label %></span></div><time datetime="<%= feedback.created_at.iso8601 %>"><%= feedback.created_at.to_fs(:long) %></time></header>
+          <p><%= feedback.message %></p>
+          <% if feedback.admin_response.present? %><div class="request-response"><div class="eyebrow">Response from AnyBible</div><p><%= feedback.admin_response %></p></div><% else %><small>No response yet. Check back here for updates.</small><% end %>
+        </article>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="empty-poster"><span class="mono">INBOX 00</span><h3>Nothing submitted yet.</h3><p>Feedback, support questions, and feature requests will appear here.</p><%= link_to "Send your first request", new_request_path, class: "button button-primary" %></div>
+  <% end %>
+</section>

@@ -1,0 +1,21 @@
+<% content_for :title, "Contact Requests — AnyBible Admin" %>
+<section class="admin-shell">
+  <div class="admin-heading"><div><div class="eyebrow">AnyBible administration</div><h1>Contact requests</h1><p>Review reader feedback, feature ideas, and support questions.</p></div><%= link_to "← Text library", admin_root_path, class: "button button-outline" %></div>
+  <% if @feedbacks.any? %>
+    <div class="admin-request-list">
+      <% @feedbacks.each do |feedback| %>
+        <article>
+          <header><div><span class="badge"><%= feedback.category_label %></span><span class="badge <%= "badge-live" if feedback.resolved? %>"><%= feedback.status_label %></span></div><div><strong><%= feedback.user.display_name %></strong><small><%= feedback.user.email %> · <%= feedback.created_at.to_fs(:long) %></small></div></header>
+          <p><%= feedback.message %></p>
+          <%= form_with model: [:admin, feedback], url: admin_request_path(feedback), method: :patch do |form| %>
+            <div class="field-row"><div class="field"><%= form.label :status %><%= form.select :status, Feedback.statuses.keys.map { |status| [status == "new_submission" ? "Submitted" : status.humanize, status] } %></div><div class="field"><%= form.label :admin_response, "Response" %><%= form.text_area :admin_response, rows: 4, maxlength: 2_000 %></div></div>
+            <%= form.submit "Save response", class: "button button-primary" %>
+          <% end %>
+          <div class="admin-request-delete"><%= button_to "Delete", admin_request_path(feedback), method: :delete, class: "button button-danger", form: { data: { turbo_confirm: "Delete this contact request?" } } %></div>
+        </article>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="admin-empty"><p>No contact requests yet.</p></div>
+  <% end %>
+</section>

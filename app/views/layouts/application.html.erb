@@ -10,6 +10,15 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
+    <% if user_signed_in? %>
+      <script>
+        try {
+          const savedTheme = localStorage.getItem("anybible-theme")
+          document.documentElement.dataset.theme = savedTheme === "dark" || savedTheme === "light" ? savedTheme : "light"
+        } catch (_) {}
+      </script>
+    <% end %>
+
     <%= yield :head %>
 
     <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
@@ -25,7 +34,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
+  <body data-controller="<%= "theme" if user_signed_in? %>" data-authenticated="<%= user_signed_in? %>" data-theme-storage-key="<%= "anybible-theme" if user_signed_in? %>">
     <header class="site-header">
       <%= link_to(user_signed_in? ? library_path : root_path, class: "wordmark", aria: { label: user_signed_in? ? "AnyBible library" : "AnyBible home" }) do %>
         <span>AnyBible</span>
@@ -35,8 +44,19 @@
         <% if user_signed_in? %>
           <% if current_user.admin? %><%= link_to "Admin", admin_root_path %><% end %>
           <%= link_to "Library", library_path, class: ("nav-current" if current_page?(library_path)), aria: { current: ("page" if current_page?(library_path)) } %>
+          <details class="contact-menu">
+            <summary>Contact</summary>
+            <div>
+              <%= link_to "Send feedback", new_request_path(category: :feedback) %>
+              <%= link_to "Request a feature", new_request_path(category: :suggestion) %>
+              <%= link_to "Request support", new_request_path(category: :support) %>
+              <%= link_to "My requests", requests_path %>
+              <% if current_user.admin? %><%= link_to "Manage requests", admin_requests_path %><% end %>
+            </div>
+          </details>
           <%= link_to "Profile", edit_user_registration_path, class: ("nav-current" if current_page?(edit_user_registration_path)), aria: { current: ("page" if current_page?(edit_user_registration_path)) } %>
           <%= link_to "New Bible", new_bible_path, class: "button button-small button-ink" %>
+          <%= render "shared/theme_toggle" %>
           <%= button_to "Log out", destroy_user_session_path, method: :delete, class: "nav-button" %>
         <% else %>
           <%= link_to "Login", new_user_session_path %>

@@ -25,6 +25,29 @@ bin/dev
 
 Open `http://127.0.0.1:3000`.
 
+## Spam protection
+
+Account creation is protected by Cloudflare Turnstile. Development and test use Cloudflare's official test keys. Production must provide both environment variables; signup fails closed when either is missing:
+
+```sh
+TURNSTILE_SITE_KEY=your-public-site-key
+TURNSTILE_SECRET_KEY=your-server-side-secret-key
+```
+
+Create a managed Turnstile widget for the production AnyBible hostname. Never expose `TURNSTILE_SECRET_KEY` in browser code or commit it to the repository.
+
+## Lulu Print API
+
+The admin Lulu console defaults to Lulu's sandbox and cannot create its demo job in production mode. Create a separate account at `developers.sandbox.lulu.com`, then provide its credentials:
+
+```sh
+LULU_ENVIRONMENT=sandbox
+LULU_CLIENT_KEY=your-sandbox-client-key
+LULU_CLIENT_SECRET=your-sandbox-client-secret
+```
+
+Open `/admin/lulu` to test OAuth authentication and optionally create a harmless sandbox print job using Lulu's published sample files. Do not change `LULU_ENVIRONMENT` to `production` until the real-order flow has print-ready interior and cover files plus an explicit purchase confirmation.
+
 ## Verification
 
 ```sh

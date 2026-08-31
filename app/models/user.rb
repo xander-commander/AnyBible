@@ -10,6 +10,7 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :validatable
 
   has_many :bibles, dependent: :destroy
+  has_many :feedbacks, dependent: :destroy
   has_many :uploaded_library_texts, class_name: "LibraryText", foreign_key: :uploaded_by_id, dependent: :nullify
   has_many :uploaded_bible_versions, class_name: "BibleVersion", foreign_key: :uploaded_by_id, dependent: :nullify
 
@@ -18,6 +19,7 @@ class User < ApplicationRecord
   validates :full_name, length: { maximum: 100 }
 
   before_create :record_legal_acceptance
+  before_create :make_first_user_an_admin
 
   def display_name
     full_name.presence || email.split("@").first.tr("._-", " ").titleize
@@ -31,5 +33,9 @@ class User < ApplicationRecord
     self.privacy_accepted_at = accepted_at
     self.terms_version = TERMS_VERSION
     self.privacy_version = PRIVACY_VERSION
+  end
+
+  def make_first_user_an_admin
+    self.admin = true unless User.exists?
   end
 end

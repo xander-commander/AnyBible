@@ -52,15 +52,18 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "signup requires and records legal acceptance then opens library" do
-    assert_difference("User.count") do
-      post user_registration_url, params: {
-        user: {
-          email: "new-reader@example.com",
-          password: "password123",
-          password_confirmation: "password123",
-          legal_agreement: "1"
+    with_turnstile_result(true) do
+      assert_difference("User.count") do
+        post user_registration_url, params: {
+          "cf-turnstile-response" => "verified-token",
+          user: {
+            email: "new-reader@example.com",
+            password: "password123",
+            password_confirmation: "password123",
+            legal_agreement: "1"
+          }
         }
-      }
+      end
     end
 
     user = User.find_by!(email: "new-reader@example.com")
@@ -72,17 +75,73 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "signup is rejected without legal acceptance" do
+    with_turnstile_result(true) do
+      assert_no_difference("User.count") do
+        post user_registration_url, params: {
+          "cf-turnstile-response" => "verified-token",
+          user: {
+            email: "no-consent@example.com",
+            password: "password123",
+            password_confirmation: "password123"
+          }
+        }
+      end
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".error-panel", /Legal agreement must be accepted/
+  end
+
+  test "signup page includes Cloudflare Turnstile" do
+    get new_user_registration_url
+
+    assert_response :success
+    assert_select "script[src='https://challenges.cloudflare.com/turnstile/v0/api.js']"
+    assert_select ".cf-turnstile[data-sitekey='#{TurnstileVerifier::TEST_SITE_KEY}'][data-action='signup']"
+  end
+
+  test "signup is rejected when human verification fails" do
+    with_turnstile_result(false) do
+      assert_no_difference("User.count") do
+        post user_registration_url, params: {
+          "cf-turnstile-response" => "forged-token",
+          user: {
+            email: "robot@example.com",
+            password: "password123",
+            password_confirmation: "password123",
+            legal_agreement: "1"
+          }
+        }
+      end
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".error-panel", /Please verify that you’re human/
+  end
+
+  test "missing Turnstile token is rejected before verification request" do
     assert_no_difference("User.count") do
       post user_registration_url, params: {
         user: {
-          email: "no-consent@example.com",
+          email: "missing-check@example.com",
           password: "password123",
-          password_confirmation: "password123"
+          password_confirmation: "password123",
+          legal_agreement: "1"
         }
       }
     end
 
     assert_response :unprocessable_entity
-    assert_select ".error-panel", /Legal agreement must be accepted/
+    assert_select ".error-panel", /Please verify that you’re human/
+  end
+
+  private
+
+  def with_turnstile_result(result)
+    original_call = TurnstileVerifier.method(:call)
+    TurnstileVerifier.define_singleton_method(:call) { |**| result }
+    yield
+  ensure
+    TurnstileVerifier.define_singleton_method(:call, original_call)
   end
 end

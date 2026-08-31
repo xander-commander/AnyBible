@@ -8,9 +8,15 @@ Rails.application.routes.draw do
   get "library", to: "bibles#index", as: :library
   get "dashboard", to: redirect("/library"), as: :legacy_dashboard
   get "bibles", to: redirect("/library"), as: :legacy_bibles
+  resources :requests, controller: "feedbacks", only: %i[index new create]
 
   namespace :admin do
     root "library_texts#index"
+    resource :lulu, only: :show, controller: "lulu" do
+      post :check
+      post :demo
+    end
+    resources :requests, controller: "feedbacks", only: %i[index update destroy]
     resources :bible_versions, except: :index do
       resources :library_texts, only: %i[new create]
     end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_30_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_30_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -86,6 +86,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_30_000000) do
     t.index ["user_id"], name: "index_bibles_on_user_id"
   end
 
+  create_table "feedbacks", force: :cascade do |t|
+    t.text "admin_response"
+    t.integer "category", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.text "message", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["category"], name: "index_feedbacks_on_category"
+    t.index ["status"], name: "index_feedbacks_on_status"
+    t.index ["user_id"], name: "index_feedbacks_on_user_id"
+  end
+
   create_table "library_texts", force: :cascade do |t|
     t.bigint "bible_version_id"
     t.string "collection", null: false
@@ -129,6 +142,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_30_000000) do
   add_foreign_key "bible_versions", "users", column: "uploaded_by_id"
   add_foreign_key "bibles", "bibles", column: "forked_from_id"
   add_foreign_key "bibles", "users"
+  add_foreign_key "feedbacks", "users"
   add_foreign_key "library_texts", "bible_versions"
   add_foreign_key "library_texts", "users", column: "uploaded_by_id"
 end
