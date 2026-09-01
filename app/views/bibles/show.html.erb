@@ -61,8 +61,8 @@
 
   <aside class="export-panel">
     <span class="eyebrow">Take it with you</span><h2>Export edition</h2><p>Your edition is assembled locally in your browser. AnyBible does not send it to a third-party converter.</p>
-    <button type="button" class="export-button" data-export-target="pdfButton" data-action="export#pdf"><span><strong>PDF</strong><small>Dynamic gutter · contents · continuous page numbers</small></span><b aria-hidden="true">↓</b></button>
-    <button type="button" class="export-button" data-export-target="epubButton" data-action="export#epub"><span><strong>EPUB</strong><small>Build from formatted book text</small></span><b aria-hidden="true">↓</b></button>
+    <%= render "digital_export_button", file_type: "pdf" %>
+    <%= render "digital_export_button", file_type: "epub" %>
     <% if user_signed_in? && @bible.user == current_user %>
       <%= link_to "Purchase physical copy →", "#print-proof", class: "button button-primary print-order-link" %>
     <% end %>

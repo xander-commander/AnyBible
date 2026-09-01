@@ -14,7 +14,7 @@ class StripeWebhooksController < ActionController::Base
     head :ok
   rescue KeyError
     render plain: "Stripe webhook is not configured", status: :service_unavailable
-  rescue JSON::ParserError, Stripe::SignatureVerificationError, InvalidEvent
+  rescue JSON::ParserError, Stripe::SignatureVerificationError, InvalidEvent, Payments::FulfillDigitalPurchase::InvalidEvent
     render plain: "Invalid Stripe webhook", status: :bad_request
   end
 
@@ -23,7 +23,15 @@ class StripeWebhooksController < ActionController::Base
   def fulfill_checkout(session)
     return unless session.payment_status == "paid"
 
-    proof = PrintProof.find(session.metadata.print_proof_id)
+    if session.metadata["digital_purchase_id"].present?
+      Payments::FulfillDigitalPurchase.call(session)
+    elsif session.metadata["print_proof_id"].present?
+      fulfill_print_checkout(session)
+    end
+  end
+
+  def fulfill_print_checkout(session)
+    proof = PrintProof.find(session.metadata["print_proof_id"])
     enqueue_fulfillment = false
     proof.with_lock do
       return if proof.ordered?

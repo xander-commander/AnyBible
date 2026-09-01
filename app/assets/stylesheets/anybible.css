@@ -226,3 +226,4 @@ html[data-theme="dark"] body[data-authenticated="true"]{--paper:#0f1115;--paper-
 .reader-back-link{display:block;width:max-content;margin-bottom:1.5rem;font:800 .68rem var(--mono);letter-spacing:.05em;text-transform:uppercase;text-underline-offset:4px}
 .bible-reader-page .bible-reader-heading .eyebrow{display:block}
 .bible-reader-page .reading-book>header h2{margin:.5rem 0 0;color:var(--reader-text);font:clamp(3rem,7vw,6.5rem)/.9 Georgia,serif;text-transform:none}
+.digital-purchase-form{margin:0}.digital-purchase-form .export-button{border-bottom:1px solid var(--ink)}a.export-button{text-decoration:none}

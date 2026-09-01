@@ -10,6 +10,7 @@ class User < ApplicationRecord
          :recoverable, :rememberable, :validatable
 
   has_many :bibles, dependent: :destroy
+  has_many :digital_purchases, dependent: :destroy
   has_many :feedbacks, dependent: :destroy
   has_many :uploaded_library_texts, class_name: "LibraryText", foreign_key: :uploaded_by_id, dependent: :nullify
   has_many :uploaded_bible_versions, class_name: "BibleVersion", foreign_key: :uploaded_by_id, dependent: :nullify

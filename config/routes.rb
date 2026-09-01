@@ -36,7 +36,10 @@ Rails.application.routes.draw do
       post :quote
       post :checkout
     end
+    resources :digital_purchases, only: :create
   end
+
+  get "digital_purchases/:id/success", to: "digital_purchases#success", as: :success_digital_purchase
 
   post "stripe/webhook", to: "stripe_webhooks#create"
 

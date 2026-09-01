@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_31_000510) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_31_000600) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -84,6 +84,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000510) do
     t.index ["public", "updated_at"], name: "index_bibles_on_public_and_updated_at"
     t.index ["slug"], name: "index_bibles_on_slug", unique: true
     t.index ["user_id"], name: "index_bibles_on_user_id"
+  end
+
+  create_table "digital_purchases", force: :cascade do |t|
+    t.bigint "bible_id", null: false
+    t.integer "charged_total_cents"
+    t.datetime "created_at", null: false
+    t.string "currency", default: "USD", null: false
+    t.string "file_type", null: false
+    t.datetime "paid_at"
+    t.integer "price_cents", null: false
+    t.string "status", default: "pending", null: false
+    t.string "stripe_checkout_session_id"
+    t.string "stripe_payment_intent_id"
+    t.integer "stripe_tax_cents"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["bible_id"], name: "index_digital_purchases_on_bible_id"
+    t.index ["stripe_checkout_session_id"], name: "index_digital_purchases_on_stripe_checkout_session_id", unique: true
+    t.index ["user_id", "bible_id", "file_type"], name: "index_digital_purchases_on_user_id_and_bible_id_and_file_type", unique: true
+    t.index ["user_id"], name: "index_digital_purchases_on_user_id"
   end
 
   create_table "feedbacks", force: :cascade do |t|
@@ -179,6 +199,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000510) do
   add_foreign_key "bible_versions", "users", column: "uploaded_by_id"
   add_foreign_key "bibles", "bibles", column: "forked_from_id"
   add_foreign_key "bibles", "users"
+  add_foreign_key "digital_purchases", "bibles"
+  add_foreign_key "digital_purchases", "users"
   add_foreign_key "feedbacks", "users"
   add_foreign_key "library_texts", "bible_versions"
   add_foreign_key "library_texts", "users", column: "uploaded_by_id"

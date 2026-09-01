@@ -93,11 +93,15 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-export-target='volumeOrganizer'][hidden]"
     assert_select "[data-export-target='volumeGrid']", count: 1
     assert_select "[data-export-target='volumeList']", count: 0
-    assert_select "button[data-export-target='pdfButton'][data-action='export#pdf']", /Dynamic gutter.*contents.*continuous page numbers/i do
-      assert_select "strong", "PDF"
+    assert_select "a[data-export-target='pdfButton'][href='#{new_user_session_path}']" do
+      assert_select "strong", "Purchase PDF · $9.99"
     end
     assert_select ".export-panel", text: /Print PDF/, count: 0
-    assert_select "button[data-export-target='epubButton'][data-action='export#epub']", /Build from formatted book text/i
+    assert_select "a[data-export-target='epubButton'][href='#{new_user_session_path}']" do
+      assert_select "strong", "Purchase EPUB · $7.99"
+    end
+    assert_select ".export-panel [data-action='export#pdf']", count: 0
+    assert_select ".export-panel [data-action='export#epub']", count: 0
     assert_select ".bulk-upload-overlay[data-export-target='overlay'][hidden]" do
       assert_select ".bulk-upload-spinner", count: 1
       assert_select ".bulk-upload-progress[role='progressbar']", count: 1
@@ -138,9 +142,28 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href='#print-proof']", minimum: 2
     assert_select ".reader-actions a[href='#print-proof']", "Order print copy"
-    assert_select ".export-panel button[data-export-target='epubButton'] + a[href='#print-proof']", "Purchase physical copy →"
+    assert_select ".export-panel form[action='#{bible_digital_purchases_path(bibles(:public_bible))}'] button[data-export-target='pdfButton']", /Purchase PDF.*\$9\.99/
+    assert_select ".export-panel form[action='#{bible_digital_purchases_path(bibles(:public_bible))}'] button[data-export-target='epubButton']", /Purchase EPUB.*\$7\.99/
+    assert_select ".export-panel a.print-order-link[href='#print-proof']", "Purchase physical copy →"
     assert_select ".export-panel .print-readiness[hidden]", count: 1
     assert_select ".export-panel", text: /Lulu print readiness/, count: 0
+  end
+
+  test "a paid digital purchase reveals only that format's download button" do
+    sign_in users(:two)
+    DigitalPurchase.create!(
+      user: users(:two), bible: bibles(:public_bible), file_type: "pdf",
+      price_cents: DigitalPurchase::PRICES.fetch("pdf"), currency: "USD", status: "paid", paid_at: Time.current
+    )
+
+    get bible_url(bibles(:public_bible))
+
+    assert_response :success
+    assert_select "button[data-export-target='pdfButton'][data-action='export#pdf']" do
+      assert_select "strong", "Download PDF"
+    end
+    assert_select "form button[data-export-target='epubButton']", /Purchase EPUB.*\$7\.99/
+    assert_select "[data-action='export#epub']", count: 0
   end
 
   test "reader and export prefer durable formatted text when a source PDF is attached" do

@@ -1,0 +1,17 @@
+<% purchase = @digital_purchases[file_type] %>
+<% price = number_to_currency(DigitalPurchase::PRICES.fetch(file_type) / 100.0) %>
+<% label = file_type.upcase %>
+
+<% if purchase&.paid? %>
+  <button type="button" class="export-button" data-export-target="<%= file_type %>Button" data-action="export#<%= file_type %>">
+    <span><strong>Download <%= label %></strong><small>Purchased · ready to build in your browser</small></span><b aria-hidden="true">↓</b>
+  </button>
+<% elsif user_signed_in? %>
+  <%= button_to bible_digital_purchases_path(@bible), method: :post, params: { digital_purchase: { file_type: file_type } }, form_class: "digital-purchase-form", class: "export-button", data: { export_target: "#{file_type}Button" } do %>
+    <span><strong>Purchase <%= label %> · <%= price %></strong><small>US checkout · tax calculated by Stripe</small></span><b aria-hidden="true">→</b>
+  <% end %>
+<% else %>
+  <%= link_to new_user_session_path, class: "export-button", data: { export_target: "#{file_type}Button" } do %>
+    <span><strong>Purchase <%= label %> · <%= price %></strong><small>Sign in to purchase and download</small></span><b aria-hidden="true">→</b>
+  <% end %>
+<% end %>

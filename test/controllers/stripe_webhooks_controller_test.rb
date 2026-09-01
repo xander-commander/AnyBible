@@ -57,6 +57,38 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_not proof.reload.paid?
   end
 
+  test "a paid digital Checkout Session unlocks the purchased format without a Lulu job" do
+    purchase = DigitalPurchase.create!(
+      user: users(:two), bible: bibles(:public_bible), file_type: "epub",
+      price_cents: 799, currency: "USD", stripe_checkout_session_id: "cs_test_digital"
+    )
+    session = {
+      id: purchase.stripe_checkout_session_id,
+      object: "checkout.session",
+      payment_status: "paid",
+      amount_subtotal: 799,
+      amount_total: 861,
+      currency: "usd",
+      payment_intent: "pi_test_digital",
+      automatic_tax: { status: "complete" },
+      total_details: { amount_shipping: 0, amount_tax: 62 },
+      shipping_details: { address: { country: "US" } },
+      metadata: { digital_purchase_id: purchase.id.to_s }
+    }
+
+    with_signed_event(session) do |payload, signature|
+      assert_no_enqueued_jobs do
+        post stripe_webhook_url, params: payload, headers: { "Stripe-Signature" => signature, "Content-Type" => "application/json" }
+      end
+    end
+
+    assert_response :success
+    assert purchase.reload.paid?
+    assert_equal "pi_test_digital", purchase.stripe_payment_intent_id
+    assert_equal 62, purchase.stripe_tax_cents
+    assert_equal 861, purchase.charged_total_cents
+  end
+
   private
 
   def with_signed_event(session)

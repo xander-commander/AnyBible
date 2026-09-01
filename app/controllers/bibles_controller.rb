@@ -15,6 +15,11 @@ class BiblesController < ApplicationController
   def show
     load_books
     @print_proof = @bible.print_proof if user_signed_in? && @bible.user == current_user
+    @digital_purchases = if user_signed_in?
+      current_user.digital_purchases.where(bible: @bible, status: "paid").index_by(&:file_type)
+    else
+      {}
+    end
   end
 
   def read
