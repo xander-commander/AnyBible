@@ -49,8 +49,7 @@ module Lulu
     private
 
     def foil_title
-      PrintProof.normalize_foil_text(@proof.foil_stamp_title.presence || @proof.bible.title).first(PrintProof::FOIL_STAMP_MAX_LENGTH)
+      PrintProof.normalize_foil_text(@proof.bible.title).first(PrintProof::FOIL_STAMP_MAX_LENGTH)
     end
-
   end
 end

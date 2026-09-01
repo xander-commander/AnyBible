@@ -32,7 +32,6 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "casewrap", proof.binding_type
     assert_equal "navy", proof.cover_color
     assert_equal "gold", proof.foil_color
-    assert_equal "", proof.foil_stamp_title
     assert_equal "white", proof.paper_type
     assert_equal "glossy", proof.cover_finish
     assert_equal "0600X0900.BW.STD.CW.060UW444.GXX", proof.pod_package_id
@@ -50,7 +49,6 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
         paper_type: "cream",
         cover_finish: "glossy",
         foil_color: "gold",
-        foil_stamp_title: "The Letters of Paul",
         interior:,
         cover:
       }
@@ -60,7 +58,6 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "green", proof.cover_color
     assert_equal "glossy", proof.cover_finish
     assert_equal "gold", proof.foil_color
-    assert_equal "THE LETTERS OF PAUL", proof.foil_stamp_title
     assert_equal "0600X0900.BW.STD.LW.060UC444.GFG", proof.pod_package_id
     assert_match(/Green linen/, proof.product_name)
   end

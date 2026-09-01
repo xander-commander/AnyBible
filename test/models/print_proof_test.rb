@@ -59,18 +59,8 @@ class PrintProofTest < ActiveSupport::TestCase
     assert_equal "0600X0900.BW.STD.LW.060UC444.MNB", proof.pod_package_id
   end
 
-  test "foil spine title is normalized and limited to 42 characters" do
-    proof = PrintProof.new(
-      bible: bibles(:public_bible),
-      page_count: 128,
-      binding_type: "linen_wrap",
-      cover_color: "navy",
-      foil_stamp_title: "The Letters—of Paul #{"A" * 30}"
-    )
-
-    assert_not proof.valid?
-    assert proof.foil_stamp_title.start_with?("THE LETTERS-OF PAUL")
-    assert_includes proof.errors[:foil_stamp_title], "is too long (maximum is 42 characters)"
+  test "foil spine title normalization matches the production character set" do
+    assert_equal "THE LETTERS-OF PAUL", PrintProof.normalize_foil_text("The Letters—of Paul")
   end
 
   test "foil spine stamping follows the over-80-page production rule" do

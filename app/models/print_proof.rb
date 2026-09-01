@@ -36,7 +36,6 @@ class PrintProof < ApplicationRecord
   has_one_attached :interior
   has_one_attached :cover
 
-  before_validation :normalize_foil_stamp_text
   before_validation :assign_pod_package_id
 
   validates :page_count, numericality: { only_integer: true, greater_than_or_equal_to: 24, less_than_or_equal_to: 800 }
@@ -45,7 +44,6 @@ class PrintProof < ApplicationRecord
   validates :cover_finish, inclusion: { in: COVER_FINISHES.keys }
   validates :paper_type, inclusion: { in: PAPERS.keys }
   validates :foil_color, inclusion: { in: FOIL_COLORS.keys }
-  validates :foil_stamp_title, length: { maximum: FOIL_STAMP_MAX_LENGTH }
   validates :pod_package_id, presence: true
   validate :page_count_meets_binding_minimum
   validates :status, inclusion: { in: STATUSES }
@@ -115,10 +113,6 @@ class PrintProof < ApplicationRecord
   end
 
   private
-
-  def normalize_foil_stamp_text
-    self.foil_stamp_title = self.class.normalize_foil_text(foil_stamp_title)
-  end
 
   def assign_pod_package_id
     self.pod_package_id = self.class.package_id_for(binding_type, cover_color, paper_type, cover_finish, foil_color)

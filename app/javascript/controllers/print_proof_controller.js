@@ -5,7 +5,7 @@ import * as PDFLib from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
 
 export default class extends Controller {
-  static targets = ["data", "button", "status", "binding", "color", "colorGroup", "paper", "finish", "finishGroup", "foil", "foilGroup", "foilTitle", "foilCount", "preview"]
+  static targets = ["data", "button", "status", "binding", "color", "colorGroup", "paper", "finish", "finishGroup", "foil", "foilGroup", "preview"]
   static values = {
     title: String,
     creator: String,
@@ -17,17 +17,12 @@ export default class extends Controller {
   connect() {
     this.books = JSON.parse(this.dataTarget.textContent)
     this.syncBindingOptions()
-    this.updateFoilCounter()
   }
 
   async generate() {
     if (this.buttonTarget.disabled) return
     const unavailable = this.books.filter(book => !String(book.content || "").trim())
     if (unavailable.length) return this.setStatus(`Print text is not ready for: ${unavailable.map(book => book.title).join(", ")}.`, true)
-    if (this.selectedBinding === "linen_wrap" && !this.foilTextIsValid) {
-      return this.setStatus("The foil spine title must use 42 characters or fewer.", true)
-    }
-
     this.buttonTarget.disabled = true
     this.element.setAttribute("aria-busy", "true")
     this.setStatus("Building the 6 × 9 interior with title pages, blanks, contents, and scripture…")
@@ -121,7 +116,6 @@ export default class extends Controller {
     form.append("paper_type", this.selectedPaper)
     form.append("cover_finish", this.selectedFinish)
     form.append("foil_color", this.selectedFoilColor)
-    form.append("foil_stamp_title", this.selectedFoilTitle)
     form.append("interior", new File([interior.bytes], `${slug}-interior.pdf`, { type: "application/pdf" }))
     form.append("cover", new File([cover.bytes], `${slug}-cover.pdf`, { type: "application/pdf" }))
     const response = await fetch(this.createUrlValue, {
@@ -156,46 +150,12 @@ export default class extends Controller {
     return this.foilTargets.find(input => input.checked)?.value || "gold"
   }
 
-  get selectedFoilTitle() {
-    return this.hasFoilTitleTarget ? this.normalizeFoilText(this.foilTitleTarget.value) : this.normalizeFoilText(this.titleValue)
-  }
-
-  get foilTextIsValid() {
-    return this.selectedFoilTitle.length <= 42
-  }
-
   previewOptions() {
     this.syncBindingOptions()
     if (this.hasPreviewTarget) {
       this.previewTarget.className = `print-cover-spread cover-color-${this.selectedColor} foil-color-${this.selectedFoilColor} binding-${this.selectedBinding}`
     }
-    this.updateFoilCounter()
     this.setStatus("Regenerate the proof to apply these print options.")
-  }
-
-  foilTextChanged(event) {
-    event.currentTarget.value = this.normalizeFoilText(event.currentTarget.value).slice(0, 42)
-    this.updateFoilCounter()
-    this.setStatus("Regenerate the proof to apply these print options.")
-  }
-
-  normalizeFoilText(value) {
-    return String(value || "")
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[—–]/g, "-")
-      .toUpperCase()
-      .replace(/[^A-Z0-9 \[\];',.\/!`^&*()~+=:?"°-]/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-  }
-
-  updateFoilCounter() {
-    if (!this.hasFoilCountTarget) return
-    const count = this.selectedFoilTitle.length
-    this.foilCountTarget.textContent = `${count}/42`
-    const message = count > 42 ? "The spine title must use 42 characters or fewer." : ""
-    if (this.hasFoilTitleTarget) this.foilTitleTarget.setCustomValidity(message)
   }
 
   syncBindingOptions() {
@@ -208,7 +168,6 @@ export default class extends Controller {
     this.finishGroupTargets.forEach(group => { group.hidden = false })
     this.colorTargets.forEach(input => { input.disabled = !linenWrap })
     this.foilTargets.forEach(input => { input.disabled = !linenWrap })
-    if (this.hasFoilTitleTarget) this.foilTitleTarget.disabled = !linenWrap
     this.finishTargets.forEach(input => { input.disabled = false })
 
     if (!linenWrap && navy) navy.checked = true
