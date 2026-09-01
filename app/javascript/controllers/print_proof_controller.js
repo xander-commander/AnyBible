@@ -4,6 +4,17 @@ import { PrintCoverBuilder } from "print_cover_builder"
 import * as PDFLib from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
 
+const COVER_FILE_LABELS = Object.freeze({
+  paperback: "paperback-cover",
+  casewrap: "hardcover-casewrap-cover",
+  linen_wrap: "hardcover-linen-wrap-dust-jacket"
+})
+const BINDING_FILE_LABELS = Object.freeze({
+  paperback: "paperback",
+  casewrap: "hardcover-casewrap",
+  linen_wrap: "hardcover-linen-wrap"
+})
+
 export default class extends Controller {
   static targets = ["data", "button", "status", "binding", "color", "colorGroup", "paper", "finish", "finishGroup", "foil", "foilGroup", "preview"]
   static values = {
@@ -23,6 +34,7 @@ export default class extends Controller {
     if (this.buttonTarget.disabled) return
     const unavailable = this.books.filter(book => !String(book.content || "").trim())
     if (unavailable.length) return this.setStatus(`Print text is not ready for: ${unavailable.map(book => book.title).join(", ")}.`, true)
+    const options = this.selectedOptions
     this.buttonTarget.disabled = true
     this.element.setAttribute("aria-busy", "true")
     this.setStatus("Building the 6 × 9 interior with title pages, blanks, contents, and scripture…")
@@ -36,21 +48,21 @@ export default class extends Controller {
         onProgress: progress => this.showInteriorProgress(progress)
       })
       this.setStatus("Calculating the exact spine and drawing the cover…")
-      const dimensions = await this.coverDimensions(interior.pageCount)
+      const dimensions = await this.coverDimensions(interior.pageCount, options)
       const cover = await this.coverBuilder.build({
         title: this.titleValue,
         creator: this.creatorValue,
         description: this.descriptionValue,
-        color: this.selectedColor,
-        paperType: this.selectedPaper,
-        bindingType: this.selectedBinding,
+        color: options.color,
+        paperType: options.paper,
+        bindingType: options.binding,
         pageCount: interior.pageCount,
         width: dimensions.width,
         height: dimensions.height
       })
 
       this.setStatus("Saving the proof files for your review…")
-      const redirectUrl = await this.upload({ interior, cover })
+      const redirectUrl = await this.upload({ interior, cover, options })
       window.location.assign(redirectUrl)
       // The response points back to this page with an anchor. Browsers treat
       // that as an in-page jump, so reload to show the newly persisted files.
@@ -93,31 +105,33 @@ export default class extends Controller {
     })
   }
 
-  async coverDimensions(pageCount) {
+  async coverDimensions(pageCount, options) {
     const url = new URL(this.dimensionsUrlValue, window.location.origin)
     url.searchParams.set("page_count", pageCount)
-    url.searchParams.set("binding_type", this.selectedBinding)
-    url.searchParams.set("cover_color", this.selectedColor)
-    url.searchParams.set("paper_type", this.selectedPaper)
-    url.searchParams.set("cover_finish", this.selectedFinish)
-    url.searchParams.set("foil_color", this.selectedFoilColor)
+    url.searchParams.set("binding_type", options.binding)
+    url.searchParams.set("cover_color", options.color)
+    url.searchParams.set("paper_type", options.paper)
+    url.searchParams.set("cover_finish", options.finish)
+    url.searchParams.set("foil_color", options.foilColor)
     const response = await fetch(url, { headers: { Accept: "application/json" } })
     const result = await response.json()
     if (!response.ok) throw new Error(result.error || "Could not calculate the print cover size.")
     return result
   }
 
-  async upload({ interior, cover }) {
+  async upload({ interior, cover, options }) {
     const form = new FormData()
     const slug = this.titleValue.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "anybible"
+    const bindingLabel = BINDING_FILE_LABELS[options.binding] || "print"
+    const coverLabel = COVER_FILE_LABELS[options.binding] || "print-cover"
     form.append("page_count", interior.pageCount)
-    form.append("binding_type", this.selectedBinding)
-    form.append("cover_color", this.selectedColor)
-    form.append("paper_type", this.selectedPaper)
-    form.append("cover_finish", this.selectedFinish)
-    form.append("foil_color", this.selectedFoilColor)
-    form.append("interior", new File([interior.bytes], `${slug}-interior.pdf`, { type: "application/pdf" }))
-    form.append("cover", new File([cover.bytes], `${slug}-cover.pdf`, { type: "application/pdf" }))
+    form.append("binding_type", options.binding)
+    form.append("cover_color", options.color)
+    form.append("paper_type", options.paper)
+    form.append("cover_finish", options.finish)
+    form.append("foil_color", options.foilColor)
+    form.append("interior", new File([interior.bytes], `${slug}-${bindingLabel}-interior.pdf`, { type: "application/pdf" }))
+    form.append("cover", new File([cover.bytes], `${slug}-${coverLabel}.pdf`, { type: "application/pdf" }))
     const response = await fetch(this.createUrlValue, {
       method: "POST",
       headers: { "X-CSRF-Token": document.querySelector("meta[name='csrf-token']").content, Accept: "application/json" },
@@ -148,6 +162,16 @@ export default class extends Controller {
   get selectedFoilColor() {
     if (this.selectedBinding !== "linen_wrap") return "gold"
     return this.foilTargets.find(input => input.checked)?.value || "gold"
+  }
+
+  get selectedOptions() {
+    return Object.freeze({
+      binding: this.selectedBinding,
+      color: this.selectedColor,
+      paper: this.selectedPaper,
+      finish: this.selectedFinish,
+      foilColor: this.selectedFoilColor
+    })
   }
 
   previewOptions() {
