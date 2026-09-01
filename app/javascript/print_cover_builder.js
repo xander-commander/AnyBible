@@ -1,6 +1,6 @@
-import { LULU_US_TRADE_TEMPLATE } from "lulu_us_trade_template"
+import { US_TRADE_PRINT_TEMPLATE } from "us_trade_print_template"
 
-const { trim, paperback, casewrap, dustJacket } = LULU_US_TRADE_TEMPLATE
+const { trim, paperback, casewrap, dustJacket } = US_TRADE_PRINT_TEMPLATE
 
 export class PrintCoverBuilder {
   constructor({ pdfLib, fontkit, regularFontUrl, semiboldFontUrl }) {
@@ -16,7 +16,7 @@ export class PrintCoverBuilder {
     const geometry = coverGeometry({ bindingType, coverWidth, coverHeight })
     const { backX, frontX, panelWidth, panelY, panelHeight, spineX, spineWidth, safeInset } = geometry
     if (!Number.isFinite(coverWidth) || !Number.isFinite(coverHeight) || spineWidth <= 0) {
-      throw new Error("The printer returned invalid cover dimensions.")
+      throw new Error("The cover dimensions are invalid.")
     }
 
     const document = await this.pdfLib.PDFDocument.create()
@@ -58,7 +58,7 @@ export class PrintCoverBuilder {
     const titleBlockHeight = titleGlyphHeight + (titleLines.length - 1) * titleLineHeight
     // Source Serif's visible glyph box sits slightly below its nominal line box.
     // Lift the baseline by one-sixth of the type size so the printed title—not
-    // merely its PDF text coordinates—is optically centered in Lulu's panel.
+    // merely its PDF text coordinates—is optically centered in the panel.
     let titleY = panelY + (panelHeight - titleBlockHeight) / 2 + titleSize / 6 + (titleLines.length - 1) * titleLineHeight
     titleLines.forEach(line => {
       const titleWidth = semibold.widthOfTextAtSize(line, titleSize)
@@ -121,7 +121,7 @@ const coverGeometry = ({ bindingType, coverWidth, coverHeight }) => {
       panelHeight: casewrap.panelHeight,
       spineX,
       spineWidth,
-      safeInset: LULU_US_TRADE_TEMPLATE.pointsPerInch
+      safeInset: US_TRADE_PRINT_TEMPLATE.pointsPerInch
     }
   }
 
@@ -135,7 +135,7 @@ const coverGeometry = ({ bindingType, coverWidth, coverHeight }) => {
     panelHeight: Math.min(trim.height, coverHeight - paperback.bleed * 2),
     spineX,
     spineWidth,
-    safeInset: LULU_US_TRADE_TEMPLATE.interior.safetyMargin + 12
+    safeInset: US_TRADE_PRINT_TEMPLATE.interior.safetyMargin + 12
   }
 }
 

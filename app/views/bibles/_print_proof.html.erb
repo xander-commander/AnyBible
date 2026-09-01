@@ -93,7 +93,7 @@
     <% unless proof.ordered? %>
       <% if proof.paid? %>
         <div class="print-proof-checkpoint approved">
-          <div><span class="mono">PAYMENT RECEIVED</span><h3><%= proof.status == "fulfillment_failed" ? "The printer needs attention" : "Creating your print order…" %></h3><p><%= proof.status == "fulfillment_failed" ? "Your payment is safely recorded, but the printer did not accept the order yet. AnyBible can retry fulfillment without charging you again." : "Stripe confirmed the test payment. AnyBible is now sending the finished files to the printer." %></p></div>
+          <div><span class="mono">PAYMENT RECEIVED</span><h3><%= proof.status == "fulfillment_failed" ? "Your order needs attention" : "Creating your print order…" %></h3><p><%= proof.status == "fulfillment_failed" ? "Your payment is safely recorded, but production did not begin. AnyBible can retry without charging you again." : "Stripe confirmed the test payment. AnyBible is now preparing the finished files for production." %></p></div>
         </div>
       <% elsif proof.status == "payment_pending" %>
         <% total_label = number_to_currency(proof.retail_price, unit: "#{proof.currency} ") %>

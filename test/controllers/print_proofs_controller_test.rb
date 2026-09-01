@@ -93,6 +93,12 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "width" => 1035.0, "height" => 774.0, "unit" => "pt" }, dimensions)
   end
 
+  test "customer errors never identify the production provider" do
+    error = Lulu::Client::Error.new("Lulu rejected the request")
+
+    assert_equal "We couldn't complete that print request. Please try again.", PrintProofsController.new.send(:customer_error_message, error)
+  end
+
   test "print orders cannot be quoted outside the United States" do
     proof = create_proof
     proof.update!(approved_at: Time.current, status: "approved")

@@ -1,7 +1,6 @@
-// Lulu US Trade template measurements, expressed in PDF points (72 points = 1 inch).
-// These values come from Lulu's supplied US Trade interior, paperback, hardcover,
-// and dust-jacket templates. The finished spine remains page-count dependent.
-export const LULU_US_TRADE_TEMPLATE = Object.freeze({
+// US Trade production measurements, expressed in PDF points (72 points = 1 inch).
+// The finished spine remains page-count dependent.
+export const US_TRADE_PRINT_TEMPLATE = Object.freeze({
   pointsPerInch: 72,
   trim: Object.freeze({ width: 432, height: 648 }),
   interior: Object.freeze({

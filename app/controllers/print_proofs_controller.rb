@@ -40,7 +40,7 @@ class PrintProofsController < ApplicationController
   rescue ArgumentError, KeyError
     render json: { error: "Choose a supported binding, paper, and cover color." }, status: :unprocessable_entity
   rescue Lulu::Client::Error => error
-    render json: { error: error.message }, status: :bad_gateway
+    render json: { error: customer_error_message(error) }, status: :bad_gateway
   end
 
   def create
@@ -66,7 +66,7 @@ class PrintProofsController < ApplicationController
   rescue ActiveRecord::RecordInvalid => error
     render json: { error: error.record.errors.full_messages.to_sentence }, status: :unprocessable_entity
   rescue Lulu::Client::Error => error
-    render json: { error: error.message }, status: :unprocessable_entity
+    render json: { error: customer_error_message(error) }, status: :unprocessable_entity
   end
 
   def approve
@@ -112,7 +112,7 @@ class PrintProofsController < ApplicationController
     )
     redirect_to bible_path(@bible, anchor: "print-proof"), notice: "Your exact AnyBible print price is ready. Review it before test checkout."
   rescue Lulu::Client::Error, Payments::PrintPrice::ConfigurationError, ActionController::ParameterMissing => error
-    redirect_to bible_path(@bible, anchor: "print-proof"), alert: error.message
+    redirect_to bible_path(@bible, anchor: "print-proof"), alert: customer_error_message(error)
   end
 
   def checkout
@@ -130,7 +130,7 @@ class PrintProofsController < ApplicationController
       redirect_to session.url, allow_other_host: true, status: :see_other
     end
   rescue Lulu::Client::Error, Payments::StripeCheckout::ConfigurationError, Stripe::StripeError => error
-    redirect_to bible_path(@bible, anchor: "print-proof"), alert: error.message
+    redirect_to bible_path(@bible, anchor: "print-proof"), alert: customer_error_message(error)
   end
 
   private
@@ -188,6 +188,14 @@ class PrintProofsController < ApplicationController
       paid_at: nil,
       fulfillment_error: nil
     }
+  end
+
+  def customer_error_message(error)
+    message = error.message.to_s
+    Rails.logger.warn("Print order error: #{error.class}: #{message}")
+    return "We couldn't complete that print request. Please try again." if message.match?(/lulu|printer|print partner/i)
+
+    message
   end
 
   # Lulu supplies the production dimensions. This approximation exists only so
