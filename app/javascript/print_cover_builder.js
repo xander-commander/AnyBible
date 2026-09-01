@@ -10,7 +10,7 @@ export class PrintCoverBuilder {
     this.semiboldFontUrl = semiboldFontUrl
   }
 
-  async build({ title, creator, description, color = "navy", bindingType = "paperback", pageCount = 32, width, height }) {
+  async build({ title, creator, description, color = "navy", bindingType = "paperback", paperType = "cream", pageCount = 32, width, height }) {
     const coverWidth = Number(width)
     const coverHeight = Number(height)
     const hardcover = bindingType !== "paperback"
@@ -92,7 +92,7 @@ export class PrintCoverBuilder {
     })
     page.drawText("ANYBIBLE.COM", { x: backX + safeInset, y: safeInset, size: 8, font: semibold, color: ink })
 
-    document.setTitle(`${title} — cover`)
+    document.setTitle(`${title} — ${paperType} paper cover`)
     document.setAuthor(creator)
     document.setCreator("")
     document.setProducer("")

@@ -147,6 +147,12 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".export-panel a.print-order-link[href='#print-proof']", "Purchase physical copy →"
     assert_select ".export-panel .print-readiness[hidden]", count: 1
     assert_select ".export-panel", text: /Lulu print readiness/, count: 0
+    assert_select "fieldset.print-paper-options" do
+      assert_select "input[name='proof_paper_type'][value='cream'][checked]", count: 1
+      assert_select "input[name='proof_paper_type'][value='white']", count: 1
+      assert_select "strong", "60# Cream"
+      assert_select "strong", "60# White"
+    end
   end
 
   test "a paid digital purchase reveals only that format's download button" do

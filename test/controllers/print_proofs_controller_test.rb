@@ -16,6 +16,7 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
           page_count: 128,
           binding_type: "linen_wrap",
           cover_color: "green",
+          paper_type: "white",
           interior:,
           cover:
         }
@@ -28,7 +29,8 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 128, proof.page_count
     assert_equal "linen_wrap", proof.binding_type
     assert_equal "green", proof.cover_color
-    assert_equal "0600X0900.BW.STD.LW.060UC444.MFW", proof.pod_package_id
+    assert_equal "white", proof.paper_type
+    assert_equal "0600X0900.BW.STD.LW.060UW444.MFW", proof.pod_package_id
     assert proof.interior.attached?
     assert proof.cover.attached?
     assert_nil proof.approved_at

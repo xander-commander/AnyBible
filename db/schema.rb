@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_31_000600) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_31_000700) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -153,6 +153,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000600) do
     t.decimal "markup_percent", precision: 7, scale: 3
     t.integer "page_count", null: false
     t.datetime "paid_at"
+    t.string "paper_type", default: "cream", null: false
     t.string "pod_package_id", null: false
     t.jsonb "quoted_cost", default: {}, null: false
     t.integer "retail_price_cents"

@@ -3,6 +3,11 @@ class PrintProof < ApplicationRecord
   CASEWRAP_PACKAGE_ID = "0600X0900.BW.STD.CW.060UC444.MXX".freeze
   COVER_COLORS = %w[navy black gray red tan green].freeze
   DEFAULT_COVER_COLOR = "navy".freeze
+  PAPERS = {
+    "cream" => { label: "60# Cream", note: "uncoated · warm, traditional", code: "060UC444" },
+    "white" => { label: "60# White", note: "uncoated · bright, neutral", code: "060UW444" }
+  }.freeze
+  DEFAULT_PAPER_TYPE = "cream".freeze
   LINEN_SUFFIXES = {
     "navy" => "MNW", "black" => "MBW", "gray" => "MGW",
     "red" => "MRW", "tan" => "MTB", "green" => "MFW"
@@ -23,6 +28,7 @@ class PrintProof < ApplicationRecord
   validates :page_count, numericality: { only_integer: true, greater_than_or_equal_to: 24, less_than_or_equal_to: 800 }
   validates :binding_type, inclusion: { in: BINDINGS.keys }
   validates :cover_color, inclusion: { in: COVER_COLORS }
+  validates :paper_type, inclusion: { in: PAPERS.keys }
   validates :pod_package_id, presence: true
   validate :page_count_meets_binding_minimum
   validates :status, inclusion: { in: STATUSES }
@@ -38,13 +44,14 @@ class PrintProof < ApplicationRecord
   def quoted? = %w[quoted payment_pending].include?(status)
   def paid? = paid_at.present?
   def ordered? = status == "ordered"
-  def self.package_id_for(binding_type, cover_color = DEFAULT_COVER_COLOR)
+  def self.package_id_for(binding_type, cover_color = DEFAULT_COVER_COLOR, paper_type = DEFAULT_PAPER_TYPE)
+    paper_code = PAPERS.fetch(paper_type.to_s).fetch(:code)
     case binding_type.to_s
-    when "paperback" then SOFTCOVER_PACKAGE_ID
-    when "casewrap" then CASEWRAP_PACKAGE_ID
+    when "paperback" then "0600X0900.BW.STD.PB.#{paper_code}.MXX"
+    when "casewrap" then "0600X0900.BW.STD.CW.#{paper_code}.MXX"
     when "linen_wrap"
       suffix = LINEN_SUFFIXES.fetch(cover_color.to_s) { raise ArgumentError, "Unsupported linen color" }
-      "0600X0900.BW.STD.LW.060UC444.#{suffix}"
+      "0600X0900.BW.STD.LW.#{paper_code}.#{suffix}"
     else
       raise ArgumentError, "Unsupported binding"
     end
@@ -54,7 +61,7 @@ class PrintProof < ApplicationRecord
     BINDINGS.fetch(binding_type.to_s).fetch(:minimum_pages)
   end
 
-  def product_name = "6 × 9 #{BINDINGS.fetch(binding_type).fetch(:label)} · standard B&W · 60# cream"
+  def product_name = "6 × 9 #{BINDINGS.fetch(binding_type).fetch(:label)} · standard B&W · #{PAPERS.fetch(paper_type).fetch(:label)}"
   def minimum_pages = self.class.minimum_pages_for(binding_type)
   def linen_wrap? = binding_type == "linen_wrap"
 
@@ -73,7 +80,7 @@ class PrintProof < ApplicationRecord
   private
 
   def assign_pod_package_id
-    self.pod_package_id = self.class.package_id_for(binding_type, cover_color)
+    self.pod_package_id = self.class.package_id_for(binding_type, cover_color, paper_type)
   rescue ArgumentError
     self.pod_package_id = nil
   end

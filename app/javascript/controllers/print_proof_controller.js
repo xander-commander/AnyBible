@@ -5,7 +5,7 @@ import * as PDFLib from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
 
 export default class extends Controller {
-  static targets = ["data", "button", "status", "binding", "color", "preview"]
+  static targets = ["data", "button", "status", "binding", "color", "paper", "preview"]
   static values = {
     title: String,
     creator: String,
@@ -42,6 +42,7 @@ export default class extends Controller {
         creator: this.creatorValue,
         description: this.descriptionValue,
         color: this.selectedColor,
+        paperType: this.selectedPaper,
         bindingType: this.selectedBinding,
         pageCount: interior.pageCount,
         width: dimensions.width,
@@ -99,6 +100,7 @@ export default class extends Controller {
     url.searchParams.set("page_count", pageCount)
     url.searchParams.set("binding_type", this.selectedBinding)
     url.searchParams.set("cover_color", this.selectedColor)
+    url.searchParams.set("paper_type", this.selectedPaper)
     const response = await fetch(url, { headers: { Accept: "application/json" } })
     const result = await response.json()
     if (!response.ok) throw new Error(result.error || "Could not calculate the Lulu cover size.")
@@ -111,6 +113,7 @@ export default class extends Controller {
     form.append("page_count", interior.pageCount)
     form.append("binding_type", this.selectedBinding)
     form.append("cover_color", this.selectedColor)
+    form.append("paper_type", this.selectedPaper)
     form.append("interior", new File([interior.bytes], `${slug}-interior.pdf`, { type: "application/pdf" }))
     form.append("cover", new File([cover.bytes], `${slug}-cover.pdf`, { type: "application/pdf" }))
     const response = await fetch(this.createUrlValue, {
@@ -131,11 +134,15 @@ export default class extends Controller {
     return this.colorTargets.find(input => input.checked)?.value || "navy"
   }
 
+  get selectedPaper() {
+    return this.paperTargets.find(input => input.checked)?.value || "cream"
+  }
+
   previewOptions() {
     if (this.hasPreviewTarget) {
       this.previewTarget.className = `print-cover-spread cover-color-${this.selectedColor} binding-${this.selectedBinding}`
     }
-    this.setStatus("Regenerate the files to apply this binding and color to the PDFs.")
+    this.setStatus("Regenerate the files to apply this binding, paper, and color to the PDFs.")
   }
 
   setStatus(message, error = false) {

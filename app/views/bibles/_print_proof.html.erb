@@ -1,5 +1,6 @@
 <% selected_binding = proof&.binding_type.presence || "paperback" %>
 <% selected_cover_color = proof&.cover_color.presence || PrintProof::DEFAULT_COVER_COLOR %>
+<% selected_paper = proof&.paper_type.presence || PrintProof::DEFAULT_PAPER_TYPE %>
 <section
   class="print-proof-shell"
   id="print-proof"
@@ -13,7 +14,7 @@
   <script type="application/json" data-print-proof-target="data"><%= raw json_escape(bible_export_data(bible).to_json) %></script>
   <header class="print-proof-heading">
     <div><span class="eyebrow">Physical proof copy</span><h2>See it before Lulu prints it.</h2></div>
-    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink and 60# cream paper. Choose the binding and cover color before generating it. Nothing is ordered until you approve the files, request a price, and confirm the final order.</p>
+    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose 60# uncoated cream or white paper, the binding, and the cover color before generating it. Nothing is ordered until you approve the files, request a price, and confirm the final order.</p>
   </header>
 
   <% unless proof&.ordered? %>
@@ -24,6 +25,15 @@
           <label>
             <%= radio_button_tag "proof_binding_type", key, selected_binding == key, data: { print_proof_target: "binding", action: "change->print-proof#previewOptions" } %>
             <span><strong><%= details[:label] %></strong><small><%= details[:minimum_pages] %>–800 pages · <%= details[:note] %></small></span>
+          </label>
+        <% end %>
+      </fieldset>
+      <fieldset class="print-binding-options print-paper-options">
+        <legend>Choose the paper</legend>
+        <% PrintProof::PAPERS.each do |key, details| %>
+          <label>
+            <%= radio_button_tag "proof_paper_type", key, selected_paper == key, data: { print_proof_target: "paper", action: "change->print-proof#previewOptions" } %>
+            <span><strong><%= details[:label] %></strong><small><%= details[:note] %></small></span>
           </label>
         <% end %>
       </fieldset>
@@ -54,7 +64,7 @@
         <span><strong>6 × 9</strong> inches</span>
         <span><strong><%= PrintProof::BINDINGS.fetch(proof.binding_type).fetch(:label) %></strong> binding</span>
         <span><strong>2 + 2</strong> blank pages</span>
-        <span><strong>60# cream</strong> paper</span>
+        <span><strong><%= PrintProof::PAPERS.fetch(proof.paper_type).fetch(:label) %></strong> uncoated paper</span>
       </div>
     </div>
 

@@ -13,7 +13,8 @@ class PrintProofsController < ApplicationController
     page_count = Integer(params[:page_count])
     binding_type = params[:binding_type].to_s
     cover_color = params[:cover_color].to_s
-    package_id = PrintProof.package_id_for(binding_type, cover_color)
+    paper_type = params[:paper_type].presence || PrintProof::DEFAULT_PAPER_TYPE
+    package_id = PrintProof.package_id_for(binding_type, cover_color, paper_type)
     minimum_pages = PrintProof.minimum_pages_for(binding_type)
     unless page_count.between?(minimum_pages, 800)
       label = PrintProof::BINDINGS.fetch(binding_type).fetch(:label)
@@ -30,11 +31,12 @@ class PrintProofsController < ApplicationController
     end
     render json: dimensions.slice("width", "height", "unit").merge(
       "pod_package_id" => package_id,
+      "paper_type" => paper_type,
       "minimum_pages" => minimum_pages,
       "maximum_pages" => 800
     )
   rescue ArgumentError, KeyError
-    render json: { error: "Choose a supported binding and cover color." }, status: :unprocessable_entity
+    render json: { error: "Choose a supported binding, paper, and cover color." }, status: :unprocessable_entity
   rescue Lulu::Client::Error => error
     render json: { error: error.message }, status: :bad_gateway
   end
@@ -138,7 +140,7 @@ class PrintProofsController < ApplicationController
   end
 
   def proof_params
-    params.permit(:page_count, :binding_type, :cover_color, :interior, :cover, :bible_slug).slice(:page_count, :binding_type, :cover_color)
+    params.permit(:page_count, :binding_type, :cover_color, :paper_type, :interior, :cover, :bible_slug).slice(:page_count, :binding_type, :cover_color, :paper_type)
   end
 
   def require_approved_proof!

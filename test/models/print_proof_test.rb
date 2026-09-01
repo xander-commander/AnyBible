@@ -8,6 +8,20 @@ class PrintProofTest < ActiveSupport::TestCase
     assert_equal "0600X0900.BW.STD.LW.060UC444.MRW", proof.pod_package_id
   end
 
+  test "white uncoated paper selects Lulu's white-paper package for every binding" do
+    paperback = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "paperback", cover_color: "navy", paper_type: "white")
+    casewrap = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "casewrap", cover_color: "navy", paper_type: "white")
+    linen = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "linen_wrap", cover_color: "red", paper_type: "white")
+
+    assert paperback.valid?
+    assert casewrap.valid?
+    assert linen.valid?
+    assert_equal "0600X0900.BW.STD.PB.060UW444.MXX", paperback.pod_package_id
+    assert_equal "0600X0900.BW.STD.CW.060UW444.MXX", casewrap.pod_package_id
+    assert_equal "0600X0900.BW.STD.LW.060UW444.MRW", linen.pod_package_id
+    assert_match(/60# White/, linen.product_name)
+  end
+
   test "paperback requires 32 pages while hardcovers allow 24" do
     paperback = PrintProof.new(bible: bibles(:public_bible), page_count: 24, binding_type: "paperback", cover_color: "navy")
     casewrap = PrintProof.new(bible: bibles(:public_bible), page_count: 24, binding_type: "casewrap", cover_color: "navy")
