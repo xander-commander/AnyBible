@@ -103,7 +103,7 @@ export default class extends Controller {
     url.searchParams.set("cover_finish", this.selectedFinish)
     const response = await fetch(url, { headers: { Accept: "application/json" } })
     const result = await response.json()
-    if (!response.ok) throw new Error(result.error || "Could not calculate the Lulu cover size.")
+    if (!response.ok) throw new Error(result.error || "Could not calculate the print cover size.")
     return result
   }
 

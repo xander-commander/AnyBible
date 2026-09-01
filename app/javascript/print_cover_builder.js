@@ -1,13 +1,6 @@
-const TRIM_WIDTH = 432
-const TRIM_HEIGHT = 648
-const BLEED = 9
-const CASEWRAP_WRAP = 45
-const HARDCOVER_PANEL_WIDTH = 450
-const HARDCOVER_PANEL_HEIGHT = 684
-const JACKET_OUTER_BLEED = 18
-const JACKET_FLAP_WIDTH = 243
-const JACKET_PANEL_WIDTH = 450
-const JACKET_PANEL_HEIGHT = 666
+import { LULU_US_TRADE_TEMPLATE } from "lulu_us_trade_template"
+
+const { trim, paperback, casewrap, dustJacket } = LULU_US_TRADE_TEMPLATE
 
 export class PrintCoverBuilder {
   constructor({ pdfLib, fontkit, regularFontUrl, semiboldFontUrl }) {
@@ -23,7 +16,7 @@ export class PrintCoverBuilder {
     const geometry = coverGeometry({ bindingType, coverWidth, coverHeight })
     const { backX, frontX, panelWidth, panelY, panelHeight, spineX, spineWidth, safeInset } = geometry
     if (!Number.isFinite(coverWidth) || !Number.isFinite(coverHeight) || spineWidth <= 0) {
-      throw new Error("Lulu returned invalid cover dimensions.")
+      throw new Error("The printer returned invalid cover dimensions.")
     }
 
     const document = await this.pdfLib.PDFDocument.create()
@@ -49,14 +42,24 @@ export class PrintCoverBuilder {
     page.drawRectangle({ x: 0, y: 0, width: coverWidth, height: coverHeight, color: paper })
 
     page.drawRectangle({ x: spineX, y: 0, width: spineWidth, height: coverHeight, color: accent })
-    page.drawRectangle({ x: frontX, y: 0, width: coverWidth - frontX, height: coverHeight, color: accent })
+    page.drawRectangle({
+      x: frontX,
+      y: 0,
+      width: bindingType === "linen_wrap" ? panelWidth : coverWidth - frontX,
+      height: coverHeight,
+      color: accent
+    })
 
     const displayTitle = String(title || "Custom Bible")
     const titleSize = 22
     const titleLineHeight = 27
     const titleLines = fitCoverTitle(displayTitle, semibold, panelWidth - safeInset * 2, titleSize)
-    const titleBlockHeight = titleSize + (titleLines.length - 1) * titleLineHeight
-    let titleY = panelY + panelHeight / 2 + titleBlockHeight / 2 - titleSize
+    const titleGlyphHeight = semibold.heightAtSize(titleSize, { descender: false })
+    const titleBlockHeight = titleGlyphHeight + (titleLines.length - 1) * titleLineHeight
+    // Source Serif's visible glyph box sits slightly below its nominal line box.
+    // Lift the baseline by one-sixth of the type size so the printed title—not
+    // merely its PDF text coordinates—is optically centered in Lulu's panel.
+    let titleY = panelY + (panelHeight - titleBlockHeight) / 2 + titleSize / 6 + (titleLines.length - 1) * titleLineHeight
     titleLines.forEach(line => {
       const titleWidth = semibold.widthOfTextAtSize(line, titleSize)
       page.drawText(line, {
@@ -68,15 +71,13 @@ export class PrintCoverBuilder {
       })
       titleY -= titleLineHeight
     })
-    drawCenteredText(page, "A CUSTOM SCRIPTURE EDITION", regular, 8.5, frontX, panelWidth, panelY + safeInset + 22, coverInk)
-    drawCenteredText(page, `ASSEMBLED BY ${String(creator || "ANYBIBLE READER").toUpperCase()}`, regular, 7.5, frontX, panelWidth, panelY + safeInset, coverInk)
-
     const spineTitleSize = Math.min(13, Math.max(7, spineWidth * 0.48))
     const spineTitle = displayTitle.toUpperCase()
     const spineTitleWidth = regular.widthOfTextAtSize(spineTitle, spineTitleSize)
-    if (spineTitleWidth < TRIM_HEIGHT - 120) {
+    const spineTitleHeight = regular.heightAtSize(spineTitleSize, { descender: false })
+    if (spineTitleWidth < trim.height - 120) {
       page.drawText(spineTitle, {
-        x: spineX + spineWidth / 2 - spineTitleSize / 2,
+        x: spineX + spineWidth / 2 + spineTitleHeight / 2 - 2.25,
         y: panelY + (panelHeight - spineTitleWidth) / 2,
         size: spineTitleSize,
         font: regular,
@@ -84,15 +85,6 @@ export class PrintCoverBuilder {
         rotate: degrees(90)
       })
     }
-
-    const backText = String(description || "A custom scripture collection assembled with AnyBible.com.")
-    const backLines = wrapCoverText(backText, regular, 11, panelWidth - safeInset * 2).slice(0, 12)
-    let backY = panelY + panelHeight - safeInset - 35
-    backLines.forEach(line => {
-      page.drawText(line, { x: backX + safeInset, y: backY, size: 11, font: regular, color: ink })
-      backY -= 16
-    })
-    page.drawText("ANYBIBLE.COM", { x: backX + safeInset, y: panelY + safeInset, size: 8, font: semibold, color: ink })
 
     document.setTitle(`${title} — ${paperType} paper cover`)
     document.setAuthor(creator)
@@ -104,46 +96,46 @@ export class PrintCoverBuilder {
 
 const coverGeometry = ({ bindingType, coverWidth, coverHeight }) => {
   if (bindingType === "linen_wrap") {
-    const spineWidth = coverWidth - JACKET_OUTER_BLEED * 2 - JACKET_FLAP_WIDTH * 2 - JACKET_PANEL_WIDTH * 2
-    const spineX = JACKET_OUTER_BLEED + JACKET_FLAP_WIDTH + JACKET_PANEL_WIDTH
+    const spineWidth = coverWidth - dustJacket.outerBleed * 2 - dustJacket.flapSectionWidth * 2 - dustJacket.panelWidth * 2
+    const spineX = dustJacket.outerBleed + dustJacket.flapSectionWidth + dustJacket.panelWidth
     return {
-      backX: JACKET_OUTER_BLEED + JACKET_FLAP_WIDTH,
+      backX: dustJacket.outerBleed + dustJacket.flapSectionWidth,
       frontX: spineX + spineWidth,
-      panelWidth: JACKET_PANEL_WIDTH,
-      panelY: JACKET_OUTER_BLEED,
-      panelHeight: JACKET_PANEL_HEIGHT,
+      panelWidth: dustJacket.panelWidth,
+      panelY: dustJacket.outerBleed,
+      panelHeight: dustJacket.panelHeight,
       spineX,
       spineWidth,
-      safeInset: 54
+      safeInset: dustJacket.safetyMargin + dustJacket.foldSafetyMargin
     }
   }
 
   if (bindingType === "casewrap") {
-    const spineWidth = coverWidth - CASEWRAP_WRAP * 2 - HARDCOVER_PANEL_WIDTH * 2
-    const spineX = CASEWRAP_WRAP + HARDCOVER_PANEL_WIDTH
+    const spineWidth = coverWidth - casewrap.wrap * 2 - casewrap.panelWidth * 2
+    const spineX = casewrap.wrap + casewrap.panelWidth
     return {
-      backX: CASEWRAP_WRAP,
+      backX: casewrap.wrap,
       frontX: spineX + spineWidth,
-      panelWidth: HARDCOVER_PANEL_WIDTH,
-      panelY: CASEWRAP_WRAP,
-      panelHeight: HARDCOVER_PANEL_HEIGHT,
+      panelWidth: casewrap.panelWidth,
+      panelY: casewrap.wrap,
+      panelHeight: casewrap.panelHeight,
       spineX,
       spineWidth,
-      safeInset: 72
+      safeInset: LULU_US_TRADE_TEMPLATE.pointsPerInch
     }
   }
 
-  const spineWidth = coverWidth - TRIM_WIDTH * 2 - BLEED * 2
-  const spineX = BLEED + TRIM_WIDTH
+  const spineWidth = coverWidth - trim.width * 2 - paperback.bleed * 2
+  const spineX = paperback.bleed + trim.width
   return {
-    backX: BLEED,
+    backX: paperback.bleed,
     frontX: spineX + spineWidth,
-    panelWidth: TRIM_WIDTH,
-    panelY: BLEED,
-    panelHeight: Math.min(TRIM_HEIGHT, coverHeight - BLEED * 2),
+    panelWidth: trim.width,
+    panelY: paperback.bleed,
+    panelHeight: Math.min(trim.height, coverHeight - paperback.bleed * 2),
     spineX,
     spineWidth,
-    safeInset: 48
+    safeInset: LULU_US_TRADE_TEMPLATE.interior.safetyMargin + 12
   }
 }
 
@@ -168,26 +160,4 @@ const fitCoverTitle = (title, font, width, size) => {
   })
   if (line) lines.push(line)
   return lines.slice(0, 6)
-}
-
-const drawCenteredText = (page, text, font, size, panelX, panelWidth, y, color) => {
-  const textWidth = font.widthOfTextAtSize(text, size)
-  page.drawText(text, { x: panelX + (panelWidth - textWidth) / 2, y, size, font, color })
-}
-
-const wrapCoverText = (text, font, size, width) => {
-  const words = text.split(/\s+/)
-  const lines = []
-  let line = ""
-  words.forEach(word => {
-    const candidate = line ? `${line} ${word}` : word
-    if (line && font.widthOfTextAtSize(candidate, size) > width) {
-      lines.push(line)
-      line = word
-    } else {
-      line = candidate
-    }
-  })
-  if (line) lines.push(line)
-  return lines
 }

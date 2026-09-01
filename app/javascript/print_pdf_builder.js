@@ -1,11 +1,13 @@
-const PAGE_WIDTH = 432
-const PAGE_HEIGHT = 648
+import { LULU_US_TRADE_TEMPLATE } from "lulu_us_trade_template"
+
+const PAGE_WIDTH = LULU_US_TRADE_TEMPLATE.trim.width
+const PAGE_HEIGHT = LULU_US_TRADE_TEMPLATE.trim.height
 const BODY_SIZE = 10.5
 const BODY_LEADING = 12.15
 const VERSE_SIZE = 7.5
 const VERSE_GUTTER = 14
 const TOP_MARGIN = 44
-const BOTTOM_MARGIN = 34
+const BOTTOM_MARGIN = LULU_US_TRADE_TEMPLATE.interior.safetyMargin
 const CHAPTER_SPACE_BEFORE = 12.15
 const CHAPTER_SPACE_AFTER = 6
 const TOC_ENTRIES_PER_PAGE = 27
@@ -492,7 +494,7 @@ const drawOutsideFolio = (page, pageNumber, font) => {
   const width = font.widthOfTextAtSize(text, 8)
   page.drawText(text, {
     x: pageNumber % 2 === 1 ? PAGE_WIDTH - 34 - width : 34,
-    y: 16,
+    y: LULU_US_TRADE_TEMPLATE.interior.safetyMargin,
     size: 8,
     font
   })

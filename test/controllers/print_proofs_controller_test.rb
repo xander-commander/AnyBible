@@ -9,7 +9,7 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
   end
 
-  test "owner uploads a unique interior and cover as a draft without creating an order" do
+  test "owner uploads a unique interior and cover ready for pricing without creating an order" do
     assert_difference("PrintProof.count") do
       with_pdf_uploads do |interior, cover|
         post bible_print_proof_url(@bible), params: {
@@ -26,7 +26,8 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     proof = @bible.reload.print_proof
-    assert_equal "draft", proof.status
+    assert_equal "approved", proof.status
+    assert proof.approved?
     assert_equal 128, proof.page_count
     assert_equal "casewrap", proof.binding_type
     assert_equal "green", proof.cover_color
@@ -35,7 +36,7 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "0600X0900.BW.STD.CW.060UW444.GXX", proof.pod_package_id
     assert proof.interior.attached?
     assert proof.cover.attached?
-    assert_nil proof.approved_at
+    assert proof.approved_at.present?
   end
 
   test "owner must approve the generated files before pricing" do
@@ -59,6 +60,12 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     dimensions = PrintProofsController.new.send(:local_cover_dimensions, 144, "linen_wrap")
 
     assert_equal({ "width" => 1467.0, "height" => 702.0, "unit" => "pt" }, dimensions)
+  end
+
+  test "local linen wrap dimensions match the supplied 111 page Lulu cover template" do
+    dimensions = PrintProofsController.new.send(:local_cover_dimensions, 111, "linen_wrap")
+
+    assert_equal({ "width" => 1458.0, "height" => 702.0, "unit" => "pt" }, dimensions)
   end
 
   test "local casewrap dimensions include Lulu hardcover wrap area" do

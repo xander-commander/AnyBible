@@ -99,7 +99,7 @@ export default class extends Controller {
         this.showPrintReadiness(
           "not-ready",
           `${pageCount} / ${this.minPrintPagesValue} pages`,
-          `This hardcover edition needs ${pagesMissing} more ${pageWord} before Lulu can print it. Add another book and check again.`
+          `This hardcover edition needs ${pagesMissing} more ${pageWord} before it can be printed. Add another book and check again.`
         )
         this.toggleAddBookLink(true)
       } else {

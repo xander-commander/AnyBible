@@ -14,8 +14,8 @@
 >
   <script type="application/json" data-print-proof-target="data"><%= raw json_escape(bible_export_data(bible).to_json) %></script>
   <header class="print-proof-heading">
-    <div><span class="eyebrow">Physical proof copy</span><h2>See it before Lulu prints it.</h2></div>
-    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose the paper, binding, cover finish, and cover color before generating it. Nothing is ordered until you approve the files, request a price, and confirm the final order.</p>
+    <div><span class="eyebrow">Physical proof copy</span><h2>See it before it prints.</h2></div>
+    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose the paper, binding, cover finish, and cover color before generating it. Nothing is ordered until you request a price, pay, and confirm the final order.</p>
   </header>
 
   <% unless proof&.ordered? %>
@@ -48,7 +48,7 @@
             </label>
           <% end %>
         </div>
-        <small>For Linen Wrap, this is Lulu’s actual linen color. “Green” maps to Lulu’s Forest linen.</small>
+        <small>For Linen Wrap, these are the available cloth colors. “Green” uses the printer’s Forest linen.</small>
       </fieldset>
       <fieldset class="print-binding-options print-finish-options">
         <legend>Choose the cover finish</legend>
@@ -66,9 +66,9 @@
   <% if proof&.interior&.attached? && proof.cover.attached? %>
     <div class="print-proof-preview" aria-label="Cover preview for <%= bible.title %>">
       <div class="print-cover-spread cover-color-<%= proof.cover_color %> binding-<%= proof.binding_type %>" data-print-proof-target="preview">
-        <div class="print-cover-back"><p><%= bible.description.presence || "A custom scripture collection assembled with AnyBible.com." %></p><small>ANYBIBLE.COM</small></div>
+        <div class="print-cover-back" aria-label="Blank back cover"></div>
         <div class="print-cover-spine"><span><%= bible.title %></span></div>
-        <div class="print-cover-front"><strong><%= bible.title %></strong><div><span>A custom scripture edition</span><small>Assembled by <%= bible.user.display_name %></small></div></div>
+        <div class="print-cover-front"><strong><%= bible.title %></strong></div>
       </div>
       <div class="print-proof-specs">
         <span><strong><%= proof.page_count %></strong> pages</span>
@@ -86,24 +86,15 @@
       <% unless proof.ordered? || proof.paid? || proof.stripe_checkout_session_id.present? %><button type="button" class="button button-outline" data-action="print-proof#generate" data-print-proof-target="button">Regenerate files</button><% end %>
     </div>
 
-    <% if !proof.approved? %>
-      <div class="print-proof-checkpoint">
-        <div><span class="mono">CHECKPOINT 01</span><h3>Approve the cover and interior</h3><p>Open both PDFs. Confirm the title, book order, page breaks, blank pages, and cover before continuing.</p></div>
-        <%= button_to "I approve these print files", approve_bible_print_proof_path(bible), method: :patch, class: "button button-primary", data: { turbo_confirm: "Approve this cover and interior for Lulu pricing? This still does not create or charge an order." } %>
-      </div>
-    <% elsif !proof.ordered? %>
-      <div class="print-proof-checkpoint approved">
-        <div><span class="mono">CHECKPOINT 01 · APPROVED</span><h3>Files approved</h3><p>Now enter the destination. AnyBible verifies lower-48 eligibility, Lulu supplies the fulfillment quote, and Stripe calculates applicable tax.</p></div>
-      </div>
-
+    <% unless proof.ordered? %>
       <% if proof.paid? %>
         <div class="print-proof-checkpoint approved">
-          <div><span class="mono">PAYMENT RECEIVED</span><h3><%= proof.status == "fulfillment_failed" ? "Lulu needs attention" : "Creating your Lulu print job…" %></h3><p><%= proof.status == "fulfillment_failed" ? "Your payment is safely recorded, but Lulu did not accept the print job yet. AnyBible can retry fulfillment without charging you again." : "Stripe confirmed the test payment. AnyBible is now sending the approved files to Lulu." %></p></div>
+          <div><span class="mono">PAYMENT RECEIVED</span><h3><%= proof.status == "fulfillment_failed" ? "The printer needs attention" : "Creating your print order…" %></h3><p><%= proof.status == "fulfillment_failed" ? "Your payment is safely recorded, but the printer did not accept the order yet. AnyBible can retry fulfillment without charging you again." : "Stripe confirmed the test payment. AnyBible is now sending the finished files to the printer." %></p></div>
         </div>
       <% elsif proof.status == "payment_pending" %>
         <% total_label = number_to_currency(proof.retail_price, unit: "#{proof.currency} ") %>
         <div class="print-order-total">
-          <div><span class="eyebrow">Checkout ready · one custom copy</span><strong><%= total_label %></strong><small>This approved proof and exact price are frozen while its Stripe Checkout Session is open.</small></div>
+          <div><span class="eyebrow">Checkout ready · one custom copy</span><strong><%= total_label %></strong><small>These finished files and the exact price are frozen while the Stripe Checkout Session is open.</small></div>
           <%= button_to "Return to Stripe test checkout", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary" %>
         </div>
       <% else %>
@@ -129,16 +120,16 @@
           <div class="print-order-total">
             <div><span class="eyebrow">Subtotal · one custom copy</span><strong><%= total_label %></strong><small>Custom Bible: <%= number_to_currency(proof.marked_up_print_price, unit: "#{proof.currency} ") %> · Shipping and handling (lower 48): <%= number_to_currency(proof.shipping_and_fees, unit: "#{proof.currency} ") %>. Stripe calculates applicable retail sales tax separately during checkout.</small></div>
             <% if Payments::StripeCheckout.configured? %>
-              <%= button_to "Continue to Stripe · #{total_label} + tax", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary", data: { turbo_confirm: "Continue to Stripe’s test checkout? Stripe will calculate applicable sales tax on top of the #{total_label} subtotal. A successful test payment will create the Lulu sandbox print job." } %>
+              <%= button_to "Continue to Stripe · #{total_label} + tax", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary", data: { turbo_confirm: "Continue to Stripe’s test checkout? Stripe will calculate applicable sales tax on top of the #{total_label} subtotal. A successful test payment will create the sandbox print order." } %>
             <% else %>
               <button class="button button-primary" disabled>Stripe test setup needed</button>
             <% end %>
           </div>
-          <p class="print-payment-warning"><strong>Test mode:</strong> No real card is charged. A successful Stripe test payment creates one Lulu sandbox print job from these approved files.</p>
+          <p class="print-payment-warning"><strong>Test mode:</strong> No real card is charged. A successful Stripe test payment creates one sandbox print order from these finished files.</p>
         <% end %>
       <% end %>
     <% else %>
-      <div class="print-proof-checkpoint ordered"><div><span class="mono">LULU JOB CREATED</span><h3>Print job #<%= proof.lulu_print_job_id %></h3><p>Open the Lulu Print Jobs portal to check file validation, payment, production, and tracking.</p></div><%= link_to "Open Lulu Print Jobs ↗", "https://developers.lulu.com/print-jobs", target: "_blank", rel: "noopener", class: "button button-primary" %></div>
+      <div class="print-proof-checkpoint ordered"><div><span class="mono">PRINT ORDER CREATED</span><h3>Order #<%= proof.lulu_print_job_id %></h3><p>AnyBible will show production and tracking updates here as they become available.</p></div></div>
     <% end %>
   <% else %>
     <div class="print-proof-empty">
