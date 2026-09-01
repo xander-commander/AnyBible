@@ -69,11 +69,22 @@
     "Fragments of a Zadokite Work"
   ]
 } %>
+<% roadmap_title_aliases = {
+  "Book of Tobit" => "Tobit",
+  "Book of Judith" => "Judith",
+  "Book of Sirach" => "Sirach",
+  "First Book of Maccabees" => "1 Maccabees",
+  "Second Book of Maccabees" => "2 Maccabees",
+  "First Book of Esdras" => "1 Esdras",
+  "Second Book of Esdras" => "2 Esdras"
+} %>
+<% roadmap_books = future_collections.values.flatten %>
+<% available_roadmap_count = roadmap_books.count { |book| @available_library_titles.include?((roadmap_title_aliases[book] || book).downcase) } %>
 
 <section class="future-section">
   <div class="future-heading">
     <div><div class="eyebrow">Looking toward the future</div><h2>The library<br>keeps opening.</h2></div>
-    <div class="future-intro"><strong>62 texts in the works</strong><p>We are preparing a much wider library of ancient Israelite and Christian works, including apocalyptic, testamentary, and fragmentary texts.</p><span>This is a working roadmap, not a release order.</span></div>
+    <div class="future-intro"><strong><%= available_roadmap_count %> available now · <%= roadmap_books.size - available_roadmap_count %> in the works</strong><p>We are preparing a much wider library of ancient Israelite and Christian works, including apocalyptic, testamentary, and fragmentary texts.</p><span>This is a working roadmap, not a release order.</span></div>
   </div>
 
   <div class="future-catalog">
@@ -84,7 +95,8 @@
         <ol>
           <% books.each do |book| %>
             <% running_number += 1 %>
-            <li><span><%= running_number.to_s.rjust(2, "0") %></span><%= book %><small>IN THE WORKS</small></li>
+            <% available_now = @available_library_titles.include?((roadmap_title_aliases[book] || book).downcase) %>
+            <li class="<%= "is-available" if available_now %>"><span><%= running_number.to_s.rjust(2, "0") %></span><%= book %><small><%= available_now ? "AVAILABLE NOW" : "IN THE WORKS" %></small></li>
           <% end %>
         </ol>
       </details>

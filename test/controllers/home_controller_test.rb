@@ -16,6 +16,16 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".future-catalog details[open] li", count: 62
   end
 
+  test "roadmap reflects texts already available in the library" do
+    LibraryText.create!(title: "Tobit", collection: "expanded_canon", status: "available")
+
+    get root_url
+
+    assert_response :success
+    assert_select ".future-catalog li.is-available", text: /Book of Tobit.*AVAILABLE NOW/
+    assert_select ".future-intro strong", text: /1 available now · 61 in the works/
+  end
+
   test "terms are public" do
     get terms_url
 
