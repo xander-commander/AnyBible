@@ -1,6 +1,7 @@
 import { US_TRADE_PRINT_TEMPLATE } from "us_trade_print_template"
 
 const { trim, paperback, casewrap, dustJacket } = US_TRADE_PRINT_TEMPLATE
+const MINIMUM_SPINE_TEXT_PAGE_COUNT = 81
 
 export class PrintCoverBuilder {
   constructor({ pdfLib, fontkit, regularFontUrl, semiboldFontUrl }) {
@@ -39,7 +40,9 @@ export class PrintCoverBuilder {
     const [red, green, blue] = palette[color] || palette.navy
     const accent = rgb(red, green, blue)
     const coverInk = color === "tan" ? ink : paper
-    page.drawRectangle({ x: 0, y: 0, width: coverWidth, height: coverHeight, color: paper })
+    // Carry one uninterrupted cover color through the bleed, flaps, back,
+    // spine, and front so normal trimming variance cannot expose a seam.
+    page.drawRectangle({ x: 0, y: 0, width: coverWidth, height: coverHeight, color: accent })
 
     page.drawRectangle({ x: spineX, y: 0, width: spineWidth, height: coverHeight, color: accent })
     page.drawRectangle({
@@ -81,7 +84,7 @@ export class PrintCoverBuilder {
     const spineTitleWidth = regular.widthOfTextAtSize(spineTitle, spineTitleSize)
     const spineTitleHeight = regular.heightAtSize(spineTitleSize, { descender: false })
     const spineOpticalCorrection = spineTitleSize * (2.25 / 13)
-    if (spineTitleSize >= 7 && spineTitleWidth <= availableSpineLength) {
+    if (Number(pageCount) >= MINIMUM_SPINE_TEXT_PAGE_COUNT && spineTitleSize >= 7 && spineTitleWidth <= availableSpineLength) {
       page.drawText(spineTitle, {
         x: spineX + spineWidth / 2 - spineTitleHeight / 2 + spineOpticalCorrection,
         y: panelY + (panelHeight + spineTitleWidth) / 2,
