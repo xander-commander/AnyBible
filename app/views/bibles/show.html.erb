@@ -61,13 +61,14 @@
           <button type="button" class="reader-theme-swatch reader-theme-paper" data-reader-target="themeButton" data-reader-theme-param="paper" data-action="reader#setTheme" aria-label="Warm paper page" aria-pressed="false"></button>
           <button type="button" class="reader-theme-swatch reader-theme-dark" data-reader-target="themeButton" data-reader-theme-param="dark" data-action="reader#setTheme" aria-label="Dark page with light text" aria-pressed="false"></button>
         </div>
+        <button type="button" class="reader-sidebar-button" data-reader-target="sidebarButton" data-action="reader#toggleSidebar" aria-label="Hide book sidebar" aria-controls="reader-books-<%= @bible.id %>" aria-expanded="true"><span aria-hidden="true">☰</span><b>Hide books</b></button>
         <button type="button" class="reader-fullscreen-button" data-reader-target="fullscreenButton" data-action="reader#toggleFullscreen" aria-label="Enter full screen" aria-pressed="false"><span aria-hidden="true">⛶</span><b>Full screen</b></button>
         <span class="reader-setting-status" data-reader-target="settingStatus" aria-live="polite">100% text · white page</span>
       </div>
     </div>
 
-    <div class="bible-reading-layout">
-      <nav class="reader-book-nav" aria-label="Books in this Bible">
+    <div class="bible-reading-layout" data-reader-target="layout">
+      <nav class="reader-book-nav" id="reader-books-<%= @bible.id %>" aria-label="Books in this Bible">
         <% @books.each_with_index do |book, index| %>
           <button type="button" data-reader-target="nav" data-action="reader#open" data-reader-index-param="<%= index %>"><span><%= (index + 1).to_s.rjust(2, "0") %></span><strong><%= book.title %></strong><small><%= book.version.presence || "Custom edition" %></small></button>
         <% end %>

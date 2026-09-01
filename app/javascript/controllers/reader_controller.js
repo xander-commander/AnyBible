@@ -1,17 +1,19 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["panel", "nav", "selector", "surface", "searchInput", "searchStatus", "previousResult", "nextResult", "themeButton", "settingStatus", "fullscreenButton"]
+  static targets = ["panel", "nav", "selector", "surface", "layout", "searchInput", "searchStatus", "previousResult", "nextResult", "themeButton", "settingStatus", "fullscreenButton", "sidebarButton"]
 
   connect() {
     this.fontScale = Number.parseFloat(this.savedSetting("anybible-reader-font-scale", 1)) || 1
     this.theme = this.savedSetting("anybible-reader-theme", "white")
+    this.sidebarHidden = this.savedSetting("anybible-reader-sidebar-hidden", "false") === "true"
     this.searchResults = []
     this.searchIndex = -1
     this.fullscreenChange = this.updateFullscreenButton.bind(this)
     document.addEventListener("fullscreenchange", this.fullscreenChange)
     document.addEventListener("webkitfullscreenchange", this.fullscreenChange)
     this.applyAppearance()
+    this.applySidebar()
     this.updateFullscreenButton()
 
     const hashId = window.location.hash.replace("#book-", "")
@@ -81,6 +83,19 @@ export default class extends Controller {
     this.theme = event.params.theme
     this.saveSetting("anybible-reader-theme", this.theme)
     this.applyAppearance()
+  }
+
+  toggleSidebar() {
+    this.sidebarHidden = !this.sidebarHidden
+    this.saveSetting("anybible-reader-sidebar-hidden", this.sidebarHidden)
+    this.applySidebar()
+  }
+
+  applySidebar() {
+    this.layoutTarget.classList.toggle("reader-sidebar-collapsed", this.sidebarHidden)
+    this.sidebarButtonTarget.setAttribute("aria-expanded", this.sidebarHidden ? "false" : "true")
+    this.sidebarButtonTarget.setAttribute("aria-label", this.sidebarHidden ? "Show book sidebar" : "Hide book sidebar")
+    this.sidebarButtonTarget.querySelector("b").textContent = this.sidebarHidden ? "Show books" : "Hide books"
   }
 
   async toggleFullscreen() {
