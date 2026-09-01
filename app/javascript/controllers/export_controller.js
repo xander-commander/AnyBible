@@ -12,6 +12,7 @@ export default class extends Controller {
   ]
   static values = {
     title: String,
+    creator: String,
     minPrintPages: { type: Number, default: 24 },
     maxPrintPages: { type: Number, default: 800 }
   }
@@ -351,6 +352,7 @@ export default class extends Controller {
     return this.printPdfBuilder.build({
       books,
       title,
+      creator: this.creatorValue,
       estimatedPages: estimateEditionPages(books)
     })
   }

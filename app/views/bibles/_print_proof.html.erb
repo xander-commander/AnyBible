@@ -1,0 +1,89 @@
+<% package_id = PrintProof::SOFTCOVER_PACKAGE_ID %>
+<section
+  class="print-proof-shell"
+  id="print-proof"
+  data-controller="print-proof"
+  data-print-proof-title-value="<%= bible.title %>"
+  data-print-proof-creator-value="<%= bible.user.display_name %>"
+  data-print-proof-description-value="<%= bible.description.presence || "A custom scripture collection assembled with AnyBible.com." %>"
+  data-print-proof-package-id-value="<%= package_id %>"
+  data-print-proof-dimensions-url-value="<%= cover_dimensions_bible_print_proof_path(bible) %>"
+  data-print-proof-create-url-value="<%= bible_print_proof_path(bible) %>"
+>
+  <script type="application/json" data-print-proof-target="data"><%= raw json_escape(bible_export_data(bible).to_json) %></script>
+  <header class="print-proof-heading">
+    <div><span class="eyebrow">Physical proof copy</span><h2>See it before Lulu prints it.</h2></div>
+    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink, cream paper, and a matte softcover. Nothing is ordered until you approve the files, request a price, and confirm the final order.</p>
+  </header>
+
+  <% if proof&.interior&.attached? && proof.cover.attached? %>
+    <div class="print-proof-preview" aria-label="Cover preview for <%= bible.title %>">
+      <div class="print-cover-spread">
+        <div class="print-cover-back"><p><%= bible.description.presence || "A custom scripture collection assembled with AnyBible.com." %></p><small>ANYBIBLE.COM</small></div>
+        <div class="print-cover-spine"><span><%= bible.title %></span></div>
+        <div class="print-cover-front"><strong><%= bible.title %></strong><div><span>A custom scripture edition</span><small>Assembled by <%= bible.user.display_name %></small></div></div>
+      </div>
+      <div class="print-proof-specs">
+        <span><strong><%= proof.page_count %></strong> pages</span>
+        <span><strong>6 × 9</strong> inches</span>
+        <span><strong>2 + 2</strong> blank pages</span>
+        <span><strong>60# cream</strong> paper</span>
+      </div>
+    </div>
+
+    <div class="print-proof-files">
+      <%= link_to "Open cover PDF ↗", rails_blob_path(proof.cover, disposition: "inline"), target: "_blank", rel: "noopener", class: "button button-outline" %>
+      <%= link_to "Open interior PDF ↗", rails_blob_path(proof.interior, disposition: "inline"), target: "_blank", rel: "noopener", class: "button button-outline" %>
+      <% unless proof.ordered? %><button type="button" class="button button-outline" data-action="print-proof#generate" data-print-proof-target="button">Regenerate files</button><% end %>
+    </div>
+
+    <% if !proof.approved? %>
+      <div class="print-proof-checkpoint">
+        <div><span class="mono">CHECKPOINT 01</span><h3>Approve the cover and interior</h3><p>Open both PDFs. Confirm the title, book order, page breaks, blank pages, and cover before continuing.</p></div>
+        <%= button_to "I approve these print files", approve_bible_print_proof_path(bible), method: :patch, class: "button button-primary", data: { turbo_confirm: "Approve this cover and interior for Lulu pricing? This still does not create or charge an order." } %>
+      </div>
+    <% elsif !proof.ordered? %>
+      <div class="print-proof-checkpoint approved">
+        <div><span class="mono">CHECKPOINT 01 · APPROVED</span><h3>Files approved</h3><p>Now enter the destination. Lulu uses it to calculate shipping and tax.</p></div>
+      </div>
+
+      <% address = proof.shipping_address || {} %>
+      <%= form_with url: quote_bible_print_proof_path(bible), method: :post, class: "print-shipping-form" do |form| %>
+        <div class="form-section-title"><span>02</span><div><h2>Shipping and exact price</h2><p>This requests a quote only. It cannot create or charge an order.</p></div></div>
+        <div class="print-address-grid">
+          <div class="field"><%= label_tag "shipping_address_name", "Full name" %><%= text_field_tag "shipping_address[name]", address["name"].presence || current_user.display_name, required: true %></div>
+          <div class="field"><%= label_tag "shipping_address_email", "Delivery email" %><%= email_field_tag "shipping_address[email]", address["email"].presence || current_user.email %></div>
+          <div class="field field-wide"><%= label_tag "shipping_address_street1", "Street address" %><%= text_field_tag "shipping_address[street1]", address["street1"], required: true %></div>
+          <div class="field field-wide"><%= label_tag "shipping_address_street2", "Apartment / unit" %><%= text_field_tag "shipping_address[street2]", address["street2"] %></div>
+          <div class="field"><%= label_tag "shipping_address_city", "City" %><%= text_field_tag "shipping_address[city]", address["city"], required: true %></div>
+          <div class="field"><%= label_tag "shipping_address_state_code", "State code" %><%= text_field_tag "shipping_address[state_code]", address["state_code"], placeholder: "CA", maxlength: 3 %></div>
+          <div class="field"><%= label_tag "shipping_address_postcode", "ZIP / postal code" %><%= text_field_tag "shipping_address[postcode]", address["postcode"], required: true %></div>
+          <div class="field"><%= label_tag "shipping_address_country_code", "Country code" %><%= text_field_tag "shipping_address[country_code]", address["country_code"].presence || "US", required: true, maxlength: 2 %></div>
+          <div class="field field-wide"><%= label_tag "shipping_address_phone_number", "Phone number" %><%= telephone_field_tag "shipping_address[phone_number]", address["phone_number"], required: true %></div>
+        </div>
+        <%= form.submit proof.quoted? ? "Refresh Lulu total" : "Get exact Lulu total", class: "button button-primary" %>
+      <% end %>
+
+      <% if proof.quoted? %>
+        <% currency = proof.quoted_cost["currency"].presence || "USD" %>
+        <% total_label = number_to_currency(proof.quoted_cost["total_cost_incl_tax"].to_f, unit: "#{currency} ") %>
+        <div class="print-order-total">
+          <div><span class="eyebrow">Lulu total · one proof copy</span><strong><%= total_label %></strong><small>Includes printing, mail shipping, fulfillment fees, and applicable tax according to Lulu’s quote.</small></div>
+          <%= button_to "Create Lulu proof order", order_bible_print_proof_path(bible), method: :post, params: { confirmation: "CREATE_PROOF_ORDER" }, class: "button button-danger", data: { turbo_confirm: "Create this real Lulu print job for #{total_label}? If Lulu Auto Pay is enabled, your saved card may be charged automatically." } %>
+        </div>
+        <p class="print-payment-warning"><strong>Real-order warning:</strong> If Auto Pay is active in your Lulu production account, creating the job may charge the saved card. Otherwise the job remains unpaid in Lulu until you pay it there.</p>
+      <% end %>
+    <% else %>
+      <div class="print-proof-checkpoint ordered"><div><span class="mono">LULU JOB CREATED</span><h3>Print job #<%= proof.lulu_print_job_id %></h3><p>Open the Lulu Print Jobs portal to check file validation, payment, production, and tracking.</p></div><%= link_to "Open Lulu Print Jobs ↗", "https://developers.lulu.com/print-jobs", target: "_blank", rel: "noopener", class: "button button-primary" %></div>
+    <% end %>
+  <% else %>
+    <div class="print-proof-empty">
+      <div class="blank-page-stack" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div><span class="mono">STEP 01</span><h3>Generate the proof files</h3><p>AnyBible will create a title page, two blank front pages, an edition page, contents, the selected scripture, and two blank ending pages. It will then calculate the spine and draw the complete cover spread.</p>
+        <button type="button" class="button button-primary" data-action="print-proof#generate" data-print-proof-target="button">Generate cover and interior</button>
+        <p class="print-proof-status" data-print-proof-target="status" aria-live="polite"></p>
+      </div>
+    </div>
+  <% end %>
+  <% if proof&.interior&.attached? %><p class="print-proof-status" data-print-proof-target="status" aria-live="polite"></p><% end %>
+</section>

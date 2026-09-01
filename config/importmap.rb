@@ -2,6 +2,7 @@
 
 pin "application"
 pin "print_pdf_builder", to: "print_pdf_builder.js"
+pin "print_cover_builder", to: "print_cover_builder.js"
 pin "pdf-lib", to: "vendor/pdf-lib.esm.min.js"
 pin "@pdf-lib/fontkit", to: "vendor/fontkit.es.js"
 pin "pako", to: "vendor/pako.esm.js"

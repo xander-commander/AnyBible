@@ -29,6 +29,12 @@ Rails.application.routes.draw do
     member do
       post :fork
     end
+    resource :print_proof, only: :create, controller: "print_proofs" do
+      get :cover_dimensions
+      patch :approve
+      post :quote
+      post :order
+    end
   end
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

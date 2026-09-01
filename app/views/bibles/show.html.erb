@@ -28,6 +28,8 @@
   </div>
 </section>
 
+<%= render "print_proof", bible: @bible, books: @books, proof: @print_proof if user_signed_in? && @bible.user == current_user %>
+
 <section class="bible-reader" id="read" data-controller="reader">
   <header class="bible-reader-heading">
     <div><span class="eyebrow">Read on AnyBible · free</span><h2><%= @bible.title %></h2></div>
@@ -72,7 +74,7 @@
   <% end %>
 </section>
 
-<section class="reader-body" id="export" data-controller="export" data-export-title-value="<%= @bible.title %>" data-export-min-print-pages-value="24" data-export-max-print-pages-value="800">
+<section class="reader-body" id="export" data-controller="export" data-export-title-value="<%= @bible.title %>" data-export-creator-value="<%= @bible.user.display_name %>" data-export-min-print-pages-value="24" data-export-max-print-pages-value="800">
   <script type="application/json" data-export-target="data"><%= raw json_escape(bible_export_data(@bible).to_json) %></script>
   <div class="contents-panel">
     <div class="contents-head"><div><div class="eyebrow">Contents</div><h2><%= pluralize(@books.size, "book") %> in this edition</h2></div><span class="mono"><%= pluralize(@books.count { |b| b.source_document.attached? }, "book file") %></span></div>

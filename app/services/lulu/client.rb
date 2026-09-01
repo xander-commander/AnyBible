@@ -53,6 +53,14 @@ module Lulu
       request_json(:post, "/print-jobs/", body: payload)
     end
 
+    def cover_dimensions(pod_package_id:, page_count:, unit: "pt")
+      request_json(:post, "/cover-dimensions/", body: {
+        pod_package_id:,
+        interior_page_count: page_count,
+        unit:
+      })
+    end
+
     private
 
     def validate_configuration!

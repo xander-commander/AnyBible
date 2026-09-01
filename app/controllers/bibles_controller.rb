@@ -14,6 +14,7 @@ class BiblesController < ApplicationController
 
   def show
     @books = @bible.bible_books.includes(library_text: { source_file_attachment: :blob }).with_attached_source_file
+    @print_proof = @bible.print_proof if user_signed_in? && @bible.user == current_user
   end
 
   def new

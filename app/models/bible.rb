@@ -3,6 +3,7 @@ class Bible < ApplicationRecord
   belongs_to :forked_from, class_name: "Bible", optional: true
   has_many :forks, class_name: "Bible", foreign_key: :forked_from_id, dependent: :nullify
   has_many :bible_books, -> { order(:position, :created_at) }, dependent: :destroy, inverse_of: :bible
+  has_one :print_proof, dependent: :destroy
 
   accepts_nested_attributes_for :bible_books, allow_destroy: true, reject_if: :all_blank
 
@@ -46,6 +47,10 @@ class Bible < ApplicationRecord
 
       copy
     end
+  end
+
+  def contains_kjv?
+    bible_books.any? { |book| book.version.to_s.match?(/king james|\bkjv\b/i) }
   end
 
   private

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_31_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_31_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -117,6 +117,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000000) do
     t.index ["uploaded_by_id"], name: "index_library_texts_on_uploaded_by_id"
   end
 
+  create_table "print_proofs", force: :cascade do |t|
+    t.datetime "approved_at"
+    t.bigint "bible_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "lulu_print_job_id"
+    t.integer "page_count", null: false
+    t.string "pod_package_id", null: false
+    t.jsonb "quoted_cost", default: {}, null: false
+    t.jsonb "shipping_address", default: {}, null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bible_id"], name: "index_print_proofs_on_bible_id", unique: true
+  end
+
   create_table "site_settings", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "human_verification_required", default: false, null: false
@@ -151,4 +165,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000000) do
   add_foreign_key "feedbacks", "users"
   add_foreign_key "library_texts", "bible_versions"
   add_foreign_key "library_texts", "users", column: "uploaded_by_id"
+  add_foreign_key "print_proofs", "bibles"
 end

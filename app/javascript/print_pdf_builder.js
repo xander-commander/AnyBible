@@ -1,5 +1,5 @@
-const PAGE_WIDTH = 396
-const PAGE_HEIGHT = 612
+const PAGE_WIDTH = 432
+const PAGE_HEIGHT = 648
 const BODY_SIZE = 10.5
 const BODY_LEADING = 12.15
 const VERSE_SIZE = 7.5
@@ -9,6 +9,8 @@ const BOTTOM_MARGIN = 34
 const CHAPTER_SPACE_BEFORE = 12.15
 const CHAPTER_SPACE_AFTER = 6
 const TOC_ENTRIES_PER_PAGE = 27
+const FIXED_FRONT_MATTER_PAGES = 4
+const END_BLANK_PAGES = 2
 
 const MARGIN_PROFILES = [
   { maximumPages: 60, inside: 36, outside: 36, label: "0.5-inch short-volume gutter" },
@@ -27,14 +29,14 @@ export class PrintPdfBuilder {
     this.fontBytesPromise = null
   }
 
-  async build({ books, title, estimatedPages = 0 }) {
+  async build({ books, title, creator = "AnyBible reader", estimatedPages = 0 }) {
     const printableBooks = books.filter(book => String(book.content || "").trim())
     if (!printableBooks.length) throw new Error("No formatted scripture text is available for print typesetting.")
 
     let profile = marginProfileFor(estimatedPages || estimatePages(printableBooks))
     let result
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      result = await this.render({ books: printableBooks, title, profile })
+      result = await this.render({ books: printableBooks, title, creator, profile })
       const finalProfile = marginProfileFor(result.pageCount)
       if (finalProfile.inside === profile.inside) break
       profile = finalProfile
@@ -48,7 +50,7 @@ export class PrintPdfBuilder {
     }
   }
 
-  async render({ books, title, profile }) {
+  async render({ books, title, creator, profile }) {
     const { PDFDocument } = this.pdfLib
     const document = await PDFDocument.create()
     document.registerFontkit(this.fontkit)
@@ -60,9 +62,16 @@ export class PrintPdfBuilder {
 
     document.setTitle(title)
     document.setSubject("Custom scripture edition")
-    document.setAuthor("AnyBible.com")
+    document.setAuthor(creator)
     document.setCreator("")
     document.setProducer("")
+
+    const titlePage = this.addPage(document, profile, { blank: true })
+    this.drawTitlePage({ state: titlePage, title, creator, fonts })
+    this.addPage(document, profile, { blank: true })
+    const imprintPage = this.addPage(document, profile, { blank: true })
+    this.drawImprintPage({ state: imprintPage, title, creator, fonts })
+    this.addPage(document, profile, { blank: true })
 
     const tocPageCount = Math.max(1, Math.ceil(books.length / TOC_ENTRIES_PER_PAGE))
     const tocPages = Array.from({ length: tocPageCount }, () => this.addPage(document, profile, { folio: false }))
@@ -77,8 +86,53 @@ export class PrintPdfBuilder {
       this.typesetBook({ document, book, fonts, profile, folioOffset: frontMatterPageCount })
     }
 
+    for (let index = 0; index < END_BLANK_PAGES; index += 1) this.addPage(document, profile, { blank: true })
+
     this.drawContents({ pages: tocPages, contents, title, fonts, profile })
     return { document, pageCount: document.getPageCount(), contents }
+  }
+
+  drawTitlePage({ state, title, creator, fonts }) {
+    const center = PAGE_WIDTH / 2
+    const editionTitle = String(title || "Custom Bible").toUpperCase()
+    const titleSize = fittingFontSize(editionTitle, fonts.semibold, 28, 18, PAGE_WIDTH - 96)
+    state.page.drawText(editionTitle, {
+      x: center - fonts.semibold.widthOfTextAtSize(editionTitle, titleSize) / 2,
+      y: PAGE_HEIGHT * 0.59,
+      size: titleSize,
+      font: fonts.semibold
+    })
+    const subtitle = "A CUSTOM SCRIPTURE EDITION"
+    state.page.drawText(subtitle, {
+      x: center - fonts.regular.widthOfTextAtSize(subtitle, 9) / 2,
+      y: PAGE_HEIGHT * 0.51,
+      size: 9,
+      font: fonts.regular,
+      opacity: 0.58
+    })
+    const byline = `ASSEMBLED BY ${String(creator || "AnyBible reader").toUpperCase()}`
+    const bylineSize = fittingFontSize(byline, fonts.regular, 8, 6.5, PAGE_WIDTH - 112)
+    state.page.drawText(byline, {
+      x: center - fonts.regular.widthOfTextAtSize(byline, bylineSize) / 2,
+      y: 72,
+      size: bylineSize,
+      font: fonts.regular
+    })
+  }
+
+  drawImprintPage({ state, title, creator, fonts }) {
+    const lines = [
+      String(title || "Custom Bible"),
+      `Assembled by ${creator || "AnyBible reader"}`,
+      "A custom scripture edition prepared with AnyBible.com",
+      `Edition prepared ${new Date().getFullYear()}`
+    ]
+    let y = 96
+    lines.forEach((line, index) => {
+      const size = index === 0 ? 9 : 7.5
+      state.page.drawText(line, { x: 54, y, size, font: index === 0 ? fonts.semibold : fonts.regular })
+      y -= index === 0 ? 18 : 13
+    })
   }
 
   async fontBytes() {
@@ -386,12 +440,13 @@ export const estimateEditionPages = books => {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const targetTextWidth = PAGE_WIDTH - profile.inside - profile.outside - VERSE_GUTTER
     const widthFactor = 292 / targetTextWidth
-    pages = Math.max(1, Math.ceil(books.length / TOC_ENTRIES_PER_PAGE))
+    pages = FIXED_FRONT_MATTER_PAGES + Math.max(1, Math.ceil(books.length / TOC_ENTRIES_PER_PAGE))
     if ((pages + 1) % 2 === 0) pages += 1
     books.forEach(book => {
       if ((pages + 1) % 2 === 0) pages += 1
       pages += Math.max(1, Math.ceil(Number(book.source_page_count || 1) * widthFactor))
     })
+    pages += END_BLANK_PAGES
     const nextProfile = marginProfileFor(pages)
     if (nextProfile.inside === profile.inside) break
     profile = nextProfile
