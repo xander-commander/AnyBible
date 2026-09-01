@@ -97,6 +97,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-reader-target='surface'][data-reader-theme='white']", count: 1
     assert_select ".reading-controls", count: 0
     assert_select "a[href='#export']", "Export"
+    assert_select "a[href='#print-proof']", count: 0
     assert_select "[data-export-min-print-pages-value='24']"
     assert_select "[data-export-max-print-pages-value='800']"
     assert_select "[data-export-target='printReadiness']", /Checking page count/
@@ -111,6 +112,17 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-export-target='overlayHeading']", "Building your edition"
     end
     assert_includes response.body, '"@pdf-lib/fontkit"'
+  end
+
+  test "owner gets prominent links to the print-order workflow" do
+    sign_in users(:one)
+
+    get bible_url(bibles(:public_bible))
+
+    assert_response :success
+    assert_select "a[href='#print-proof']", minimum: 2
+    assert_select ".reader-actions a[href='#print-proof']", "Order print copy"
+    assert_select ".export-panel a[href='#print-proof']", /Order a printed copy/
   end
 
   test "reader and export prefer durable formatted text when a source PDF is attached" do

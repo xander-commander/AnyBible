@@ -15,6 +15,7 @@
       <%= link_to "Read now", "#read", class: "button button-primary" %>
       <%= link_to "Export", "#export", class: "button button-outline" %>
       <% if user_signed_in? && @bible.user == current_user %>
+        <%= link_to "Order print copy", "#print-proof", class: "button button-primary" %>
         <%= link_to "Edit edition", edit_bible_path(@bible), class: "button button-outline" %>
       <% else %>
         <%= button_to "Fork this Bible", fork_bible_path(@bible), class: "button button-outline" %>
@@ -133,6 +134,9 @@
         <%= link_to "Add another book →", edit_bible_path(@bible), class: "print-readiness-link", data: { export_target: "addBookLink" }, hidden: true %>
       <% end %>
     </div>
+    <% if user_signed_in? && @bible.user == current_user %>
+      <%= link_to "Order a printed copy →", "#print-proof", class: "button button-primary print-order-link" %>
+    <% end %>
   </aside>
 
   <div class="bulk-upload-overlay export-loading-overlay" data-export-target="overlay" role="status" aria-live="assertive" aria-label="Edition export in progress" hidden>
