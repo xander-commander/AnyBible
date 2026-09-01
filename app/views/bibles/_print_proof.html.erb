@@ -61,7 +61,7 @@
     <div class="print-proof-files">
       <%= link_to "Open cover PDF ↗", rails_blob_path(proof.cover, disposition: "inline"), target: "_blank", rel: "noopener", class: "button button-outline" %>
       <%= link_to "Open interior PDF ↗", rails_blob_path(proof.interior, disposition: "inline"), target: "_blank", rel: "noopener", class: "button button-outline" %>
-      <% unless proof.ordered? %><button type="button" class="button button-outline" data-action="print-proof#generate" data-print-proof-target="button">Regenerate files</button><% end %>
+      <% unless proof.ordered? || proof.paid? || proof.stripe_checkout_session_id.present? %><button type="button" class="button button-outline" data-action="print-proof#generate" data-print-proof-target="button">Regenerate files</button><% end %>
     </div>
 
     <% if !proof.approved? %>
@@ -74,8 +74,19 @@
         <div><span class="mono">CHECKPOINT 01 · APPROVED</span><h3>Files approved</h3><p>Now enter the destination. Lulu uses it to calculate shipping and tax.</p></div>
       </div>
 
-      <% address = proof.shipping_address || {} %>
-      <%= form_with url: quote_bible_print_proof_path(bible), method: :post, class: "print-shipping-form" do |form| %>
+      <% if proof.paid? %>
+        <div class="print-proof-checkpoint approved">
+          <div><span class="mono">PAYMENT RECEIVED</span><h3><%= proof.status == "fulfillment_failed" ? "Lulu needs attention" : "Creating your Lulu print job…" %></h3><p><%= proof.status == "fulfillment_failed" ? "Your payment is safely recorded, but Lulu did not accept the print job yet. AnyBible can retry fulfillment without charging you again." : "Stripe confirmed the test payment. AnyBible is now sending the approved files to Lulu." %></p></div>
+        </div>
+      <% elsif proof.status == "payment_pending" %>
+        <% total_label = number_to_currency(proof.retail_price, unit: "#{proof.currency} ") %>
+        <div class="print-order-total">
+          <div><span class="eyebrow">Checkout ready · one custom copy</span><strong><%= total_label %></strong><small>This approved proof and exact price are frozen while its Stripe Checkout Session is open.</small></div>
+          <%= button_to "Return to Stripe test checkout", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary" %>
+        </div>
+      <% else %>
+        <% address = proof.shipping_address || {} %>
+        <%= form_with url: quote_bible_print_proof_path(bible), method: :post, class: "print-shipping-form" do |form| %>
         <div class="form-section-title"><span>02</span><div><h2>Shipping and exact price</h2><p>This requests a quote only. It cannot create or charge an order.</p></div></div>
         <div class="print-address-grid">
           <div class="field"><%= label_tag "shipping_address_name", "Full name" %><%= text_field_tag "shipping_address[name]", address["name"].presence || current_user.display_name, required: true %></div>
@@ -88,17 +99,21 @@
           <div class="field"><%= label_tag "shipping_address_country_code", "Country code" %><%= text_field_tag "shipping_address[country_code]", address["country_code"].presence || "US", required: true, maxlength: 2 %></div>
           <div class="field field-wide"><%= label_tag "shipping_address_phone_number", "Phone number" %><%= telephone_field_tag "shipping_address[phone_number]", address["phone_number"], required: true %></div>
         </div>
-        <%= form.submit proof.quoted? ? "Refresh Lulu total" : "Get exact Lulu total", class: "button button-primary" %>
-      <% end %>
+          <%= form.submit proof.quoted? ? "Refresh exact price" : "Get exact print price", class: "button button-primary" %>
+        <% end %>
 
-      <% if proof.quoted? %>
-        <% currency = proof.quoted_cost["currency"].presence || "USD" %>
-        <% total_label = number_to_currency(proof.quoted_cost["total_cost_incl_tax"].to_f, unit: "#{currency} ") %>
-        <div class="print-order-total">
-          <div><span class="eyebrow">Lulu total · one proof copy</span><strong><%= total_label %></strong><small>Includes printing, mail shipping, fulfillment fees, and applicable tax according to Lulu’s quote.</small></div>
-          <%= button_to "Create Lulu proof order", order_bible_print_proof_path(bible), method: :post, params: { confirmation: "CREATE_PROOF_ORDER" }, class: "button button-danger", data: { turbo_confirm: "Create this real Lulu print job for #{total_label}? If Lulu Auto Pay is enabled, your saved card may be charged automatically." } %>
-        </div>
-        <p class="print-payment-warning"><strong>Real-order warning:</strong> If Auto Pay is active in your Lulu production account, creating the job may charge the saved card. Otherwise the job remains unpaid in Lulu until you pay it there.</p>
+        <% if proof.quoted? %>
+          <% total_label = number_to_currency(proof.retail_price, unit: "#{proof.currency} ") %>
+          <div class="print-order-total">
+            <div><span class="eyebrow">Your total · one custom copy</span><strong><%= total_label %></strong><small>Includes custom printing, shipping, fulfillment, applicable tax, and AnyBible’s service margin.</small></div>
+            <% if Payments::StripeCheckout.configured? %>
+              <%= button_to "Pay #{total_label} with Stripe", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary", data: { turbo_confirm: "Continue to Stripe’s test checkout for #{total_label}? A successful test payment will create the Lulu sandbox print job." } %>
+            <% else %>
+              <button class="button button-primary" disabled>Stripe test setup needed</button>
+            <% end %>
+          </div>
+          <p class="print-payment-warning"><strong>Test mode:</strong> No real card is charged. A successful Stripe test payment creates one Lulu sandbox print job from these approved files.</p>
+        <% end %>
       <% end %>
     <% else %>
       <div class="print-proof-checkpoint ordered"><div><span class="mono">LULU JOB CREATED</span><h3>Print job #<%= proof.lulu_print_job_id %></h3><p>Open the Lulu Print Jobs portal to check file validation, payment, production, and tracking.</p></div><%= link_to "Open Lulu Print Jobs ↗", "https://developers.lulu.com/print-jobs", target: "_blank", rel: "noopener", class: "button button-primary" %></div>

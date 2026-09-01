@@ -1,6 +1,6 @@
 class User < ApplicationRecord
-  TERMS_VERSION = "2026-08-29".freeze
-  PRIVACY_VERSION = "2026-08-29".freeze
+  TERMS_VERSION = "2026-08-31".freeze
+  PRIVACY_VERSION = "2026-08-31".freeze
 
   attr_accessor :legal_agreement
 

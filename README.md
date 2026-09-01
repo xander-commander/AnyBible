@@ -48,6 +48,19 @@ LULU_CLIENT_SECRET=your-sandbox-client-secret
 
 Open `/admin/lulu` to test OAuth authentication and optionally create a harmless sandbox print job using Lulu's published sample files. Do not change `LULU_ENVIRONMENT` to `production` until the real-order flow has print-ready interior and cover files plus an explicit purchase confirmation.
 
+## Stripe test checkout
+
+Customer print checkout uses Stripe-hosted Checkout. Keep both Stripe and Lulu in test/sandbox mode while exercising the complete flow. Add these values directly to the deployment environment; never commit them:
+
+```sh
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+PRINT_MARKUP_PERCENT=30
+APP_HOST=https://anybible.onrender.com
+```
+
+Create a Stripe webhook endpoint for `https://anybible.onrender.com/stripe/webhook` and subscribe it to `checkout.session.completed`. The default markup is 30% when `PRINT_MARKUP_PERCENT` is absent. AnyBible calculates the retail price from Lulu's complete quoted total on the server and sends only that saved amount to Stripe.
+
 ## Verification
 
 ```sh

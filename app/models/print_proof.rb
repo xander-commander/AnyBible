@@ -12,7 +12,7 @@ class PrintProof < ApplicationRecord
     "casewrap" => { label: "Hardcover Casewrap", minimum_pages: 24, note: "printed hard cover" },
     "linen_wrap" => { label: "Hardcover Linen Wrap", minimum_pages: 24, note: "linen + dust jacket" }
   }.freeze
-  STATUSES = %w[draft approved quoted ordering ordered].freeze
+  STATUSES = %w[draft approved quoted payment_pending paid ordering ordered fulfillment_failed].freeze
 
   belongs_to :bible
   has_one_attached :interior
@@ -26,10 +26,14 @@ class PrintProof < ApplicationRecord
   validates :pod_package_id, presence: true
   validate :page_count_meets_binding_minimum
   validates :status, inclusion: { in: STATUSES }
+  validates :lulu_cost_cents, :retail_price_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  validates :currency, inclusion: { in: %w[USD] }, allow_nil: true
+  validates :markup_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 500 }, allow_nil: true
   validate :print_files_are_pdfs
 
   def approved? = approved_at.present?
-  def quoted? = status == "quoted"
+  def quoted? = %w[quoted payment_pending].include?(status)
+  def paid? = paid_at.present?
   def ordered? = status == "ordered"
   def self.package_id_for(binding_type, cover_color = DEFAULT_COVER_COLOR)
     case binding_type.to_s
@@ -50,6 +54,10 @@ class PrintProof < ApplicationRecord
   def product_name = "6 × 9 #{BINDINGS.fetch(binding_type).fetch(:label)} · standard B&W · 60# cream"
   def minimum_pages = self.class.minimum_pages_for(binding_type)
   def linen_wrap? = binding_type == "linen_wrap"
+
+  def retail_price
+    retail_price_cents.to_i / 100.0
+  end
 
   private
 

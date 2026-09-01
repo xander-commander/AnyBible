@@ -79,15 +79,26 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "order endpoint requires the explicit proof-page confirmation" do
+  test "checkout uses only the server-stored retail price and redirects to Stripe" do
     proof = create_proof
-    proof.update!(approved_at: Time.current, status: "quoted", shipping_address: valid_address, quoted_cost: { "total_cost_incl_tax" => "12.34" })
+    proof.update!(approved_at: Time.current, status: "quoted", shipping_address: valid_address, quoted_cost: { "total_cost_incl_tax" => "12.34" }, lulu_cost_cents: 1234, retail_price_cents: 1605, currency: "USD", markup_percent: 30)
+    session = Struct.new(:id, :url).new("cs_test_123", "https://checkout.stripe.com/c/pay/test")
+    checkout = Object.new
+    checkout.define_singleton_method(:create_or_resume) { |_existing_session_id| session }
 
-    post order_bible_print_proof_url(@bible)
+    original_new = Payments::StripeCheckout.method(:new)
+    Payments::StripeCheckout.define_singleton_method(:new) { |**| checkout }
+    begin
+      post checkout_bible_print_proof_url(@bible), params: { retail_price_cents: 1 }
+    ensure
+      Payments::StripeCheckout.define_singleton_method(:new, original_new)
+    end
 
-    assert_redirected_to bible_url(@bible, anchor: "print-proof")
-    assert_match(/Confirm the final Lulu order/, flash[:alert])
-    assert_equal "quoted", proof.reload.status
+    assert_response :see_other
+    assert_redirected_to session.url
+    assert_equal "payment_pending", proof.reload.status
+    assert_equal "cs_test_123", proof.stripe_checkout_session_id
+    assert_equal 1605, proof.retail_price_cents
   end
 
   private
@@ -112,8 +123,8 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def with_pdf_uploads
-    interior = Tempfile.new(["interior", ".pdf"])
-    cover = Tempfile.new(["cover", ".pdf"])
+    interior = Tempfile.new([ "interior", ".pdf" ])
+    cover = Tempfile.new([ "cover", ".pdf" ])
     interior.binmode
     cover.binmode
     interior.write("%PDF-1.4 interior")

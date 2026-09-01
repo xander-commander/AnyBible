@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_31_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_31_000300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -123,14 +123,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000200) do
     t.string "binding_type", default: "paperback", null: false
     t.string "cover_color", default: "navy", null: false
     t.datetime "created_at", null: false
+    t.string "currency"
+    t.text "fulfillment_error"
+    t.integer "lulu_cost_cents"
     t.bigint "lulu_print_job_id"
+    t.decimal "markup_percent", precision: 7, scale: 3
     t.integer "page_count", null: false
+    t.datetime "paid_at"
     t.string "pod_package_id", null: false
     t.jsonb "quoted_cost", default: {}, null: false
+    t.integer "retail_price_cents"
     t.jsonb "shipping_address", default: {}, null: false
     t.string "status", default: "draft", null: false
+    t.string "stripe_checkout_session_id"
+    t.string "stripe_payment_intent_id"
     t.datetime "updated_at", null: false
     t.index ["bible_id"], name: "index_print_proofs_on_bible_id", unique: true
+    t.index ["stripe_checkout_session_id"], name: "index_print_proofs_on_stripe_checkout_session_id", unique: true
   end
 
   create_table "site_settings", force: :cascade do |t|
