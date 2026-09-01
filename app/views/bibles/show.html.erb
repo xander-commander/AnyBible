@@ -60,7 +60,7 @@
   </div>
 
   <aside class="export-panel">
-    <span class="eyebrow">Take it with you</span><h2>Export edition</h2><p>Your edition is assembled locally in your browser. AnyBible does not send it to a third-party converter.</p>
+    <span class="eyebrow">Take it with you</span><h2>Export edition</h2>
     <%= render "digital_export_button", file_type: "pdf" %>
     <%= render "digital_export_button", file_type: "epub" %>
     <% if user_signed_in? && @bible.user == current_user %>
