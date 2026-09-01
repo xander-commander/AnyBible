@@ -12,7 +12,7 @@
     <div class="maker"><span class="avatar avatar-large"><%= initials_for(@bible.user) %></span><div><small>ASSEMBLED BY</small><strong><%= @bible.user.display_name %></strong></div></div>
     <% if @bible.forked_from %><p class="lineage">⑂ Forked from <%= link_to @bible.forked_from.title, bible_path(@bible.forked_from) %></p><% end %>
     <div class="reader-actions">
-      <%= link_to "Read now", "#read", class: "button button-primary" %>
+      <%= link_to "Read now", read_bible_path(@bible), class: "button button-primary" %>
       <%= link_to "Export", "#export", class: "button button-outline" %>
       <% if user_signed_in? && @bible.user == current_user %>
         <%= link_to "Order print copy", "#print-proof", class: "button button-primary" %>
@@ -30,68 +30,6 @@
 </section>
 
 <%= render "print_proof", bible: @bible, books: @books, proof: @print_proof if user_signed_in? && @bible.user == current_user %>
-
-<section class="bible-reader" id="read" data-controller="reader">
-  <header class="bible-reader-heading">
-    <div><span class="eyebrow">Read the complete edition</span><h2><%= @bible.title %></h2><p>One continuous Bible, arranged in the order you chose.</p></div>
-    <% if @books.any? %>
-      <label class="reader-book-select"><span>Choose a book</span><select data-reader-target="selector" data-action="change->reader#choose"><% @books.each_with_index do |book, index| %><option value="<%= index %>"><%= book.title %> · <%= book.version.presence || "Custom edition" %></option><% end %></select></label>
-    <% end %>
-  </header>
-
-  <% if @books.any? %>
-    <div class="reader-toolbar" aria-label="Reading controls">
-      <div class="reader-search">
-        <label for="edition-search-<%= @bible.id %>">Search this Bible</label>
-        <div class="reader-search-field">
-          <input id="edition-search-<%= @bible.id %>" type="search" placeholder="Search every book…" autocomplete="off" data-reader-target="searchInput" data-action="input->reader#search keydown->reader#searchKeydown">
-          <button type="button" data-reader-target="previousResult" data-action="reader#previousResult" aria-label="Previous search result" disabled>↑</button>
-          <button type="button" data-reader-target="nextResult" data-action="reader#nextResult" aria-label="Next search result" disabled>↓</button>
-        </div>
-        <span class="reader-search-status" data-reader-target="searchStatus" aria-live="polite">Search across all <%= pluralize(@books.size, "book") %></span>
-      </div>
-      <div class="reader-appearance">
-        <div class="reader-control-group" aria-label="Text size">
-          <span>Text</span>
-          <button type="button" data-action="reader#decreaseFont" aria-label="Decrease text size">A−</button>
-          <button type="button" data-action="reader#increaseFont" aria-label="Increase text size">A+</button>
-        </div>
-        <div class="reader-control-group reader-theme-control" aria-label="Page color">
-          <span>Page</span>
-          <button type="button" class="reader-theme-swatch reader-theme-white" data-reader-target="themeButton" data-reader-theme-param="white" data-action="reader#setTheme" aria-label="White page" aria-pressed="true"></button>
-          <button type="button" class="reader-theme-swatch reader-theme-paper" data-reader-target="themeButton" data-reader-theme-param="paper" data-action="reader#setTheme" aria-label="Warm paper page" aria-pressed="false"></button>
-          <button type="button" class="reader-theme-swatch reader-theme-dark" data-reader-target="themeButton" data-reader-theme-param="dark" data-action="reader#setTheme" aria-label="Dark page with light text" aria-pressed="false"></button>
-        </div>
-        <button type="button" class="reader-sidebar-button" data-reader-target="sidebarButton" data-action="reader#toggleSidebar" aria-label="Hide book sidebar" aria-controls="reader-books-<%= @bible.id %>" aria-expanded="true"><span aria-hidden="true">☰</span><b>Hide books</b></button>
-        <button type="button" class="reader-fullscreen-button" data-reader-target="fullscreenButton" data-action="reader#toggleFullscreen" aria-label="Enter full screen" aria-pressed="false"><span aria-hidden="true">⛶</span><b>Full screen</b></button>
-        <span class="reader-setting-status" data-reader-target="settingStatus" aria-live="polite">100% text · white page</span>
-      </div>
-    </div>
-
-    <div class="bible-reading-layout" data-reader-target="layout">
-      <nav class="reader-book-nav" id="reader-books-<%= @bible.id %>" aria-label="Books in this Bible">
-        <% @books.each_with_index do |book, index| %>
-          <button type="button" data-reader-target="nav" data-action="reader#open" data-reader-index-param="<%= index %>"><span><%= (index + 1).to_s.rjust(2, "0") %></span><strong><%= book.title %></strong><small><%= book.version.presence || "Custom edition" %></small></button>
-        <% end %>
-      </nav>
-
-      <main class="reading-stage" data-reader-target="surface" data-reader-theme="white">
-        <% @books.each_with_index do |book, index| %>
-          <article class="reading-book" id="book-<%= book.id %>" data-reader-target="panel" data-book-id="<%= book.id %>">
-            <header><span>Book <%= index + 1 %> of <%= @books.size %> · <%= book.version.presence || "Custom edition" %></span><h3><%= book.title %></h3></header>
-            <% if book.readable_content.present? %>
-              <div class="reading-text"><%= simple_format(book.readable_content) %></div>
-            <% else %>
-              <div class="reading-unavailable"><strong>Reflowable reading text is being prepared.</strong><p>This book remains part of the print edition, but AnyBible will not place a PDF viewer inside your continuous reading experience.</p></div>
-            <% end %>
-          </article>
-        <% end %>
-      </main>
-    </div>
-  <% else %>
-    <div class="reader-empty"><strong>This Bible does not have any books yet.</strong><% if user_signed_in? && @bible.user == current_user %><%= link_to "Add books →", edit_bible_path(@bible), class: "text-link" %><% end %></div>
-  <% end %>
-</section>
 
 <section class="reader-body" id="export" data-controller="export" data-export-title-value="<%= @bible.title %>" data-export-creator-value="<%= @bible.user.display_name %>" data-export-min-print-pages-value="24" data-export-max-print-pages-value="800">
   <script type="application/json" data-export-target="data"><%= raw json_escape(bible_export_data(@bible).to_json) %></script>

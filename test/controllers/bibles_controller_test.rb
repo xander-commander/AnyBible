@@ -79,23 +79,12 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "public Bible is readable without an account" do
+  test "public Bible page links to its separate reader and keeps export visible" do
     get bible_url(bibles(:public_bible))
     assert_response :success
     assert_select "h1", "The Open Canon"
-    assert_select "#read[data-controller='reader']"
-    assert_select "[data-reader-target='panel']", count: 2
-    assert_select "[data-reader-target='panel'][hidden]", count: 0
-    assert_select ".reading-text", text: /In the beginning/
-    assert_select "[data-reader-target='searchInput'][type='search']", count: 1
-    assert_select "button[data-action='reader#decreaseFont']", count: 1
-    assert_select "button[data-action='reader#increaseFont']", count: 1
-    assert_select "button[data-action='reader#setTheme']", count: 3
-    assert_select "button[data-action='reader#toggleFullscreen'][aria-label='Enter full screen']", count: 1
-    assert_select "button[data-action='reader#toggleSidebar'][aria-label='Hide book sidebar'][aria-expanded='true']", count: 1
-    assert_select "[data-reader-target='layout'] .reader-book-nav[id]", count: 1
-    assert_select "[data-reader-target='surface'][data-reader-theme='white']", count: 1
-    assert_select ".reading-controls", count: 0
+    assert_select "#read[data-controller='reader']", count: 0
+    assert_select "a[href='#{read_bible_path(bibles(:public_bible))}']", "Read now"
     assert_select "a[href='#export']", "Export"
     assert_select "a[href='#print-proof']", count: 0
     assert_select "[data-export-min-print-pages-value='24']"
@@ -112,6 +101,30 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
       assert_select "[data-export-target='overlayHeading']", "Building your edition"
     end
     assert_includes response.body, '"@pdf-lib/fontkit"'
+  end
+
+  test "public Bible reader is available without an account" do
+    bible = bibles(:public_bible)
+
+    get read_bible_url(bible)
+
+    assert_response :success
+    assert_select "h1", "The Open Canon"
+    assert_select "a[href='#{bible_path(bible)}']", /Edition details/
+    assert_select "#read[data-controller='reader']"
+    assert_select "[data-reader-target='panel']", count: 2
+    assert_select "[data-reader-target='panel'][hidden]", count: 0
+    assert_select ".reading-text", text: /In the beginning/
+    assert_select "[data-reader-target='searchInput'][type='search']", count: 1
+    assert_select "button[data-action='reader#decreaseFont']", count: 1
+    assert_select "button[data-action='reader#increaseFont']", count: 1
+    assert_select "button[data-action='reader#setTheme']", count: 3
+    assert_select "button[data-action='reader#toggleFullscreen'][aria-label='Enter full screen']", count: 1
+    assert_select "button[data-action='reader#toggleSidebar'][aria-label='Hide book sidebar'][aria-expanded='true']", count: 1
+    assert_select "[data-reader-target='layout'] .reader-book-nav[id]", count: 1
+    assert_select "[data-reader-target='surface'][data-reader-theme='white']", count: 1
+    assert_select ".reading-controls", count: 0
+    assert_select "#export", count: 0
   end
 
   test "owner gets prominent links to the print-order workflow" do
@@ -141,12 +154,16 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     bible = users(:one).bibles.create!(title: "Original Layout", public: true)
     bible.bible_books.create!(library_text: library_text, position: 0)
 
-    get bible_url(bible)
+    get read_bible_url(bible)
 
     assert_response :success
     assert_select ".reading-text", text: /In the beginning/
     assert_select ".reading-pdf-note", count: 0
     assert_select "iframe.reading-pdf[data-pdf-url]", count: 0
+
+    get bible_url(bible)
+
+    assert_response :success
     export_data = JSON.parse(css_select("script[data-export-target='data']").sole.text)
     assert_equal "Genesis", export_data.sole.fetch("title")
     assert_equal "PLV", export_data.sole.fetch("version_label")
@@ -166,13 +183,17 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     bible = users(:one).bibles.create!(title: "PDF Only", public: true)
     bible.bible_books.create!(library_text: library_text, position: 0)
 
-    get bible_url(bible)
+    get read_bible_url(bible)
 
     assert_response :success
     assert_select ".reading-unavailable", /will not place a PDF viewer/
     assert_select ".reading-pdf-note", count: 0
     assert_select "iframe.reading-pdf", count: 0
     assert_select ".reading-text", count: 0
+
+    get bible_url(bible)
+
+    assert_response :success
     export_data = JSON.parse(css_select("script[data-export-target='data']").sole.text).sole
     assert_match %r{/rails/active_storage/blobs/redirect/}, export_data.fetch("pdf_url")
     assert_equal "jubilees.pdf", export_data.fetch("filename")
@@ -181,6 +202,9 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
   test "private Bible remains protected from other users" do
     sign_in users(:two)
     get bible_url(bibles(:private_bible))
+    assert_response :not_found
+
+    get read_bible_url(bibles(:private_bible))
     assert_response :not_found
   end
 

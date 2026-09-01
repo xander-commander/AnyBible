@@ -28,6 +28,7 @@ Rails.application.routes.draw do
   resources :bibles, param: :slug, except: :index do
     member do
       post :fork
+      get :read
     end
     resource :print_proof, only: :create, controller: "print_proofs" do
       get :cover_dimensions

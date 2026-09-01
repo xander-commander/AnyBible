@@ -1,7 +1,7 @@
 class BiblesController < ApplicationController
-  before_action :authenticate_user!, except: %i[show explore]
-  before_action :set_bible, only: %i[show edit update destroy fork]
-  before_action :ensure_visible!, only: %i[show fork]
+  before_action :authenticate_user!, except: %i[show read explore]
+  before_action :set_bible, only: %i[show read edit update destroy fork]
+  before_action :ensure_visible!, only: %i[show read fork]
   before_action :ensure_owner!, only: %i[edit update destroy]
 
   def index
@@ -13,8 +13,12 @@ class BiblesController < ApplicationController
   end
 
   def show
-    @books = @bible.bible_books.includes(library_text: { source_file_attachment: :blob }).with_attached_source_file
+    load_books
     @print_proof = @bible.print_proof if user_signed_in? && @bible.user == current_user
+  end
+
+  def read
+    load_books
   end
 
   def new
@@ -98,5 +102,9 @@ class BiblesController < ApplicationController
     @available_library_texts = LibraryText.available_for_bibles
       .includes(:bible_version, source_file_attachment: :blob)
       .ordered
+  end
+
+  def load_books
+    @books = @bible.bible_books.includes(library_text: { source_file_attachment: :blob }).with_attached_source_file
   end
 end

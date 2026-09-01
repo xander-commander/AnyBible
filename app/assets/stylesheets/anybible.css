@@ -219,3 +219,10 @@ html[data-theme="dark"] body[data-authenticated="true"]{--paper:#0f1115;--paper-
 .binding-linen_wrap .print-cover-front,.binding-linen_wrap .print-cover-spine{background-color:var(--proof-cover);background-image:repeating-linear-gradient(90deg,#ffffff08 0,#ffffff08 1px,#00000008 1px,#00000008 3px)}
 @media(max-width:900px){.print-option-groups{grid-template-columns:1fr}.print-proof-specs{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:600px){.print-cover-colors>div{grid-template-columns:repeat(2,1fr)}.print-proof-specs{grid-template-columns:repeat(2,1fr)}}
+
+/* Dedicated edition reading page */
+.bible-reader-page{min-height:calc(100vh - 76px)}
+.bible-reader-page .bible-reader-heading h1{margin:0;font:clamp(2.8rem,6vw,6rem)/.88 var(--display);letter-spacing:-.04em;text-transform:uppercase}
+.reader-back-link{display:block;width:max-content;margin-bottom:1.5rem;font:800 .68rem var(--mono);letter-spacing:.05em;text-transform:uppercase;text-underline-offset:4px}
+.bible-reader-page .bible-reader-heading .eyebrow{display:block}
+.bible-reader-page .reading-book>header h2{margin:.5rem 0 0;color:var(--reader-text);font:clamp(3rem,7vw,6.5rem)/.9 Georgia,serif;text-transform:none}

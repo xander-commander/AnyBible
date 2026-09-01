@@ -17,7 +17,7 @@
             <% if bible.forked_from %><span class="fork-line">Forked from <%= link_to bible.forked_from.title, bible_path(bible.forked_from) %></span><% end %>
           </div>
           <div class="dashboard-actions">
-            <%= link_to "Read", bible_path(bible), class: "text-link" %>
+            <%= link_to "Read", read_bible_path(bible), class: "text-link" %>
             <%= link_to "Edit", edit_bible_path(bible), class: "button button-small button-outline" %>
           </div>
         </article>
