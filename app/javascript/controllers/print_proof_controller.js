@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { PrintPdfBuilder, estimateEditionPages } from "print_pdf_builder"
+import { PRINT_FONT_URLS, PrintPdfBuilder, estimateEditionPages } from "print_pdf_builder"
 import { PrintCoverBuilder } from "print_cover_builder"
 import * as PDFLib from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
@@ -81,8 +81,7 @@ export default class extends Controller {
     return this._interiorBuilder ||= new PrintPdfBuilder({
       pdfLib: PDFLib,
       fontkit,
-      regularFontUrl: "/fonts/source-serif-4/SourceSerif4-Regular.ttf",
-      semiboldFontUrl: "/fonts/source-serif-4/SourceSerif4-Semibold.ttf"
+      ...PRINT_FONT_URLS
     })
   }
 
@@ -90,8 +89,7 @@ export default class extends Controller {
     return this._coverBuilder ||= new PrintCoverBuilder({
       pdfLib: PDFLib,
       fontkit,
-      regularFontUrl: "/fonts/source-serif-4/SourceSerif4-Regular.ttf",
-      semiboldFontUrl: "/fonts/source-serif-4/SourceSerif4-Semibold.ttf"
+      ...PRINT_FONT_URLS
     })
   }
 

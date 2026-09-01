@@ -13,6 +13,11 @@ const FIXED_FRONT_MATTER_PAGES = 4
 const END_BLANK_PAGES = 2
 const TYPESET_EVENTS_PER_YIELD = 24
 
+export const PRINT_FONT_URLS = Object.freeze({
+  regularFontUrl: "/fonts/source-serif-4/SourceSerif4-Regular.ttf",
+  semiboldFontUrl: "/fonts/source-serif-4/SourceSerif4-Semibold.ttf"
+})
+
 const MARGIN_PROFILES = [
   { maximumPages: 60, inside: 36, outside: 36, label: "0.5-inch short-volume gutter" },
   { maximumPages: 150, inside: 45, outside: 36, label: "0.625-inch short-volume gutter" },
