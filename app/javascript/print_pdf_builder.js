@@ -10,6 +10,7 @@ const BODY_LEADING = 12.15
 const VERSE_GAP = 1.5
 const VERSE_SIZE = 7.5
 const VERSE_GUTTER = 14
+const TEXT_RIGHT_BUFFER = 9
 const TOP_MARGIN = 44
 const BOTTOM_MARGIN = US_TRADE_PRINT_TEMPLATE.interior.safetyMargin
 const CHAPTER_SPACE_BEFORE = 12.15
@@ -183,7 +184,7 @@ export class PrintPdfBuilder {
       pageNumber: pageNumber - folioOffset,
       margins,
       textX: margins.left + VERSE_GUTTER,
-      textWidth: PAGE_WIDTH - margins.left - margins.right - VERSE_GUTTER,
+      textWidth: PAGE_WIDTH - margins.left - margins.right - VERSE_GUTTER - TEXT_RIGHT_BUFFER,
       y: PAGE_HEIGHT - TOP_MARGIN - BODY_SIZE
     }
 
@@ -477,7 +478,7 @@ export const estimateEditionPages = books => {
   let profile = marginProfileFor(books.reduce((sum, book) => sum + Number(book.source_page_count || 1), 0))
   let pages = 0
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const targetTextWidth = PAGE_WIDTH - profile.inside - profile.outside - VERSE_GUTTER
+    const targetTextWidth = PAGE_WIDTH - profile.inside - profile.outside - VERSE_GUTTER - TEXT_RIGHT_BUFFER
     const widthFactor = 292 / targetTextWidth
     pages = FIXED_FRONT_MATTER_PAGES + Math.max(1, Math.ceil(books.length / TOC_ENTRIES_PER_PAGE))
     if ((pages + 1) % 2 === 0) pages += 1
