@@ -2,10 +2,10 @@
 
 <section class="hero-grid">
   <div class="hero-copy">
-    <div class="eyebrow"><span class="status-dot"></span> The canon is open</div>
+    <div class="eyebrow"><span class="status-dot"></span> The library is open</div>
     <h1>Build a Bible<br>that is <em>yours.</em></h1>
     <p class="hero-lede">We put the power of the Word of God in your hands. <strong>Read the way you want to read.</strong></p>
-    <p class="hero-support">Choose the books. Mix the versions. Leave out what you don’t need. Then read it, share it, let someone else fork it into something new, or print it.</p>
+    <p class="hero-support">Choose the books. Mix the versions. Arrange your reading order. Then read it, share it, let someone else fork it into something new, or print it.</p>
     <div class="hero-actions">
       <%= link_to "Start your Bible →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
       <%= link_to "Browse the library", explore_bibles_path, class: "text-link" %>
@@ -14,7 +14,7 @@
   </div>
 
   <div class="hero-demo" aria-label="Preview of the AnyBible book composer">
-    <div class="demo-top"><span class="mono">THE OPEN CANON</span><span class="status-chip">READY TO READ</span></div>
+    <div class="demo-top"><span class="mono">GOSPELS &amp; PSALMS</span><span class="status-chip">READY TO READ</span></div>
     <div class="demo-title">12 books <span>in your order</span></div>
     <div class="demo-row"><b>⠿</b><span>01</span><strong>Genesis</strong><small>KING JAMES</small></div>
     <div class="demo-row"><b>⠿</b><span>02</span><strong>Exodus</strong><small>KING JAMES</small></div>
@@ -44,7 +44,7 @@
 </section>
 
 <% future_collections = {
-  "Expanded canon & deuterocanon" => [
+  "Additional ancient collections" => [
     "Book of Jubilees", "First Book of Enoch", "Second Book of Enoch", "Third Book of Enoch",
     "Book of Jasher", "Testaments of the Twelve Patriarchs", "Book of Adam and Eve", "Book of Tobit",
     "Book of Judith", "Additions to Esther", "Wisdom of Solomon", "Book of Sirach", "Baruch",
@@ -73,7 +73,7 @@
 <section class="future-section">
   <div class="future-heading">
     <div><div class="eyebrow">Looking toward the future</div><h2>The library<br>keeps opening.</h2></div>
-    <div class="future-intro"><strong>62 texts in the works</strong><p>We are preparing a much wider library of deuterocanonical, early Christian, apocalyptic, testamentary, and fragmentary works.</p><span>This is a working roadmap, not a release order.</span></div>
+    <div class="future-intro"><strong>62 texts in the works</strong><p>We are preparing a much wider library of ancient Jewish and Christian, apocalyptic, testamentary, and fragmentary works.</p><span>This is a working roadmap, not a release order.</span></div>
   </div>
 
   <div class="future-catalog">
@@ -92,65 +92,6 @@
   </div>
 
   <div class="future-footer"><span class="mono">THE ROADMAP WILL KEEP GROWING</span><p>More sources. More traditions. More freedom to build the edition you need.</p></div>
-</section>
-
-<section class="history-section">
-  <div class="history-index">
-    <span class="mono">A SHORT HISTORY OF PRINTED CANONS</span>
-    <strong>1454/55<br>→<br>NOW</strong>
-  </div>
-  <div class="history-story">
-    <div class="eyebrow">The printed Bible changed everything</div>
-    <h2>The printing press made established canons travel farther than ever before.</h2>
-    <p>The Gutenberg Bible was printed in Mainz in 1454–1455, but it did not create one universal canon. Christians already inherited differing scriptural traditions. Over the centuries that followed, Catholic, Protestant, Eastern Orthodox, Ethiopian Orthodox, and other canon traditions took distinct printed forms.</p>
-    <p>Printing made those established forms reproducible at enormous scale. Most readers could choose among a limited set of Bibles shaped by church tradition, language, translators, and publishers—but could not assemble an edition book by book.</p>
-  </div>
-  <blockquote>
-    <span>“</span>
-    <p>AnyBible puts the power to assemble an edition back in the hands of the believer.</p>
-    <footer>THE WORD REMAINS. THE EDITION IS YOURS.</footer>
-  </blockquote>
-</section>
-
-<section class="control-section">
-  <div class="control-heading">
-    <div class="eyebrow">Enough compromises</div>
-    <h2>Your Bible should not<br>come with someone<br>else’s limits.</h2>
-    <p>If the books you read are scattered across separate volumes, marketplace editions, and formats you never wanted, bring them into one edition you actually control.</p>
-  </div>
-
-  <div class="control-problems">
-    <article>
-      <span class="problem-mark">01</span>
-      <h3>Tired of carrying a stack?</h3>
-      <p>When the books you need are not all included in one Bible, you end up moving between multiple volumes. Assemble one reading edition in the order you want.</p>
-    </article>
-    <article>
-      <span class="problem-mark">02</span>
-      <h3>Cannot find the right edition?</h3>
-      <p>Marketplace options often force a narrow collection—Jesus-only selections, Ethiopian canon editions, or apocrypha volumes that still leave something out.</p>
-    </article>
-    <article>
-      <span class="problem-mark">03</span>
-      <h3>Do not want the available format?</h3>
-      <p>Skip the softcover you never wanted. Export one finished file, then choose the paper, binding, finish, and production quality that suit you.</p>
-    </article>
-  </div>
-
-  <div class="control-result">
-    <div class="scattered-stack" aria-label="Example books selected from different editions">
-      <div class="mono">EXAMPLE: AVAILABLE NOW + THE ROADMAP</div>
-      <span><b>Genesis</b><small>KJV · AVAILABLE</small></span>
-      <span><b>Isaiah</b><small>WEB · COMING SOON</small></span>
-      <span><b>Wisdom of Solomon</b><small>BRENTON · COMING SOON</small></span>
-      <span><b>Book of Tobit</b><small>DOUAY–RHEIMS · COMING SOON</small></span>
-      <span><b>Book of Jubilees</b><small>IN THE WORKS</small></span>
-      <span><b>First Book of Enoch</b><small>IN THE WORKS</small></span>
-    </div>
-    <div class="control-arrow">→</div>
-    <div class="one-edition"><span class="mono">EXPORT SUMMARY</span><strong>1 complete edition</strong><small>6 BOOKS · MIXED SOURCES · PRINT + EBOOK</small></div>
-    <div class="result-copy"><div class="eyebrow">More than a selection</div><h3>Control the collection and the object.</h3><p>Add books. Remove books. Mix available sources. Rearrange everything. Export it again whenever your edition changes.</p><%= link_to "Build yours →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %></div>
-  </div>
 </section>
 
 <section class="home-section">
@@ -189,7 +130,7 @@
   <div class="fork-map" aria-label="An example showing one Bible forked into new editions">
     <article class="fork-card fork-original">
       <span class="mono">ORIGINAL</span>
-      <strong>The Open Canon</strong>
+      <strong>Gospels &amp; Psalms</strong>
       <small>12 books · by Maya</small>
     </article>
     <div class="fork-connector"><span>⑂</span><b>FORK</b></div>
@@ -245,37 +186,6 @@
     </article>
   </div>
   <div class="audience-cta"><p>Start with one purpose. Build the exact edition it needs.</p><%= link_to "Make an edition →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-ink" %></div>
-</section>
-
-<section class="parallel-section">
-  <div class="parallel-copy">
-    <span class="coming-badge">COMING SOON</span>
-    <div class="eyebrow">For parallel-text readers</div>
-    <h2>Two texts.<br>One view.</h2>
-    <p>For readers who want to see how wording changes across translations, traditions, and editions. AnyBible’s parallel reader will place the same passage side by side without making you switch books or lose your place.</p>
-    <ul>
-      <li>Compare translation choices line by line</li>
-      <li>Lead a group through two readings at once</li>
-      <li>Build clearer academic and personal study notes</li>
-    </ul>
-    <%= link_to "Build with KJV now →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
-  </div>
-
-  <div class="parallel-preview" aria-label="Preview of the coming side-by-side comparison reader">
-    <div class="parallel-toolbar"><span class="mono">GENESIS 1</span><strong>PARALLEL READER</strong><span class="status-chip">PREVIEW</span></div>
-    <article>
-      <header><span>AVAILABLE NOW</span><strong>King James Version</strong></header>
-      <p><b>1</b> In the beginning God created the heaven and the earth.</p>
-      <p><b>2</b> And the earth was without form, and void...</p>
-    </article>
-    <div class="parallel-divider">⇄</div>
-    <article class="parallel-future">
-      <header><span>COMING SOON</span><strong>Geneva Bible</strong></header>
-      <p><b>1</b> In the beginning God created the heaven and the earth.</p>
-      <p><b>2</b> And the earth was without form and void...</p>
-    </article>
-    <footer><span>SCROLL TOGETHER</span><span>SWAP SIDES</span><span>CHOOSE EDITIONS</span></footer>
-  </div>
 </section>
 
 <section class="open-source-callout">

@@ -8,7 +8,7 @@
       <div class="eyebrow">Edition details</div>
       <div class="field">
         <%= form.label :title %>
-        <%= form.text_field :title, required: true, maxlength: 100, placeholder: "The Open Canon" %>
+        <%= form.text_field :title, required: true, maxlength: 100, placeholder: "Gospels & Psalms" %>
       </div>
       <div class="field">
         <%= form.label :description, "A note to readers" %>
@@ -60,7 +60,7 @@
         <% end %>
       </div>
 
-      <div class="selected-books-heading"><span class="eyebrow">Your Bible</span><strong>Selected books</strong></div>
+      <div class="selected-books-heading"><span class="eyebrow">Your edition</span><strong>Selected books</strong></div>
       <div class="book-queue" data-composer-target="list">
         <%= form.fields_for :bible_books do |book_form| %>
           <%= render "book_fields", form: book_form %>
@@ -75,7 +75,7 @@
 
       <div class="composer-footer">
         <% if bible.persisted? %><%= link_to "Preview edition", bible_path(bible), class: "text-link" %><% else %><span></span><% end %>
-        <%= form.submit bible.persisted? ? "Save changes" : "Create Bible", class: "button button-primary" %>
+        <%= form.submit bible.persisted? ? "Save changes" : "Create Edition", class: "button button-primary" %>
       </div>
     </section>
   </div>

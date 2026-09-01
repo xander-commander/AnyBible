@@ -1,7 +1,7 @@
 class LibraryText < ApplicationRecord
   COLLECTIONS = {
     "Bible versions" => "bible_versions",
-    "Expanded canon & deuterocanon" => "expanded_canon",
+    "Additional ancient collections" => "expanded_canon",
     "Early church library" => "early_church",
     "Apocalypses" => "apocalypses",
     "Testaments" => "testaments",

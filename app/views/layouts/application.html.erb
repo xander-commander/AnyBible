@@ -57,7 +57,7 @@
             </div>
           </details>
           <%= link_to "Profile", edit_user_registration_path, class: ("nav-current" if current_page?(edit_user_registration_path)), aria: { current: ("page" if current_page?(edit_user_registration_path)) } %>
-          <%= link_to "New Bible", new_bible_path, class: "button button-small button-ink" %>
+          <%= link_to "New Edition", new_bible_path, class: "button button-small button-ink" %>
           <%= render "shared/theme_toggle" %>
           <%= button_to "Log out", destroy_user_session_path, method: :delete, class: "nav-button" %>
         <% else %>
@@ -82,7 +82,7 @@
 
     <footer class="site-footer">
       <div class="footer-wordmark">AnyBible</div>
-      <p>Make a canon. Make it yours. Share the source.</p>
+      <p>Choose the books. Create your edition. Share the source.</p>
       <div class="footer-legal"><%= link_to "Terms of Service", terms_path %><%= link_to "Privacy Policy", privacy_path %></div>
     </footer>
   </body>
