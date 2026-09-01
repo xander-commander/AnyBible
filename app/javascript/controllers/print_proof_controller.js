@@ -149,7 +149,6 @@ export default class extends Controller {
   }
 
   get selectedFinish() {
-    if (this.selectedBinding === "linen_wrap") return "matte"
     return this.finishTargets.find(input => input.checked)?.value || "matte"
   }
 
@@ -207,20 +206,18 @@ export default class extends Controller {
 
   syncBindingOptions() {
     const linenWrap = this.selectedBinding === "linen_wrap"
-    const matte = this.finishTargets.find(input => input.value === "matte")
     const navy = this.colorTargets.find(input => input.value === "navy")
     const gold = this.foilTargets.find(input => input.value === "gold")
 
     this.colorGroupTargets.forEach(group => { group.hidden = !linenWrap })
     this.foilGroupTargets.forEach(group => { group.hidden = !linenWrap })
-    this.finishGroupTargets.forEach(group => { group.hidden = linenWrap })
+    this.finishGroupTargets.forEach(group => { group.hidden = false })
     this.colorTargets.forEach(input => { input.disabled = !linenWrap })
     this.foilTargets.forEach(input => { input.disabled = !linenWrap })
     if (this.hasFoilTitleTarget) this.foilTitleTarget.disabled = !linenWrap
     if (this.hasFoilAuthorTarget) this.foilAuthorTarget.disabled = !linenWrap
-    this.finishTargets.forEach(input => { input.disabled = linenWrap })
+    this.finishTargets.forEach(input => { input.disabled = false })
 
-    if (linenWrap && matte) matte.checked = true
     if (!linenWrap && navy) navy.checked = true
     if (!linenWrap && gold) gold.checked = true
   }

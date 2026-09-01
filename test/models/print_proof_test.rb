@@ -44,11 +44,12 @@ class PrintProofTest < ActiveSupport::TestCase
     assert_match(/Glossy/, paperback.product_name)
   end
 
-  test "linen wrap uses its fixed matte-compatible finish" do
+  test "linen wrap cover finish applies to the dust jacket package" do
     linen = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "linen_wrap", cover_color: "navy", cover_finish: "glossy")
 
-    assert_not linen.valid?
-    assert_includes linen.errors[:cover_finish], "must be Matte for Hardcover Linen Wrap"
+    assert linen.valid?
+    assert_equal "0600X0900.BW.STD.LW.060UC444.GNG", linen.pod_package_id
+    assert_match(/Gold foil/, linen.product_name)
   end
 
   test "linen and foil colors both determine the print package" do

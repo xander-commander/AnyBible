@@ -50,7 +50,6 @@ class PrintProofsController < ApplicationController
     raise Lulu::Client::Error, "A print proof with an active or paid checkout cannot be regenerated." if @proof.stripe_checkout_session_id.present? || @proof.paid?
     attributes = proof_params
     if attributes[:binding_type] == "linen_wrap"
-      attributes[:cover_finish] = PrintProof::DEFAULT_COVER_FINISH
       attributes[:foil_stamp_title] = PrintProof.normalize_foil_text(attributes[:foil_stamp_title].presence || @bible.title)
       attributes[:foil_stamp_author] = PrintProof.normalize_foil_text(attributes[:foil_stamp_author])
     else

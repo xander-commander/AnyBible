@@ -48,7 +48,6 @@ class PrintProof < ApplicationRecord
   validates :foil_stamp_title, :foil_stamp_author, length: { maximum: FOIL_STAMP_MAX_LENGTH }
   validates :pod_package_id, presence: true
   validate :page_count_meets_binding_minimum
-  validate :cover_finish_supported_by_binding
   validate :foil_stamp_total_length
   validates :status, inclusion: { in: STATUSES }
   validates :lulu_cost_cents, :lulu_print_cost_cents, :marked_up_print_price_cents, :retail_price_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
@@ -70,10 +69,9 @@ class PrintProof < ApplicationRecord
     when "paperback" then "0600X0900.BW.STD.PB.#{paper_code}.#{finish_code}XX"
     when "casewrap" then "0600X0900.BW.STD.CW.#{paper_code}.#{finish_code}XX"
     when "linen_wrap"
-      raise ArgumentError, "Linen Wrap does not support a separate glossy finish" unless cover_finish.to_s == DEFAULT_COVER_FINISH
       linen_code = LINEN_CODES.fetch(cover_color.to_s) { raise ArgumentError, "Unsupported linen color" }
       foil_code = FOIL_COLORS.fetch(foil_color.to_s) { raise ArgumentError, "Unsupported foil color" }.fetch(:code)
-      suffix = "M#{linen_code}#{foil_code}"
+      suffix = "#{finish_code}#{linen_code}#{foil_code}"
       "0600X0900.BW.STD.LW.#{paper_code}.#{suffix}"
     else
       raise ArgumentError, "Unsupported binding"
@@ -133,11 +131,6 @@ class PrintProof < ApplicationRecord
   def page_count_meets_binding_minimum
     return if page_count.blank? || !BINDINGS.key?(binding_type)
     errors.add(:page_count, "must be at least #{minimum_pages} for #{BINDINGS.fetch(binding_type).fetch(:label)}") if page_count < minimum_pages
-  end
-
-  def cover_finish_supported_by_binding
-    return unless binding_type == "linen_wrap" && cover_finish != DEFAULT_COVER_FINISH
-    errors.add(:cover_finish, "must be Matte for Hardcover Linen Wrap")
   end
 
   def foil_stamp_total_length
