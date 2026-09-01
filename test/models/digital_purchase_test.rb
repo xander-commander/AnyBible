@@ -17,6 +17,6 @@ class DigitalPurchaseTest < ActiveSupport::TestCase
 
   test "temporary prices are set in cents" do
     assert_equal 999, DigitalPurchase::PRICES.fetch("pdf")
-    assert_equal 799, DigitalPurchase::PRICES.fetch("epub")
+    assert_equal 999, DigitalPurchase::PRICES.fetch("epub")
   end
 end

@@ -17,12 +17,13 @@ module Payments
     end
 
     def create_or_resume(existing_session_id = nil)
-      validate_configuration!
+      validate_configuration!(allow_legacy_price: existing_session_id.present?)
       Stripe.api_key = ENV.fetch("STRIPE_SECRET_KEY")
       if existing_session_id.present?
         existing_session = Stripe::Checkout::Session.retrieve(existing_session_id)
         return existing_session if existing_session.status == "open"
         raise ConfigurationError, "This payment is already processing." if existing_session.status == "complete"
+        @purchase.update!(price_cents: DigitalPurchase::PRICES.fetch(@purchase.file_type))
       end
 
       Stripe::Checkout::Session.create(
@@ -42,10 +43,12 @@ module Payments
 
     private
 
-    def validate_configuration!
+    def validate_configuration!(allow_legacy_price: false)
       raise ConfigurationError, "Stripe test payments are not configured yet." unless self.class.configured?
       raise ConfigurationError, "Use a Stripe test secret key while Lulu is in sandbox mode." if Lulu::Client.environment == "sandbox" && !self.class.test_mode?
-      raise ConfigurationError, "Choose a supported digital format." unless DigitalPurchase::PRICES[@purchase.file_type] == @purchase.price_cents
+      current_price = DigitalPurchase::PRICES[@purchase.file_type]
+      valid_price = current_price == @purchase.price_cents || (allow_legacy_price && @purchase.price_cents.to_i.positive?)
+      raise ConfigurationError, "Choose a supported digital format." unless valid_price
     end
 
     def metadata

@@ -98,7 +98,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select ".export-panel", text: /Print PDF/, count: 0
     assert_select "a[data-export-target='epubButton'][href='#{new_user_session_path}']" do
-      assert_select "strong", "Purchase EPUB · $7.99"
+      assert_select "strong", "Purchase EPUB · $9.99"
     end
     assert_select ".export-panel [data-action='export#pdf']", count: 0
     assert_select ".export-panel [data-action='export#epub']", count: 0
@@ -143,7 +143,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#print-proof']", minimum: 2
     assert_select ".reader-actions a[href='#print-proof']", "Order print copy"
     assert_select ".export-panel form[action='#{bible_digital_purchases_path(bibles(:public_bible))}'] button[data-export-target='pdfButton']", /Purchase PDF.*\$9\.99/
-    assert_select ".export-panel form[action='#{bible_digital_purchases_path(bibles(:public_bible))}'] button[data-export-target='epubButton']", /Purchase EPUB.*\$7\.99/
+    assert_select ".export-panel form[action='#{bible_digital_purchases_path(bibles(:public_bible))}'] button[data-export-target='epubButton']", /Purchase EPUB.*\$9\.99/
     assert_select ".export-panel a.print-order-link[href='#print-proof']", "Purchase physical copy →"
     assert_select ".export-panel .print-readiness[hidden]", count: 1
     assert_select ".export-panel", text: /Lulu print readiness/, count: 0
@@ -168,7 +168,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "button[data-export-target='pdfButton'][data-action='export#pdf']" do
       assert_select "strong", "Download PDF"
     end
-    assert_select "form button[data-export-target='epubButton']", /Purchase EPUB.*\$7\.99/
+    assert_select "form button[data-export-target='epubButton']", /Purchase EPUB.*\$9\.99/
     assert_select "[data-action='export#epub']", count: 0
   end
 

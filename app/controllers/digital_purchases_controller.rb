@@ -14,7 +14,8 @@ class DigitalPurchasesController < ApplicationController
       return
     end
 
-    purchase.assign_attributes(price_cents: price_cents, currency: "USD", status: "pending")
+    purchase.assign_attributes(currency: "USD", status: "pending")
+    purchase.price_cents = price_cents if purchase.new_record? || purchase.stripe_checkout_session_id.blank?
     purchase.save!
     purchase.with_lock do
       session = Payments::DigitalStripeCheckout.new(

@@ -1,6 +1,6 @@
 class DigitalPurchase < ApplicationRecord
   FILE_TYPES = %w[pdf epub].freeze
-  PRICES = { "pdf" => 999, "epub" => 799 }.freeze
+  PRICES = { "pdf" => 999, "epub" => 999 }.freeze
   STATUSES = %w[pending paid].freeze
   TAX_CODE = "txcd_10302000".freeze
 

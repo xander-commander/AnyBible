@@ -40,4 +40,39 @@ class Payments::DigitalStripeCheckoutTest < ActiveSupport::TestCase
     ENV["STRIPE_SECRET_KEY"] = old_secret
     ENV["STRIPE_WEBHOOK_SECRET"] = old_webhook
   end
+
+  test "an expired checkout adopts the current format price before replacement" do
+    purchase = DigitalPurchase.create!(
+      user: users(:two), bible: bibles(:public_bible), file_type: "epub",
+      price_cents: 799, currency: "USD", stripe_checkout_session_id: "cs_test_old_epub"
+    )
+    expired = Struct.new(:status).new("expired")
+    replacement = Struct.new(:id, :url).new("cs_test_new_epub", "https://checkout.stripe.test/new-epub")
+    captured = nil
+    original_retrieve = Stripe::Checkout::Session.method(:retrieve)
+    original_create = Stripe::Checkout::Session.method(:create)
+    Stripe::Checkout::Session.define_singleton_method(:retrieve) { |_session_id| expired }
+    Stripe::Checkout::Session.define_singleton_method(:create) do |attributes|
+      captured = attributes
+      replacement
+    end
+    old_secret = ENV["STRIPE_SECRET_KEY"]
+    old_webhook = ENV["STRIPE_WEBHOOK_SECRET"]
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_anybible"
+    ENV["STRIPE_WEBHOOK_SECRET"] = "whsec_anybible"
+    checkout = Payments::DigitalStripeCheckout.new(
+      purchase: purchase,
+      success_url: "https://example.com/success",
+      cancel_url: "https://example.com/cancel"
+    )
+
+    assert_equal replacement, checkout.create_or_resume(purchase.stripe_checkout_session_id)
+    assert_equal 999, purchase.reload.price_cents
+    assert_equal 999, captured.dig(:line_items, 0, :price_data, :unit_amount)
+  ensure
+    Stripe::Checkout::Session.define_singleton_method(:retrieve, original_retrieve) if original_retrieve
+    Stripe::Checkout::Session.define_singleton_method(:create, original_create) if original_create
+    ENV["STRIPE_SECRET_KEY"] = old_secret
+    ENV["STRIPE_WEBHOOK_SECRET"] = old_webhook
+  end
 end
