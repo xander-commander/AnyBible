@@ -1,13 +1,13 @@
-<% content_for :title, "AnyBible — build custom Bibles" %>
+<% content_for :title, "AnyBible — build custom Scripture editions" %>
 
 <section class="hero-grid">
   <div class="hero-copy">
     <div class="eyebrow"><span class="status-dot"></span> The library is open</div>
-    <h1>Build a Bible<br>that is <em>yours.</em></h1>
+    <h1>Build an edition<br>that is <em>yours.</em></h1>
     <p class="hero-lede">We put the power of the Word of God in your hands. <strong>Read the way you want to read.</strong></p>
     <p class="hero-support">Choose the books. Mix the versions. Arrange your reading order. Then read it, share it, let someone else fork it into something new, or print it.</p>
     <div class="hero-actions">
-      <%= link_to "Start your Bible →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
+      <%= link_to "Start your edition →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
       <%= link_to "Browse the library", explore_bibles_path, class: "text-link" %>
     </div>
     <div class="privacy-note"><span>◉</span> Your edition is assembled in your browser.</div>
@@ -26,7 +26,7 @@
 </section>
 
 <section class="manifesto-strip" aria-label="How AnyBible works">
-  <div><span>01</span><strong>Read</strong><p>Read every Bible you create or fork for free.</p></div>
+  <div><span>01</span><strong>Read</strong><p>Read every edition you create or fork for free.</p></div>
   <div><span>02</span><strong>Share</strong><p>Send one link or invite someone to fork it.</p></div>
   <div><span>03</span><strong>Export</strong><p>Download your edition as PDF or EPUB.</p></div>
   <div><span>04</span><strong>Print</strong><p>Prepare the finished edition for production.</p></div>
@@ -96,8 +96,8 @@
 
 <section class="home-section">
   <div class="section-heading">
-    <div><div class="eyebrow">From the community</div><h2>No two Bibles<br>need be alike.</h2></div>
-    <%= link_to "See every shared Bible →", explore_bibles_path, class: "text-link" %>
+    <div><div class="eyebrow">From the community</div><h2>No two editions<br>need be alike.</h2></div>
+    <%= link_to "See every shared edition →", explore_bibles_path, class: "text-link" %>
   </div>
 
   <% if @featured_bibles.any? %>
@@ -108,7 +108,7 @@
     <div class="empty-poster">
       <span class="mono">LIBRARY STATUS: WIDE OPEN</span>
       <h3>The first shelf is waiting.</h3>
-      <p>Create a Bible and it will show up here for other readers to discover and remix.</p>
+      <p>Create an edition and it will show up here for other readers to discover and remix.</p>
       <%= link_to "Make the first one", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
     </div>
   <% end %>
@@ -118,7 +118,7 @@
   <div class="remix-copy">
     <div class="eyebrow">Share / fork / keep going</div>
     <h2>One edition can<br>start a hundred.</h2>
-    <p>Share its link whenever your Bible is ready to travel. Anyone can read it, export it, or fork the whole structure into a new edition—without changing your original.</p>
+    <p>Share its link whenever your edition is ready to travel. Anyone can read it, export it, or fork the whole structure into a new edition—without changing your original.</p>
     <ul class="feature-checks">
       <li><span>01</span> Share one stable link</li>
       <li><span>02</span> Fork every book and version in order</li>
@@ -127,7 +127,7 @@
     <%= link_to "Explore editions to fork →", explore_bibles_path, class: "button button-primary" %>
   </div>
 
-  <div class="fork-map" aria-label="An example showing one Bible forked into new editions">
+  <div class="fork-map" aria-label="An example showing one edition forked into new editions">
     <article class="fork-card fork-original">
       <span class="mono">ORIGINAL</span>
       <strong>Gospels &amp; Psalms</strong>
@@ -136,7 +136,7 @@
     <div class="fork-connector"><span>⑂</span><b>FORK</b></div>
     <article class="fork-card fork-one">
       <span class="mono">REMIX</span>
-      <strong>Community Study Bible</strong>
+      <strong>Community Study Edition</strong>
       <small>16 books · by Jonah</small>
     </article>
     <div class="fork-connector fork-connector-two"><span>⑂</span><b>FORK</b></div>
@@ -191,5 +191,5 @@
 <section class="open-source-callout">
   <div class="giant-asterisk">*</div>
   <div><div class="eyebrow">A living library</div><h2>Ideas get better<br>when they can be forked.</h2></div>
-  <p>Every shared Bible keeps a visible trail back to the edition that inspired it. Borrow the structure, change the versions, add the books you think were missing.</p>
+  <p>Every shared edition keeps a visible trail back to the edition that inspired it. Borrow the structure, change the versions, and shape a collection for a new reading purpose.</p>
 </section>

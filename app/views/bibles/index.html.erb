@@ -1,8 +1,8 @@
 <% content_for :title, "Library — AnyBible" %>
 <section class="page-shell">
   <div class="page-heading">
-    <div><div class="eyebrow">Your AnyBible library</div><h1>Library</h1><p>Manage your Bibles, then read, share, export, print, and keep remixing.</p></div>
-    <%= link_to "+ New Bible", new_bible_path, class: "button button-primary" %>
+    <div><div class="eyebrow">Your AnyBible library</div><h1>Library</h1><p>Manage your editions, then read, share, export, print, and keep remixing.</p></div>
+    <%= link_to "+ New Edition", new_bible_path, class: "button button-primary" %>
   </div>
 
   <% if @bibles.any? %>
@@ -24,6 +24,6 @@
       <% end %>
     </div>
   <% else %>
-    <div class="empty-poster"><span class="mono">SHELF 00</span><h3>You have a blank shelf.</h3><p>Start with a title, then drop in the books you have been formatting.</p><%= link_to "Create your first Bible", new_bible_path, class: "button button-primary" %></div>
+    <div class="empty-poster"><span class="mono">SHELF 00</span><h3>You have a blank shelf.</h3><p>Start with a title, then choose books from the available library.</p><%= link_to "Create your first edition", new_bible_path, class: "button button-primary" %></div>
   <% end %>
 </section>

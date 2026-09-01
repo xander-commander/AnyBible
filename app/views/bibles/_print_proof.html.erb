@@ -140,7 +140,7 @@
         <% if proof.quoted? %>
           <% total_label = number_to_currency(proof.retail_price, unit: "#{proof.currency} ") %>
           <div class="print-order-total">
-            <div><span class="eyebrow">Subtotal · one custom copy</span><strong><%= total_label %></strong><small>Custom Bible: <%= number_to_currency(proof.marked_up_print_price, unit: "#{proof.currency} ") %> · Shipping and handling (50 states): <%= number_to_currency(proof.shipping_and_fees, unit: "#{proof.currency} ") %>. Stripe calculates applicable retail sales tax separately during checkout.</small></div>
+            <div><span class="eyebrow">Subtotal · one custom copy</span><strong><%= total_label %></strong><small>Printed edition: <%= number_to_currency(proof.marked_up_print_price, unit: "#{proof.currency} ") %> · Shipping and handling (50 states): <%= number_to_currency(proof.shipping_and_fees, unit: "#{proof.currency} ") %>. Stripe calculates applicable retail sales tax separately during checkout.</small></div>
             <% if Payments::StripeCheckout.configured? %>
               <%= button_to "Continue to Stripe · #{total_label} + tax", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary", data: { turbo_confirm: "Continue to Stripe’s test checkout? Stripe will calculate applicable sales tax on top of the #{total_label} subtotal. A successful test payment will create the sandbox print order." } %>
             <% else %>

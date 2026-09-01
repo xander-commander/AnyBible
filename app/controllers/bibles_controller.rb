@@ -36,7 +36,7 @@ class BiblesController < ApplicationController
     normalize_positions
     require_a_book
     if @bible.errors.empty? && @bible.save
-      notice = @bible.public? ? "Your Bible is ready to read, share, export, or print." : "Your private Bible is ready to read, export, or print."
+      notice = @bible.public? ? "Your edition is ready to read, share, export, or print." : "Your private edition is ready to read, export, or print."
       redirect_to bible_path(@bible), notice: notice
     else
       load_library
