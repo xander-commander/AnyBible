@@ -93,6 +93,15 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "width" => 1035.0, "height" => 774.0, "unit" => "pt" }, dimensions)
   end
 
+  test "cover spine grows with final page count" do
+    thin_spine = Lulu::UsTradeTemplate.spine_width_points(84, "linen_wrap")
+    medium_spine = Lulu::UsTradeTemplate.spine_width_points(334, "linen_wrap")
+    thick_spine = Lulu::UsTradeTemplate.spine_width_points(778, "linen_wrap")
+
+    assert_operator medium_spine, :>, thin_spine
+    assert_operator thick_spine, :>, medium_spine
+  end
+
   test "customer errors never identify the production provider" do
     error = Lulu::Client::Error.new("Lulu rejected the request")
 

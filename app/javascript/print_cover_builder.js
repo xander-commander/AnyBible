@@ -56,10 +56,11 @@ export class PrintCoverBuilder {
     const titleLines = fitCoverTitle(displayTitle, semibold, panelWidth - safeInset * 2, titleSize)
     const titleGlyphHeight = semibold.heightAtSize(titleSize, { descender: false })
     const titleBlockHeight = titleGlyphHeight + (titleLines.length - 1) * titleLineHeight
-    // Source Serif's visible glyph box sits slightly below its nominal line box.
-    // Lift the baseline by one-sixth of the type size so the printed title—not
-    // merely its PDF text coordinates—is optically centered in the panel.
-    let titleY = panelY + (panelHeight - titleBlockHeight) / 2 + titleSize / 6 + (titleLines.length - 1) * titleLineHeight
+    // Place the visible center of the title two-thirds of the way up the front
+    // panel. Source Serif's glyph box sits slightly below its nominal line box,
+    // so the baseline receives a small optical lift.
+    const titleCenterY = panelY + panelHeight * (2 / 3)
+    let titleY = titleCenterY - titleBlockHeight / 2 + titleSize / 6 + (titleLines.length - 1) * titleLineHeight
     titleLines.forEach(line => {
       const titleWidth = semibold.widthOfTextAtSize(line, titleSize)
       page.drawText(line, {
@@ -71,13 +72,18 @@ export class PrintCoverBuilder {
       })
       titleY -= titleLineHeight
     })
-    const spineTitleSize = Math.min(13, Math.max(7, spineWidth * 0.48))
     const spineTitle = displayTitle.toUpperCase()
+    const availableSpineLength = panelHeight - 120
+    const widthAtOnePoint = regular.widthOfTextAtSize(spineTitle, 1)
+    const sizeThatFitsLength = widthAtOnePoint > 0 ? availableSpineLength / widthAtOnePoint : 34
+    const sizeForSpineWidth = Math.min(34, Math.max(7, spineWidth * 0.4))
+    const spineTitleSize = Math.min(sizeForSpineWidth, sizeThatFitsLength)
     const spineTitleWidth = regular.widthOfTextAtSize(spineTitle, spineTitleSize)
     const spineTitleHeight = regular.heightAtSize(spineTitleSize, { descender: false })
-    if (spineTitleWidth < trim.height - 120) {
+    const spineOpticalCorrection = spineTitleSize * (2.25 / 13)
+    if (spineTitleSize >= 7 && spineTitleWidth <= availableSpineLength) {
       page.drawText(spineTitle, {
-        x: spineX + spineWidth / 2 + spineTitleHeight / 2 - 2.25,
+        x: spineX + spineWidth / 2 + spineTitleHeight / 2 - spineOpticalCorrection,
         y: panelY + (panelHeight - spineTitleWidth) / 2,
         size: spineTitleSize,
         font: regular,

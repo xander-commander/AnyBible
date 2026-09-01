@@ -31,16 +31,25 @@ module Lulu
       HARDCOVER_SPINE_WIDTHS.find { |maximum, _| page_count <= maximum }&.last || 2.125
     end
 
+    def spine_width_points(page_count, binding_type)
+      inches = if binding_type == "paperback"
+        (page_count / 444.0) + 0.06
+      else
+        hardcover_spine_width(page_count)
+      end
+      inches * POINTS_PER_INCH
+    end
+
     def cover_dimensions(page_count, binding_type)
       case binding_type
       when "paperback"
-        spine_width = ((page_count / 444.0) + 0.06) * POINTS_PER_INCH
+        spine_width = spine_width_points(page_count, binding_type)
         { "width" => (TRIM_WIDTH * 2 + PAPERBACK_BLEED * 2 + spine_width).round(3), "height" => (TRIM_HEIGHT + PAPERBACK_BLEED * 2).to_f, "unit" => "pt" }
       when "casewrap"
-        spine_width = hardcover_spine_width(page_count) * POINTS_PER_INCH
+        spine_width = spine_width_points(page_count, binding_type)
         { "width" => (CASEWRAP_WRAP * 2 + HARDCOVER_PANEL_WIDTH * 2 + spine_width).round(3), "height" => (HARDCOVER_PANEL_HEIGHT + CASEWRAP_WRAP * 2).to_f, "unit" => "pt" }
       else
-        spine_width = hardcover_spine_width(page_count) * POINTS_PER_INCH
+        spine_width = spine_width_points(page_count, binding_type)
         width = DUST_JACKET_OUTER_BLEED * 2 + DUST_JACKET_FLAP_SECTION_WIDTH * 2 + DUST_JACKET_PANEL_WIDTH * 2 + spine_width
         { "width" => width.round(3), "height" => (DUST_JACKET_PANEL_HEIGHT + DUST_JACKET_OUTER_BLEED * 2).to_f, "unit" => "pt" }
       end

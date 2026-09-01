@@ -64,8 +64,12 @@
   <% end %>
 
   <% if proof&.interior&.attached? && proof.cover.attached? %>
-    <div class="print-proof-preview" aria-label="Cover preview for <%= bible.title %>">
-      <div class="print-cover-spread cover-color-<%= proof.cover_color %> binding-<%= proof.binding_type %>" data-print-proof-target="preview">
+    <% preview_spine_points = Lulu::UsTradeTemplate.spine_width_points(proof.page_count, proof.binding_type) %>
+    <% preview_panel_points = proof.binding_type == "paperback" ? Lulu::UsTradeTemplate::TRIM_WIDTH : Lulu::UsTradeTemplate::HARDCOVER_PANEL_WIDTH %>
+    <% preview_spine_percentage = (preview_spine_points / (preview_panel_points * 2 + preview_spine_points) * 100).round(3) %>
+    <% preview_spine_font_rem = [[0.65 * (preview_spine_points / 36.0), 0.45].max, 1.7].min.round(3) %>
+    <div class="print-proof-preview" id="print-cover-preview" aria-label="Cover preview for <%= bible.title %>">
+      <div class="print-cover-spread cover-color-<%= proof.cover_color %> binding-<%= proof.binding_type %>" style="--proof-spine-width: <%= preview_spine_percentage %>%; --proof-spine-font-size: <%= preview_spine_font_rem %>rem" data-print-proof-target="preview">
         <div class="print-cover-back" aria-label="Blank back cover"></div>
         <div class="print-cover-spine"><span><%= bible.title %></span></div>
         <div class="print-cover-front"><strong><%= bible.title %></strong></div>
