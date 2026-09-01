@@ -61,6 +61,8 @@ APP_HOST=https://anybible.onrender.com
 
 Create a Stripe webhook endpoint for `https://anybible.onrender.com/stripe/webhook` and subscribe it to `checkout.session.completed`. The default markup is 250% when `PRINT_MARKUP_PERCENT` is absent, making the custom Bible price 3.5 times Lulu's print-production line item. Lulu's remaining quoted shipping, fulfillment, taxes, and fees are added afterward without the product markup. AnyBible calculates the complete retail price on the server and sends only that saved amount to Stripe.
 
+Stripe Tax is enabled for Checkout with Stripe's specific Bible product tax code (`txcd_35010410`). AnyBible creates the Checkout customer from the validated contiguous-US delivery address so tax uses the same destination as the Lulu quote. Configure AnyBible's head-office address and applicable test or live tax registrations under Stripe Dashboard → Tax before checkout; the webhook records both Stripe's calculated tax and the final charged total.
+
 ## Verification
 
 ```sh

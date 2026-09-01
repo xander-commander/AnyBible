@@ -105,9 +105,9 @@
         <% if proof.quoted? %>
           <% total_label = number_to_currency(proof.retail_price, unit: "#{proof.currency} ") %>
           <div class="print-order-total">
-            <div><span class="eyebrow">Your total · one custom copy</span><strong><%= total_label %></strong><small>Custom Bible: <%= number_to_currency(proof.marked_up_print_price, unit: "#{proof.currency} ") %> · Shipping, fulfillment, and quoted taxes/fees: <%= number_to_currency(proof.shipping_and_fees, unit: "#{proof.currency} ") %>. These delivery charges are added after the product markup.</small></div>
+            <div><span class="eyebrow">Subtotal · one custom copy</span><strong><%= total_label %></strong><small>Custom Bible: <%= number_to_currency(proof.marked_up_print_price, unit: "#{proof.currency} ") %> · Shipping, fulfillment, and quoted fees: <%= number_to_currency(proof.shipping_and_fees, unit: "#{proof.currency} ") %>. Stripe calculates applicable retail sales tax from this delivery address during checkout.</small></div>
             <% if Payments::StripeCheckout.configured? %>
-              <%= button_to "Pay #{total_label} with Stripe", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary", data: { turbo_confirm: "Continue to Stripe’s test checkout for #{total_label}? A successful test payment will create the Lulu sandbox print job." } %>
+              <%= button_to "Continue to Stripe · #{total_label} + tax", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary", data: { turbo_confirm: "Continue to Stripe’s test checkout? Stripe will calculate applicable sales tax on top of the #{total_label} subtotal. A successful test payment will create the Lulu sandbox print job." } %>
             <% else %>
               <button class="button button-primary" disabled>Stripe test setup needed</button>
             <% end %>

@@ -28,6 +28,8 @@ class PrintProof < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :lulu_cost_cents, :lulu_print_cost_cents, :marked_up_print_price_cents, :retail_price_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :shipping_and_fees_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :stripe_tax_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :charged_total_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :currency, inclusion: { in: %w[USD] }, allow_nil: true
   validates :markup_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 500 }, allow_nil: true
   validate :print_files_are_pdfs

@@ -9,9 +9,12 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
       id: proof.stripe_checkout_session_id,
       object: "checkout.session",
       payment_status: "paid",
-      amount_total: proof.retail_price_cents,
+      amount_subtotal: proof.marked_up_print_price_cents,
+      amount_total: proof.retail_price_cents + 123,
       currency: "usd",
       payment_intent: "pi_test_123",
+      automatic_tax: { status: "complete" },
+      total_details: { amount_shipping: proof.shipping_and_fees_cents, amount_tax: 123 },
       metadata: { print_proof_id: proof.id.to_s }
     }
 
@@ -25,6 +28,8 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert proof.reload.paid?
     assert_equal "paid", proof.status
     assert_equal "pi_test_123", proof.stripe_payment_intent_id
+    assert_equal 123, proof.stripe_tax_cents
+    assert_equal proof.retail_price_cents + 123, proof.charged_total_cents
   end
 
   test "a mismatched checkout amount is rejected and not fulfilled" do
@@ -33,9 +38,12 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
       id: proof.stripe_checkout_session_id,
       object: "checkout.session",
       payment_status: "paid",
+      amount_subtotal: 1,
       amount_total: 1,
       currency: "usd",
       payment_intent: "pi_test_bad",
+      automatic_tax: { status: "complete" },
+      total_details: { amount_shipping: proof.shipping_and_fees_cents, amount_tax: 0 },
       metadata: { print_proof_id: proof.id.to_s }
     }
 
@@ -74,6 +82,9 @@ class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
       shipping_address: { "country_code" => "US" },
       quoted_cost: { "total_cost_incl_tax" => "12.34" },
       lulu_cost_cents: 1234,
+      lulu_print_cost_cents: 800,
+      marked_up_print_price_cents: 1400,
+      shipping_and_fees_cents: 205,
       retail_price_cents: 1605,
       currency: "USD",
       markup_percent: 30,

@@ -94,6 +94,9 @@ class PrintProofsController < ApplicationController
       markup_percent: price.markup_percent,
       stripe_checkout_session_id: nil,
       stripe_payment_intent_id: nil,
+      stripe_customer_id: nil,
+      stripe_tax_cents: nil,
+      charged_total_cents: nil,
       paid_at: nil,
       fulfillment_error: nil
     )
@@ -169,6 +172,9 @@ class PrintProofsController < ApplicationController
       markup_percent: nil,
       stripe_checkout_session_id: nil,
       stripe_payment_intent_id: nil,
+      stripe_customer_id: nil,
+      stripe_tax_cents: nil,
+      charged_total_cents: nil,
       paid_at: nil,
       fulfillment_error: nil
     }

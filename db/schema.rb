@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_31_000400) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_31_000510) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -121,6 +121,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000400) do
     t.datetime "approved_at"
     t.bigint "bible_id", null: false
     t.string "binding_type", default: "paperback", null: false
+    t.integer "charged_total_cents"
     t.string "cover_color", default: "navy", null: false
     t.datetime "created_at", null: false
     t.string "currency"
@@ -139,7 +140,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000400) do
     t.integer "shipping_and_fees_cents"
     t.string "status", default: "draft", null: false
     t.string "stripe_checkout_session_id"
+    t.string "stripe_customer_id"
     t.string "stripe_payment_intent_id"
+    t.integer "stripe_tax_cents"
     t.datetime "updated_at", null: false
     t.index ["bible_id"], name: "index_print_proofs_on_bible_id", unique: true
     t.index ["stripe_checkout_session_id"], name: "index_print_proofs_on_stripe_checkout_session_id", unique: true
