@@ -134,6 +134,27 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#export", count: 0
   end
 
+  test "reader separates chapters and verses for continuous reading" do
+    bible = users(:one).bibles.create!(title: "Readable Edition", public: true)
+    bible.bible_books.create!(
+      title: "Romans",
+      version: "King James Version",
+      position: 0,
+      content: "ROMANS\n\nCHAPTER 1\n\n1 Paul, a servant of\n\nJesus Christ. 2 Grace to you and peace from God our Father."
+    )
+
+    get read_bible_url(bible)
+
+    assert_response :success
+    assert_select ".reading-chapter", "Chapter 1"
+    assert_select ".reading-verse", count: 2
+    assert_select ".reading-verse-number", text: "1"
+    assert_select ".reading-verse-number", text: "2"
+    assert_select ".reading-verse-text", text: /Paul, a servant of Jesus Christ/
+    assert_select ".reading-verse-text", text: /Grace to you/
+    assert_select ".reading-prose", count: 0
+  end
+
   test "owner gets prominent links to the print-order workflow" do
     sign_in users(:one)
 

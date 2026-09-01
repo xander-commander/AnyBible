@@ -42,7 +42,7 @@
         <% books.each_with_index do |book, index| %>
           <article class="reading-book" id="book-<%= book.id %>" data-reader-target="panel" data-book-id="<%= book.id %>">
             <header><span>Book <%= index + 1 %> of <%= books.size %> · <%= book.version.presence || "Custom edition" %></span><h2><%= book.title %></h2></header>
-            <% if book.readable_content.present? %><div class="reading-text"><%= simple_format(book.readable_content) %></div><% else %><div class="reading-unavailable"><strong>Reflowable reading text is being prepared.</strong><p>This book remains part of the print edition, but AnyBible will not place a PDF viewer inside your continuous reading experience.</p></div><% end %>
+            <% if book.readable_content.present? %><div class="reading-text"><%= readable_scripture_html(book.readable_content) %></div><% else %><div class="reading-unavailable"><strong>Reflowable reading text is being prepared.</strong><p>This book remains part of the print edition, but AnyBible will not place a PDF viewer inside your continuous reading experience.</p></div><% end %>
           </article>
         <% end %>
       </main>

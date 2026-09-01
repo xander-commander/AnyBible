@@ -4,6 +4,7 @@ const PAGE_WIDTH = US_TRADE_PRINT_TEMPLATE.trim.width
 const PAGE_HEIGHT = US_TRADE_PRINT_TEMPLATE.trim.height
 const BODY_SIZE = 10.5
 const BODY_LEADING = 12.15
+const VERSE_GAP = 1.5
 const VERSE_SIZE = 7.5
 const VERSE_GUTTER = 14
 const TOP_MARGIN = 44
@@ -138,7 +139,7 @@ export class PrintPdfBuilder {
       String(title || "Custom Bible"),
       `Assembled by ${creator || "AnyBible reader"}`,
       "A custom scripture edition prepared with AnyBible.com",
-      `Edition prepared ${new Date().getFullYear()}`
+      `Edition prepared ${formattedEditionDate()}`
     ]
     let y = 96
     lines.forEach((line, index) => {
@@ -223,7 +224,7 @@ export class PrintPdfBuilder {
       if (balancedEndingStart === index) {
         const ending = events.slice(index).filter(candidate => candidate.kind === "verse")
         const requiredHeight = ending.reduce(
-          (height, verse) => height + wrapText(verse.text, fonts.regular, BODY_SIZE, state.textWidth).length * BODY_LEADING,
+          (height, verse) => height + wrapText(verse.text, fonts.regular, BODY_SIZE, state.textWidth).length * BODY_LEADING + VERSE_GAP,
           0
         )
         if (requiredHeight <= usableBodyHeight() && state.y - requiredHeight < BOTTOM_MARGIN) {
@@ -311,6 +312,7 @@ export class PrintPdfBuilder {
       })
       state.y -= BODY_LEADING
     }
+    state.y -= VERSE_GAP
     return state
   }
 
@@ -444,6 +446,14 @@ export class PrintPdfBuilder {
       })
     })
   }
+}
+
+export function formattedEditionDate(date = new Date()) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric"
+  }).format(date)
 }
 
 export const marginProfileFor = pageCount => (

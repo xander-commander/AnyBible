@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { PRINT_FONT_URLS, PrintPdfBuilder, estimateEditionPages } from "print_pdf_builder"
+import { PRINT_FONT_URLS, PrintPdfBuilder, estimateEditionPages, formattedEditionDate } from "print_pdf_builder"
 import * as PDFLib from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
 
@@ -455,7 +455,7 @@ export default class extends Controller {
       zip.add(`OEBPS/${filename}`, chapterXhtml(book))
     })
 
-    zip.add("OEBPS/nav.xhtml", navXhtml(title, links.join("")))
+    zip.add("OEBPS/nav.xhtml", navXhtml(title, links.join(""), formattedEditionDate()))
     zip.add("OEBPS/content.opf", packageOpf(title, manifest.join(""), spine.join("")))
     return zip.bytes()
   }
@@ -494,7 +494,7 @@ const romanNumeral = value => {
   }).join("")
 }
 const verseParagraphs = block => {
-  const matches = Array.from(block.matchAll(/(?:^|\s)(\d{1,3})[ \t]+(?=[A-Z“‘'([])/g))
+  const matches = Array.from(block.matchAll(/(?:^|\s)(\d{1,3}(?:-\d{1,3})?)[ \t]+(?=[A-Z“‘'([])/g))
   if (!matches.length || block.slice(0, matches[0].index).trim()) return null
 
   return matches.map((match, index) => {
@@ -537,10 +537,10 @@ const bookContentXhtml = book => {
   return output.join("")
 }
 const chapterXhtml = book => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${escapeXml(book.title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head><body><article><p class="version">${escapeXml(book.version || "Custom edition")}</p><h1>${escapeXml(book.title)}</h1>${bookContentXhtml(book)}</article></body></html>`
-const navXhtml = (title, links) => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents — ${escapeXml(title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head><body><main class="contents"><p class="imprint">AnyBible.com</p><h1>${escapeXml(title)}</h1><nav epub:type="toc" role="doc-toc" aria-labelledby="contents-heading"><h2 id="contents-heading">Contents</h2><ol>${links}</ol></nav></main></body></html>`
+const navXhtml = (title, links, preparedDate) => `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents — ${escapeXml(title)}</title><link rel="stylesheet" type="text/css" href="styles.css"/></head><body><main class="contents"><p class="imprint">AnyBible.com</p><h1>${escapeXml(title)}</h1><p class="prepared">Edition prepared ${escapeXml(preparedDate)}</p><nav epub:type="toc" role="doc-toc" aria-labelledby="contents-heading"><h2 id="contents-heading">Contents</h2><ol>${links}</ol></nav></main></body></html>`
 const packageOpf = (title, manifest, spine) => `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="book-id">urn:uuid:${crypto.randomUUID()}</dc:identifier><dc:title>${escapeXml(title)}</dc:title><dc:creator id="creator">AnyBible.com</dc:creator><meta refines="#creator" property="role" scheme="marc:relators">aut</meta><dc:publisher>AnyBible.com</dc:publisher><dc:language>en</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d{3}Z$/, "Z")}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="styles.css" media-type="text/css"/>${manifest}</manifest><spine><itemref idref="nav"/>${spine}</spine></package>`
 const containerXml = `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`
-const epubCss = `body{font-family:serif;line-height:1.55;margin:8%;color:#171713}article,.contents{max-width:36em;margin:0 auto}h1{font-size:2em;line-height:1.1;margin:0 0 1.5em}.version,.imprint{font-family:sans-serif;font-size:.75em;letter-spacing:.12em;text-transform:uppercase;color:#666}.contents h1{margin-bottom:.5em}.contents h2{margin:2em 0 1em;font-size:1.15em;text-transform:uppercase;letter-spacing:.08em}.contents ol{padding:0;list-style-position:inside;border-top:1px solid #aaa}.contents li{padding:.65em 0;border-bottom:1px solid #ccc}.contents a{color:inherit;text-decoration:none}.chapter{margin:2em 0 1em;text-align:center;font-size:1.15em;text-transform:uppercase;letter-spacing:.08em}.verse{margin:.35em 0 .35em 2.6em;text-indent:-2.6em;text-align:justify}.verse-number{display:inline-block;width:1.8em;margin-right:.8em;text-align:right;text-indent:0;font-size:.72em;font-family:sans-serif;font-weight:bold;vertical-align:.15em}.verse-text{text-indent:0}p{margin:0 0 1em}`
+const epubCss = `body{font-family:serif;line-height:1.55;margin:8%;color:#171713}article,.contents{max-width:36em;margin:0 auto}h1{font-size:2em;line-height:1.1;margin:0 0 1.5em}.version,.imprint{font-family:sans-serif;font-size:.75em;letter-spacing:.12em;text-transform:uppercase;color:#666}.prepared{margin:0 0 2em;color:#666;font-size:.82em}.contents h1{margin-bottom:.5em}.contents h2{margin:2em 0 1em;font-size:1.15em;text-transform:uppercase;letter-spacing:.08em}.contents ol{padding:0;list-style-position:inside;border-top:1px solid #aaa}.contents li{padding:.65em 0;border-bottom:1px solid #ccc}.contents a{color:inherit;text-decoration:none}.chapter{margin:2em 0 1em;text-align:center;font-size:1.15em;text-transform:uppercase;letter-spacing:.08em}.verse{margin:.15em 0 .15em 2.6em;text-indent:-2.6em;text-align:justify}.verse-number{display:inline-block;width:1.8em;margin-right:.8em;text-align:right;text-indent:0;font-size:.72em;font-family:sans-serif;font-weight:bold;vertical-align:.15em}.verse-text{text-indent:0}p{margin:0 0 1em}`
 
 class StoreZip {
   constructor() { this.files = [] }
