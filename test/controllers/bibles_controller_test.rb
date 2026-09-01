@@ -159,6 +159,10 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
       assert_select "strong", "Matte"
       assert_select "strong", "Glossy"
     end
+    assert_select "fieldset.print-finish-options[hidden]", count: 0
+    assert_select "fieldset.print-cover-colors[hidden]" do
+      assert_select "legend", "Choose the linen color"
+    end
   end
 
   test "a paid digital purchase reveals only that format's download button" do

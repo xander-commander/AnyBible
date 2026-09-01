@@ -70,7 +70,10 @@ class PrintProof < ApplicationRecord
     BINDINGS.fetch(binding_type.to_s).fetch(:minimum_pages)
   end
 
-  def product_name = "6 × 9 #{BINDINGS.fetch(binding_type).fetch(:label)} · standard B&W · #{PAPERS.fetch(paper_type).fetch(:label)} · #{COVER_FINISHES.fetch(cover_finish).fetch(:label)}"
+  def product_name
+    cover_option = linen_wrap? ? "#{cover_color.titleize} linen" : "#{COVER_FINISHES.fetch(cover_finish).fetch(:label)} finish"
+    "6 × 9 #{BINDINGS.fetch(binding_type).fetch(:label)} · standard B&W · #{PAPERS.fetch(paper_type).fetch(:label)} · #{cover_option}"
+  end
   def minimum_pages = self.class.minimum_pages_for(binding_type)
   def linen_wrap? = binding_type == "linen_wrap"
 

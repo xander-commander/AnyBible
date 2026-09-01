@@ -5,7 +5,7 @@ import * as PDFLib from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
 
 export default class extends Controller {
-  static targets = ["data", "button", "status", "binding", "color", "paper", "finish", "preview"]
+  static targets = ["data", "button", "status", "binding", "color", "colorGroup", "paper", "finish", "finishGroup", "preview"]
   static values = {
     title: String,
     creator: String,
@@ -16,7 +16,7 @@ export default class extends Controller {
 
   connect() {
     this.books = JSON.parse(this.dataTarget.textContent)
-    this.syncFinishOptions()
+    this.syncBindingOptions()
   }
 
   async generate() {
@@ -132,6 +132,7 @@ export default class extends Controller {
   }
 
   get selectedColor() {
+    if (this.selectedBinding !== "linen_wrap") return "navy"
     return this.colorTargets.find(input => input.checked)?.value || "navy"
   }
 
@@ -140,23 +141,30 @@ export default class extends Controller {
   }
 
   get selectedFinish() {
+    if (this.selectedBinding === "linen_wrap") return "matte"
     return this.finishTargets.find(input => input.checked)?.value || "matte"
   }
 
   previewOptions() {
-    this.syncFinishOptions()
+    this.syncBindingOptions()
     if (this.hasPreviewTarget) {
       this.previewTarget.className = `print-cover-spread cover-color-${this.selectedColor} binding-${this.selectedBinding}`
     }
-    this.setStatus("Regenerate the proof to apply this binding, paper, cover finish, and color.")
+    this.setStatus("Regenerate the proof to apply these print options.")
   }
 
-  syncFinishOptions() {
+  syncBindingOptions() {
     const linenWrap = this.selectedBinding === "linen_wrap"
-    const glossy = this.finishTargets.find(input => input.value === "glossy")
     const matte = this.finishTargets.find(input => input.value === "matte")
-    if (glossy) glossy.disabled = linenWrap
+    const navy = this.colorTargets.find(input => input.value === "navy")
+
+    this.colorGroupTargets.forEach(group => { group.hidden = !linenWrap })
+    this.finishGroupTargets.forEach(group => { group.hidden = linenWrap })
+    this.colorTargets.forEach(input => { input.disabled = !linenWrap })
+    this.finishTargets.forEach(input => { input.disabled = linenWrap })
+
     if (linenWrap && matte) matte.checked = true
+    if (!linenWrap && navy) navy.checked = true
   }
 
   setStatus(message, error = false) {

@@ -6,6 +6,7 @@ class PrintProofTest < ActiveSupport::TestCase
 
     assert proof.valid?
     assert_equal "0600X0900.BW.STD.LW.060UC444.MRW", proof.pod_package_id
+    assert_match(/Red linen/, proof.product_name)
   end
 
   test "white uncoated paper selects Lulu's white-paper package for every binding" do

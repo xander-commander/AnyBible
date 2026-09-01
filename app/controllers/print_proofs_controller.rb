@@ -46,7 +46,13 @@ class PrintProofsController < ApplicationController
   def create
     @proof = @bible.print_proof || @bible.build_print_proof
     raise Lulu::Client::Error, "A print proof with an active or paid checkout cannot be regenerated." if @proof.stripe_checkout_session_id.present? || @proof.paid?
-    @proof.assign_attributes(proof_params.merge(status: "approved", approved_at: Time.current, shipping_address: {}, quoted_cost: {}, lulu_print_job_id: nil, **cleared_payment_attributes))
+    attributes = proof_params
+    if attributes[:binding_type] == "linen_wrap"
+      attributes[:cover_finish] = PrintProof::DEFAULT_COVER_FINISH
+    else
+      attributes[:cover_color] = PrintProof::DEFAULT_COVER_COLOR
+    end
+    @proof.assign_attributes(attributes.merge(status: "approved", approved_at: Time.current, shipping_address: {}, quoted_cost: {}, lulu_print_job_id: nil, **cleared_payment_attributes))
     PrintProof.transaction do
       # Persist the selected product first. Active Storage immediately saves
       # persisted records when attaching, so doing this in order prevents an

@@ -15,7 +15,7 @@
   <script type="application/json" data-print-proof-target="data"><%= raw json_escape(bible_export_data(bible).to_json) %></script>
   <header class="print-proof-heading">
     <div><span class="eyebrow">Physical proof copy</span><h2>See it before it prints.</h2></div>
-    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose the paper, binding, cover finish, and cover color before generating it. Nothing is ordered until you request a price, pay, and confirm the final order.</p>
+    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose the paper and binding; printed covers include a finish choice, while Linen Wrap includes a cloth color choice. Nothing is ordered until you request a price, pay, and confirm the final order.</p>
   </header>
 
   <% unless proof&.ordered? %>
@@ -38,8 +38,8 @@
           </label>
         <% end %>
       </fieldset>
-      <fieldset class="print-cover-colors">
-        <legend>Choose the cover color</legend>
+      <fieldset class="print-cover-colors" data-print-proof-target="colorGroup" <%= "hidden" unless selected_binding == "linen_wrap" %>>
+        <legend>Choose the linen color</legend>
         <div>
           <% PrintProof::COVER_COLORS.each do |color| %>
             <label class="print-color-option print-color-<%= color %>">
@@ -48,9 +48,9 @@
             </label>
           <% end %>
         </div>
-        <small>For Linen Wrap, these are the available cloth colors. “Green” uses the printer’s Forest linen.</small>
+        <small>These colors apply to the linen cloth. “Green” uses Forest linen.</small>
       </fieldset>
-      <fieldset class="print-binding-options print-finish-options">
+      <fieldset class="print-binding-options print-finish-options" data-print-proof-target="finishGroup" <%= "hidden" if selected_binding == "linen_wrap" %>>
         <legend>Choose the cover finish</legend>
         <% PrintProof::COVER_FINISHES.each do |key, details| %>
           <label>
@@ -58,7 +58,7 @@
             <span><strong><%= details[:label] %></strong><small><%= details[:note] %></small></span>
           </label>
         <% end %>
-        <small>Glossy and Matte are available for Paperback and Casewrap. Linen Wrap uses its fixed linen and dust-jacket finish.</small>
+        <small>Glossy and Matte apply to the printed covers used for Paperback and Casewrap.</small>
       </fieldset>
     </div>
   <% end %>
@@ -76,7 +76,11 @@
         <span><strong><%= PrintProof::BINDINGS.fetch(proof.binding_type).fetch(:label) %></strong> binding</span>
         <span><strong>2 + 2</strong> blank pages</span>
         <span><strong><%= PrintProof::PAPERS.fetch(proof.paper_type).fetch(:label) %></strong> uncoated paper</span>
-        <span><strong><%= PrintProof::COVER_FINISHES.fetch(proof.cover_finish).fetch(:label) %></strong> cover finish</span>
+        <% if proof.linen_wrap? %>
+          <span><strong><%= proof.cover_color.titleize %></strong> linen cloth</span>
+        <% else %>
+          <span><strong><%= PrintProof::COVER_FINISHES.fetch(proof.cover_finish).fetch(:label) %></strong> cover finish</span>
+        <% end %>
       </div>
     </div>
 

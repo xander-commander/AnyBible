@@ -30,13 +30,32 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert proof.approved?
     assert_equal 128, proof.page_count
     assert_equal "casewrap", proof.binding_type
-    assert_equal "green", proof.cover_color
+    assert_equal "navy", proof.cover_color
     assert_equal "white", proof.paper_type
     assert_equal "glossy", proof.cover_finish
     assert_equal "0600X0900.BW.STD.CW.060UW444.GXX", proof.pod_package_id
     assert proof.interior.attached?
     assert proof.cover.attached?
     assert proof.approved_at.present?
+  end
+
+  test "only linen wrap retains a selected cloth color" do
+    with_pdf_uploads do |interior, cover|
+      post bible_print_proof_url(@bible), params: {
+        page_count: 128,
+        binding_type: "linen_wrap",
+        cover_color: "green",
+        paper_type: "cream",
+        cover_finish: "glossy",
+        interior:,
+        cover:
+      }
+    end
+
+    proof = @bible.reload.print_proof
+    assert_equal "green", proof.cover_color
+    assert_equal "matte", proof.cover_finish
+    assert_match(/Green linen/, proof.product_name)
   end
 
   test "owner must approve the generated files before pricing" do
