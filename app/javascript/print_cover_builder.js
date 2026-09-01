@@ -48,23 +48,32 @@ export class PrintCoverBuilder {
     page.drawRectangle({ x: spineX, y: 0, width: spineWidth, height: coverHeight, color: accent })
     page.drawRectangle({ x: frontX, y: 0, width: panelWidth, height: coverHeight, color: accent })
 
-    const displayTitle = String(title || "Custom Bible").toUpperCase()
+    const displayTitle = String(title || "Custom Bible")
     const safeInset = hardcover ? 72 : 48
-    const titleLines = fitCoverTitle(displayTitle, semibold, Math.min(TRIM_WIDTH, panelWidth) - safeInset * 2)
-    let titleY = coverHeight - (hardcover ? 170 : 142)
+    const titleSize = 22
+    const titleLineHeight = 27
+    const titleLines = fitCoverTitle(displayTitle, semibold, Math.min(TRIM_WIDTH, panelWidth) - safeInset * 2, titleSize)
+    const titleBlockHeight = titleSize + (titleLines.length - 1) * titleLineHeight
+    let titleY = coverHeight / 2 + titleBlockHeight / 2 - titleSize
     titleLines.forEach(line => {
-      page.drawText(line, { x: frontX + safeInset, y: titleY, size: 31, font: semibold, color: coverInk })
-      titleY -= 35
+      const titleWidth = semibold.widthOfTextAtSize(line, titleSize)
+      page.drawText(line, {
+        x: frontX + (panelWidth - titleWidth) / 2,
+        y: titleY,
+        size: titleSize,
+        font: semibold,
+        color: coverInk
+      })
+      titleY -= titleLineHeight
     })
-    page.drawText("A CUSTOM SCRIPTURE EDITION", { x: frontX + safeInset, y: safeInset + 22, size: 8.5, font: regular, color: coverInk })
-    page.drawText(`ASSEMBLED BY ${String(creator || "ANYBIBLE READER").toUpperCase()}`, {
-      x: frontX + safeInset, y: safeInset, size: 7.5, font: regular, color: coverInk
-    })
+    drawCenteredText(page, "A CUSTOM SCRIPTURE EDITION", regular, 8.5, frontX, panelWidth, safeInset + 22, coverInk)
+    drawCenteredText(page, `ASSEMBLED BY ${String(creator || "ANYBIBLE READER").toUpperCase()}`, regular, 7.5, frontX, panelWidth, safeInset, coverInk)
 
     const spineTitleSize = Math.min(13, Math.max(7, spineWidth * 0.48))
-    const spineTitleWidth = regular.widthOfTextAtSize(displayTitle, spineTitleSize)
+    const spineTitle = displayTitle.toUpperCase()
+    const spineTitleWidth = regular.widthOfTextAtSize(spineTitle, spineTitleSize)
     if (spineTitleWidth < TRIM_HEIGHT - 120) {
-      page.drawText(displayTitle, {
+      page.drawText(spineTitle, {
         x: spineX + spineWidth / 2 - spineTitleSize / 2,
         y: BLEED + (TRIM_HEIGHT - spineTitleWidth) / 2,
         size: spineTitleSize,
@@ -108,13 +117,13 @@ const fetchBytes = async url => {
   return response.arrayBuffer()
 }
 
-const fitCoverTitle = (title, font, width) => {
+const fitCoverTitle = (title, font, width, size) => {
   const words = title.split(/\s+/)
   const lines = []
   let line = ""
   words.forEach(word => {
     const candidate = line ? `${line} ${word}` : word
-    if (line && font.widthOfTextAtSize(candidate, 31) > width) {
+    if (line && font.widthOfTextAtSize(candidate, size) > width) {
       lines.push(line)
       line = word
     } else {
@@ -123,6 +132,11 @@ const fitCoverTitle = (title, font, width) => {
   })
   if (line) lines.push(line)
   return lines.slice(0, 6)
+}
+
+const drawCenteredText = (page, text, font, size, panelX, panelWidth, y, color) => {
+  const textWidth = font.widthOfTextAtSize(text, size)
+  page.drawText(text, { x: panelX + (panelWidth - textWidth) / 2, y, size, font, color })
 }
 
 const wrapCoverText = (text, font, size, width) => {
