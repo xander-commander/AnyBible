@@ -1,7 +1,16 @@
 class PrintProof < ApplicationRecord
   SOFTCOVER_PACKAGE_ID = "0600X0900.BW.STD.PB.060UC444.MXX".freeze
-  PRODUCTS = {
-    SOFTCOVER_PACKAGE_ID => "6 × 9 softcover · standard B&W · 60# cream · matte"
+  CASEWRAP_PACKAGE_ID = "0600X0900.BW.STD.CW.060UC444.MXX".freeze
+  COVER_COLORS = %w[navy black gray red tan green].freeze
+  DEFAULT_COVER_COLOR = "navy".freeze
+  LINEN_SUFFIXES = {
+    "navy" => "MNW", "black" => "MBW", "gray" => "MGW",
+    "red" => "MRW", "tan" => "MTB", "green" => "MFW"
+  }.freeze
+  BINDINGS = {
+    "paperback" => { label: "Paperback", minimum_pages: 32, note: "matte softcover" },
+    "casewrap" => { label: "Hardcover Casewrap", minimum_pages: 24, note: "printed hard cover" },
+    "linen_wrap" => { label: "Hardcover Linen Wrap", minimum_pages: 24, note: "linen + dust jacket" }
   }.freeze
   STATUSES = %w[draft approved quoted ordering ordered].freeze
 
@@ -9,17 +18,51 @@ class PrintProof < ApplicationRecord
   has_one_attached :interior
   has_one_attached :cover
 
+  before_validation :assign_pod_package_id
+
   validates :page_count, numericality: { only_integer: true, greater_than_or_equal_to: 24, less_than_or_equal_to: 800 }
-  validates :pod_package_id, inclusion: { in: PRODUCTS.keys }
+  validates :binding_type, inclusion: { in: BINDINGS.keys }
+  validates :cover_color, inclusion: { in: COVER_COLORS }
+  validates :pod_package_id, presence: true
+  validate :page_count_meets_binding_minimum
   validates :status, inclusion: { in: STATUSES }
   validate :print_files_are_pdfs
 
   def approved? = approved_at.present?
   def quoted? = status == "quoted"
   def ordered? = status == "ordered"
-  def product_name = PRODUCTS.fetch(pod_package_id)
+  def self.package_id_for(binding_type, cover_color = DEFAULT_COVER_COLOR)
+    case binding_type.to_s
+    when "paperback" then SOFTCOVER_PACKAGE_ID
+    when "casewrap" then CASEWRAP_PACKAGE_ID
+    when "linen_wrap"
+      suffix = LINEN_SUFFIXES.fetch(cover_color.to_s) { raise ArgumentError, "Unsupported linen color" }
+      "0600X0900.BW.STD.LW.060UC444.#{suffix}"
+    else
+      raise ArgumentError, "Unsupported binding"
+    end
+  end
+
+  def self.minimum_pages_for(binding_type)
+    BINDINGS.fetch(binding_type.to_s).fetch(:minimum_pages)
+  end
+
+  def product_name = "6 × 9 #{BINDINGS.fetch(binding_type).fetch(:label)} · standard B&W · 60# cream"
+  def minimum_pages = self.class.minimum_pages_for(binding_type)
+  def linen_wrap? = binding_type == "linen_wrap"
 
   private
+
+  def assign_pod_package_id
+    self.pod_package_id = self.class.package_id_for(binding_type, cover_color)
+  rescue ArgumentError
+    self.pod_package_id = nil
+  end
+
+  def page_count_meets_binding_minimum
+    return if page_count.blank? || !BINDINGS.key?(binding_type)
+    errors.add(:page_count, "must be at least #{minimum_pages} for #{BINDINGS.fetch(binding_type).fetch(:label)}") if page_count < minimum_pages
+  end
 
   def print_files_are_pdfs
     { interior: interior, cover: cover }.each do |name, attachment|

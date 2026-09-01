@@ -1,4 +1,5 @@
-<% package_id = PrintProof::SOFTCOVER_PACKAGE_ID %>
+<% selected_binding = proof&.binding_type.presence || "paperback" %>
+<% selected_cover_color = proof&.cover_color.presence || PrintProof::DEFAULT_COVER_COLOR %>
 <section
   class="print-proof-shell"
   id="print-proof"
@@ -6,19 +7,44 @@
   data-print-proof-title-value="<%= bible.title %>"
   data-print-proof-creator-value="<%= bible.user.display_name %>"
   data-print-proof-description-value="<%= bible.description.presence || "A custom scripture collection assembled with AnyBible.com." %>"
-  data-print-proof-package-id-value="<%= package_id %>"
   data-print-proof-dimensions-url-value="<%= cover_dimensions_bible_print_proof_path(bible) %>"
   data-print-proof-create-url-value="<%= bible_print_proof_path(bible) %>"
 >
   <script type="application/json" data-print-proof-target="data"><%= raw json_escape(bible_export_data(bible).to_json) %></script>
   <header class="print-proof-heading">
     <div><span class="eyebrow">Physical proof copy</span><h2>See it before Lulu prints it.</h2></div>
-    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink, cream paper, and a matte softcover. Nothing is ordered until you approve the files, request a price, and confirm the final order.</p>
+    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink and 60# cream paper. Choose the binding and cover color before generating it. Nothing is ordered until you approve the files, request a price, and confirm the final order.</p>
   </header>
+
+  <% unless proof&.ordered? %>
+    <div class="print-option-groups">
+      <fieldset class="print-binding-options">
+        <legend>Choose the binding</legend>
+        <% PrintProof::BINDINGS.each do |key, details| %>
+          <label>
+            <%= radio_button_tag "proof_binding_type", key, selected_binding == key, data: { print_proof_target: "binding", action: "change->print-proof#previewOptions" } %>
+            <span><strong><%= details[:label] %></strong><small><%= details[:minimum_pages] %>–800 pages · <%= details[:note] %></small></span>
+          </label>
+        <% end %>
+      </fieldset>
+      <fieldset class="print-cover-colors">
+        <legend>Choose the cover color</legend>
+        <div>
+          <% PrintProof::COVER_COLORS.each do |color| %>
+            <label class="print-color-option print-color-<%= color %>">
+              <%= radio_button_tag "proof_cover_color", color, selected_cover_color == color, data: { print_proof_target: "color", action: "change->print-proof#previewOptions" } %>
+              <span aria-hidden="true"></span><strong><%= color.titleize %></strong>
+            </label>
+          <% end %>
+        </div>
+        <small>For Linen Wrap, this is Lulu’s actual linen color. “Green” maps to Lulu’s Forest linen.</small>
+      </fieldset>
+    </div>
+  <% end %>
 
   <% if proof&.interior&.attached? && proof.cover.attached? %>
     <div class="print-proof-preview" aria-label="Cover preview for <%= bible.title %>">
-      <div class="print-cover-spread">
+      <div class="print-cover-spread cover-color-<%= proof.cover_color %> binding-<%= proof.binding_type %>" data-print-proof-target="preview">
         <div class="print-cover-back"><p><%= bible.description.presence || "A custom scripture collection assembled with AnyBible.com." %></p><small>ANYBIBLE.COM</small></div>
         <div class="print-cover-spine"><span><%= bible.title %></span></div>
         <div class="print-cover-front"><strong><%= bible.title %></strong><div><span>A custom scripture edition</span><small>Assembled by <%= bible.user.display_name %></small></div></div>
@@ -26,6 +52,7 @@
       <div class="print-proof-specs">
         <span><strong><%= proof.page_count %></strong> pages</span>
         <span><strong>6 × 9</strong> inches</span>
+        <span><strong><%= PrintProof::BINDINGS.fetch(proof.binding_type).fetch(:label) %></strong> binding</span>
         <span><strong>2 + 2</strong> blank pages</span>
         <span><strong>60# cream</strong> paper</span>
       </div>

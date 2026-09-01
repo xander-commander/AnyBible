@@ -6,19 +6,30 @@ class PrintProofsController < ApplicationController
 
   def cover_dimensions
     page_count = Integer(params[:page_count])
-    package_id = params[:pod_package_id].to_s
-    raise ActionController::BadRequest unless PrintProof::PRODUCTS.key?(package_id) && page_count.between?(24, 800)
+    binding_type = params[:binding_type].to_s
+    cover_color = params[:cover_color].to_s
+    package_id = PrintProof.package_id_for(binding_type, cover_color)
+    minimum_pages = PrintProof.minimum_pages_for(binding_type)
+    unless page_count.between?(minimum_pages, 800)
+      label = PrintProof::BINDINGS.fetch(binding_type).fetch(:label)
+      render json: { error: "This edition is #{page_count} pages; #{label} accepts #{minimum_pages}–800 pages." }, status: :unprocessable_entity
+      return
+    end
 
     dimensions = if Lulu::Client.configured?
       Lulu::Client.new.cover_dimensions(pod_package_id: package_id, page_count:, unit: "pt")
     elsif Rails.env.development?
-      local_cover_dimensions(page_count)
+      local_cover_dimensions(page_count, binding_type)
     else
       raise Lulu::Client::Error, "Lulu API credentials are not configured."
     end
-    render json: dimensions.slice("width", "height", "unit")
-  rescue ArgumentError
-    head :unprocessable_entity
+    render json: dimensions.slice("width", "height", "unit").merge(
+      "pod_package_id" => package_id,
+      "minimum_pages" => minimum_pages,
+      "maximum_pages" => 800
+    )
+  rescue ArgumentError, KeyError
+    render json: { error: "Choose a supported binding and cover color." }, status: :unprocessable_entity
   rescue Lulu::Client::Error => error
     render json: { error: error.message }, status: :bad_gateway
   end
@@ -26,14 +37,18 @@ class PrintProofsController < ApplicationController
   def create
     @proof = @bible.print_proof || @bible.build_print_proof
     @proof.assign_attributes(proof_params.merge(status: "draft", approved_at: nil, shipping_address: {}, quoted_cost: {}, lulu_print_job_id: nil))
-    @proof.interior.attach(params.require(:interior))
-    @proof.cover.attach(params.require(:cover))
-
-    if @proof.save
-      render json: { redirect_url: bible_path(@bible, anchor: "print-proof") }, status: :created
-    else
-      render json: { error: @proof.errors.full_messages.to_sentence }, status: :unprocessable_entity
+    PrintProof.transaction do
+      # Persist the selected product first. Active Storage immediately saves
+      # persisted records when attaching, so doing this in order prevents an
+      # attachment callback from keeping the previous binding and color.
+      @proof.save!
+      @proof.interior.attach(params.require(:interior))
+      @proof.cover.attach(params.require(:cover))
+      @proof.save!
     end
+    render json: { redirect_url: bible_path(@bible, anchor: "print-proof") }, status: :created
+  rescue ActiveRecord::RecordInvalid => error
+    render json: { error: error.record.errors.full_messages.to_sentence }, status: :unprocessable_entity
   end
 
   def approve
@@ -96,7 +111,7 @@ class PrintProofsController < ApplicationController
   end
 
   def proof_params
-    params.permit(:page_count, :pod_package_id, :interior, :cover, :bible_slug).slice(:page_count, :pod_package_id)
+    params.permit(:page_count, :binding_type, :cover_color, :interior, :cover, :bible_slug).slice(:page_count, :binding_type, :cover_color)
   end
 
   def require_approved_proof!
@@ -122,9 +137,24 @@ class PrintProofsController < ApplicationController
 
   # Lulu supplies the production dimensions. This approximation exists only so
   # local development can render a visual proof without storing API credentials.
-  def local_cover_dimensions(page_count)
-    paper_caliper_in = 0.00225
-    spine_width = page_count * paper_caliper_in * 72
-    { "width" => (432 * 2 + 18 + spine_width).round(3), "height" => 666.0, "unit" => "pt" }
+  def local_cover_dimensions(page_count, binding_type)
+    if binding_type == "paperback"
+      spine_width = ((page_count / 444.0) + 0.06) * 72
+      { "width" => (432 * 2 + 18 + spine_width).round(3), "height" => 666.0, "unit" => "pt" }
+    else
+      spine_width = hardcover_spine_width(page_count) * 72
+      { "width" => (2 * (432 + 54) + spine_width).round(3), "height" => 756.0, "unit" => "pt" }
+    end
+  end
+
+  def hardcover_spine_width(page_count)
+    thresholds = {
+      84 => 0.25, 140 => 0.5, 168 => 0.625, 194 => 0.6875, 222 => 0.75,
+      250 => 0.8125, 278 => 0.875, 306 => 0.9375, 334 => 1.0, 360 => 1.0625,
+      388 => 1.125, 416 => 1.1875, 444 => 1.25, 472 => 1.3125, 500 => 1.375,
+      528 => 1.4375, 556 => 1.5, 582 => 1.5625, 610 => 1.625, 638 => 1.6875,
+      666 => 1.75, 694 => 1.8125, 722 => 1.875, 750 => 1.9375, 778 => 2.0, 800 => 2.0625
+    }
+    thresholds.find { |maximum, _| page_count <= maximum }&.last || 2.125
   end
 end

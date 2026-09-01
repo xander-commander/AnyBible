@@ -48,4 +48,24 @@ class Lulu::ProofOrderTest < ActiveSupport::TestCase
     assert_equal 120, client.job_payload[:production_delay]
     assert_equal "anybible-proof-unsaved", client.job_payload[:external_id]
   end
+
+  test "linen wrap includes a Lulu-compatible foil spine title" do
+    client = FakeClient.new
+    @proof.binding_type = "linen_wrap"
+    @proof.cover_color = "navy"
+    @proof.valid?
+
+    Lulu::ProofOrder.new(
+      proof: @proof,
+      shipping_address: @address,
+      contact_email: "owner@example.com",
+      interior_url: "https://anybible.test/interior.pdf",
+      cover_url: "https://anybible.test/cover.pdf",
+      client:
+    ).create
+
+    normalization = client.job_payload.dig(:line_items, 0, :printable_normalization)
+    assert_equal "0600X0900.BW.STD.LW.060UC444.MNW", normalization[:pod_package_id]
+    assert_equal "THE OPEN CANON", normalization[:foil_stamp_title_text]
+  end
 end

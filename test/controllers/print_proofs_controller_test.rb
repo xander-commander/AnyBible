@@ -14,7 +14,8 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
       with_pdf_uploads do |interior, cover|
         post bible_print_proof_url(@bible), params: {
           page_count: 128,
-          pod_package_id: PrintProof::SOFTCOVER_PACKAGE_ID,
+          binding_type: "linen_wrap",
+          cover_color: "green",
           interior:,
           cover:
         }
@@ -25,6 +26,9 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     proof = @bible.reload.print_proof
     assert_equal "draft", proof.status
     assert_equal 128, proof.page_count
+    assert_equal "linen_wrap", proof.binding_type
+    assert_equal "green", proof.cover_color
+    assert_equal "0600X0900.BW.STD.LW.060UC444.MFW", proof.pod_package_id
     assert proof.interior.attached?
     assert proof.cover.attached?
     assert_nil proof.approved_at
@@ -38,6 +42,13 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to bible_url(@bible, anchor: "print-proof")
     assert proof.reload.approved?
     assert_equal "approved", proof.status
+  end
+
+  test "paperback cover dimensions enforce Lulu's 32 page minimum" do
+    get cover_dimensions_bible_print_proof_url(@bible), params: { page_count: 24, binding_type: "paperback", cover_color: "navy" }, as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "This edition is 24 pages; Paperback accepts 32–800 pages.", response.parsed_body["error"]
   end
 
   test "KJV proof orders cannot be quoted for a UK destination" do
@@ -58,7 +69,8 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     with_pdf_uploads do |interior, cover|
       post bible_print_proof_url(@bible), params: {
         page_count: 128,
-        pod_package_id: PrintProof::SOFTCOVER_PACKAGE_ID,
+        binding_type: "casewrap",
+        cover_color: "navy",
         interior:,
         cover:
       }
@@ -81,7 +93,7 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
   private
 
   def create_proof
-    proof = @bible.create_print_proof!(page_count: 128, pod_package_id: PrintProof::SOFTCOVER_PACKAGE_ID)
+    proof = @bible.create_print_proof!(page_count: 128, binding_type: "paperback", cover_color: "navy")
     proof.interior.attach(io: StringIO.new("%PDF-1.4 interior"), filename: "interior.pdf", content_type: "application/pdf")
     proof.cover.attach(io: StringIO.new("%PDF-1.4 cover"), filename: "cover.pdf", content_type: "application/pdf")
     proof

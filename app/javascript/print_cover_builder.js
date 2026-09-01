@@ -10,10 +10,11 @@ export class PrintCoverBuilder {
     this.semiboldFontUrl = semiboldFontUrl
   }
 
-  async build({ title, creator, description, width, height }) {
+  async build({ title, creator, description, color = "navy", bindingType = "paperback", pageCount = 32, width, height }) {
     const coverWidth = Number(width)
     const coverHeight = Number(height)
-    const spineWidth = coverWidth - TRIM_WIDTH * 2 - BLEED * 2
+    const hardcover = bindingType !== "paperback"
+    const spineWidth = hardcover ? hardcoverSpineWidth(pageCount) : coverWidth - TRIM_WIDTH * 2 - BLEED * 2
     if (!Number.isFinite(coverWidth) || !Number.isFinite(coverHeight) || spineWidth <= 0) {
       throw new Error("Lulu returned invalid cover dimensions.")
     }
@@ -27,24 +28,37 @@ export class PrintCoverBuilder {
     const { rgb, degrees } = this.pdfLib
     const ink = rgb(0.075, 0.07, 0.065)
     const paper = rgb(0.94, 0.905, 0.82)
-    const accent = rgb(0.72, 0.12, 0.08)
+    const palette = {
+      navy: [0.07, 0.14, 0.24],
+      black: [0.045, 0.045, 0.045],
+      gray: [0.31, 0.32, 0.32],
+      red: [0.72, 0.12, 0.08],
+      tan: [0.68, 0.52, 0.32],
+      green: [0.08, 0.28, 0.20]
+    }
+    const [red, green, blue] = palette[color] || palette.navy
+    const accent = rgb(red, green, blue)
+    const coverInk = color === "tan" ? ink : paper
     page.drawRectangle({ x: 0, y: 0, width: coverWidth, height: coverHeight, color: paper })
 
-    const spineX = BLEED + TRIM_WIDTH
+    const panelWidth = (coverWidth - spineWidth) / 2
+    const spineX = panelWidth
     const frontX = spineX + spineWidth
-    page.drawRectangle({ x: spineX, y: 0, width: spineWidth, height: coverHeight, color: ink })
-    page.drawRectangle({ x: frontX, y: 0, width: TRIM_WIDTH + BLEED, height: coverHeight, color: accent })
+    const backX = spineX - TRIM_WIDTH
+    page.drawRectangle({ x: spineX, y: 0, width: spineWidth, height: coverHeight, color: accent })
+    page.drawRectangle({ x: frontX, y: 0, width: panelWidth, height: coverHeight, color: accent })
 
     const displayTitle = String(title || "Custom Bible").toUpperCase()
-    const titleLines = fitCoverTitle(displayTitle, semibold, TRIM_WIDTH - 96)
-    let titleY = coverHeight - 142
+    const safeInset = hardcover ? 72 : 48
+    const titleLines = fitCoverTitle(displayTitle, semibold, Math.min(TRIM_WIDTH, panelWidth) - safeInset * 2)
+    let titleY = coverHeight - (hardcover ? 170 : 142)
     titleLines.forEach(line => {
-      page.drawText(line, { x: frontX + 48, y: titleY, size: 31, font: semibold, color: paper })
+      page.drawText(line, { x: frontX + safeInset, y: titleY, size: 31, font: semibold, color: coverInk })
       titleY -= 35
     })
-    page.drawText("A CUSTOM SCRIPTURE EDITION", { x: frontX + 50, y: 74, size: 8.5, font: regular, color: paper })
+    page.drawText("A CUSTOM SCRIPTURE EDITION", { x: frontX + safeInset, y: safeInset + 22, size: 8.5, font: regular, color: coverInk })
     page.drawText(`ASSEMBLED BY ${String(creator || "ANYBIBLE READER").toUpperCase()}`, {
-      x: frontX + 50, y: 52, size: 7.5, font: regular, color: paper
+      x: frontX + safeInset, y: safeInset, size: 7.5, font: regular, color: coverInk
     })
 
     const spineTitleSize = Math.min(13, Math.max(7, spineWidth * 0.48))
@@ -55,19 +69,19 @@ export class PrintCoverBuilder {
         y: BLEED + (TRIM_HEIGHT - spineTitleWidth) / 2,
         size: spineTitleSize,
         font: regular,
-        color: paper,
+        color: coverInk,
         rotate: degrees(90)
       })
     }
 
     const backText = String(description || "A custom scripture collection assembled with AnyBible.com.")
-    const backLines = wrapCoverText(backText, regular, 11, TRIM_WIDTH - 104).slice(0, 12)
-    let backY = coverHeight - 118
+    const backLines = wrapCoverText(backText, regular, 11, Math.min(TRIM_WIDTH, panelWidth) - safeInset * 2).slice(0, 12)
+    let backY = coverHeight - (hardcover ? 150 : 118)
     backLines.forEach(line => {
-      page.drawText(line, { x: 52, y: backY, size: 11, font: regular, color: ink })
+      page.drawText(line, { x: backX + safeInset, y: backY, size: 11, font: regular, color: ink })
       backY -= 16
     })
-    page.drawText("ANYBIBLE.COM", { x: 52, y: 52, size: 8, font: semibold, color: ink })
+    page.drawText("ANYBIBLE.COM", { x: backX + safeInset, y: safeInset, size: 8, font: semibold, color: ink })
 
     document.setTitle(`${title} — cover`)
     document.setAuthor(creator)
@@ -75,6 +89,17 @@ export class PrintCoverBuilder {
     document.setProducer("")
     return { bytes: await document.save(), width: coverWidth, height: coverHeight, spineWidth }
   }
+}
+
+const hardcoverSpineWidth = pageCount => {
+  const widths = [
+    [84, .25], [140, .5], [168, .625], [194, .6875], [222, .75], [250, .8125],
+    [278, .875], [306, .9375], [334, 1], [360, 1.0625], [388, 1.125],
+    [416, 1.1875], [444, 1.25], [472, 1.3125], [500, 1.375], [528, 1.4375],
+    [556, 1.5], [582, 1.5625], [610, 1.625], [638, 1.6875], [666, 1.75],
+    [694, 1.8125], [722, 1.875], [750, 1.9375], [778, 2], [800, 2.0625]
+  ]
+  return (widths.find(([maximum]) => Number(pageCount) <= maximum)?.[1] || 2.125) * 72
 }
 
 const fetchBytes = async url => {
