@@ -85,7 +85,7 @@ export class PrintPdfBuilder {
     this.drawTitlePage({ state: titlePage, title, fonts })
     this.addPage(document, profile, { blank: true })
     const imprintPage = this.addPage(document, profile, { blank: true })
-    this.drawImprintPage({ state: imprintPage, title, creator, fonts })
+    this.drawImprintPage({ state: imprintPage, title, books, fonts })
     this.addPage(document, profile, { blank: true })
 
     const tocPageCount = Math.max(1, Math.ceil(books.length / TOC_ENTRIES_PER_PAGE))
@@ -140,11 +140,11 @@ export class PrintPdfBuilder {
     })
   }
 
-  drawImprintPage({ state, title, creator, fonts }) {
+  drawImprintPage({ state, title, books, fonts }) {
     const lines = [
       String(title || "Custom Bible"),
-      `Assembled by ${creator || "AnyBible reader"}`,
-      "A custom scripture edition prepared with AnyBible.com",
+      `AnyBible edition design © ${new Date().getFullYear()} AnyBible`,
+      scriptureRightsNotice(books),
       `Edition prepared ${formattedEditionDate()}`
     ]
     let y = 96
@@ -460,6 +460,16 @@ export function formattedEditionDate(date = new Date()) {
     day: "numeric",
     year: "numeric"
   }).format(date)
+}
+
+const scriptureRightsNotice = books => {
+  const versions = books
+    .map(book => String(book.version_label || book.version || "").trim())
+    .filter(Boolean)
+
+  return versions.length > 0 && versions.every(version => /^(?:KJV|KING JAMES VERSION)$/i.test(version))
+    ? "King James Version text is public domain in the United States."
+    : "Scripture texts retain their respective copyrights."
 }
 
 export const marginProfileFor = pageCount => (
