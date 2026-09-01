@@ -17,13 +17,13 @@ const CHAPTER_SPACE_BEFORE = 12.15
 const CHAPTER_SPACE_AFTER = 6
 const TOC_ENTRIES_PER_PAGE = 27
 const TOC_RIGHT_INSET = 18
-const FIXED_FRONT_MATTER_PAGES = 4
+const FIXED_FRONT_MATTER_PAGES = 2
 const END_BLANK_PAGES = 2
 const TYPESET_EVENTS_PER_YIELD = 24
 
 export const PRINT_FONT_URLS = Object.freeze({
-  regularFontUrl: "/fonts/source-serif-4/SourceSerif4-Regular.ttf",
-  semiboldFontUrl: "/fonts/source-serif-4/SourceSerif4-Semibold.ttf"
+  regularFontUrl: "/fonts/gelasio/Gelasio-Regular.ttf",
+  semiboldFontUrl: "/fonts/gelasio/Gelasio-Regular.ttf"
 })
 
 const MARGIN_PROFILES = [
@@ -35,11 +35,10 @@ const MARGIN_PROFILES = [
 ]
 
 export class PrintPdfBuilder {
-  constructor({ pdfLib, fontkit, regularFontUrl, semiboldFontUrl }) {
+  constructor({ pdfLib, fontkit, regularFontUrl }) {
     this.pdfLib = pdfLib
     this.fontkit = fontkit
     this.regularFontUrl = regularFontUrl
-    this.semiboldFontUrl = semiboldFontUrl
     this.fontBytesPromise = null
   }
 
@@ -71,10 +70,14 @@ export class PrintPdfBuilder {
     const document = await PDFDocument.create()
     document.registerFontkit(this.fontkit)
 
-    const [regularBytes, semiboldBytes] = await this.fontBytes()
-    const regular = await document.embedFont(regularBytes, { subset: true, customName: "AAAAAA+SourceSerif4-Regular" })
-    const semibold = await document.embedFont(semiboldBytes, { subset: true, customName: "AAAAAA+SourceSerif4-Semibold" })
-    const fonts = { regular, semibold }
+    const [regularBytes] = await this.fontBytes()
+    const regular = await document.embedFont(regularBytes, { subset: true, customName: "AAAAAA+Gelasio-Regular" })
+    const semibold = regular
+    const displayRegular = regular
+    const displaySemibold = semibold
+    const imprintRegular = regular
+    const imprintSemibold = semibold
+    const fonts = { regular, semibold, displayRegular, displaySemibold, imprintRegular, imprintSemibold }
 
     document.setTitle(title)
     document.setSubject("Custom scripture edition")
@@ -83,10 +86,8 @@ export class PrintPdfBuilder {
 
     const titlePage = this.addPage(document, profile, { blank: true })
     this.drawTitlePage({ state: titlePage, title, fonts })
-    this.addPage(document, profile, { blank: true })
     const imprintPage = this.addPage(document, profile, { blank: true })
     this.drawImprintPage({ state: imprintPage, title, books, fonts })
-    this.addPage(document, profile, { blank: true })
 
     const tocPageCount = Math.max(1, Math.ceil(books.length / TOC_ENTRIES_PER_PAGE))
     const tocPages = Array.from({ length: tocPageCount }, () => this.addPage(document, profile, { folio: false }))
@@ -105,6 +106,7 @@ export class PrintPdfBuilder {
     }
 
     for (let index = 0; index < END_BLANK_PAGES; index += 1) this.addPage(document, profile, { blank: true })
+    if (document.getPageCount() % 2 !== 0) this.addPage(document, profile, { blank: true })
 
     this.drawContents({ pages: tocPages, contents, title, fonts, profile })
     this.preparePagesForFullBleed(document)
@@ -122,44 +124,103 @@ export class PrintPdfBuilder {
 
   drawTitlePage({ state, title, fonts }) {
     const center = PAGE_WIDTH / 2
-    const editionTitle = String(title || "Custom Bible").toUpperCase()
-    const titleSize = fittingFontSize(editionTitle, fonts.semibold, 28, 18, PAGE_WIDTH - 96)
-    state.page.drawText(editionTitle, {
-      x: center - fonts.semibold.widthOfTextAtSize(editionTitle, titleSize) / 2,
-      y: PAGE_HEIGHT * 0.59,
-      size: titleSize,
-      font: fonts.semibold
+    const kicker = "THE HOLY SCRIPTURES"
+    state.page.drawText(kicker, {
+      x: center - fonts.displaySemibold.widthOfTextAtSize(kicker, 8) / 2,
+      y: PAGE_HEIGHT - 128,
+      size: 8,
+      font: fonts.displaySemibold
     })
-    const subtitle = "A CUSTOM SCRIPTURE EDITION"
+    state.page.drawLine({
+      start: { x: center - 28, y: PAGE_HEIGHT - 144 },
+      end: { x: center + 28, y: PAGE_HEIGHT - 144 },
+      thickness: 0.55,
+      color: this.pdfLib.grayscale(0.28)
+    })
+
+    const editionTitle = String(title || "Custom Bible")
+    const titleSize = fittingFontSize(editionTitle, fonts.displaySemibold, 25, 18, PAGE_WIDTH - 116)
+    const titleLines = wrapText(editionTitle, fonts.displaySemibold, titleSize, PAGE_WIDTH - 116)
+    let titleY = PAGE_HEIGHT - 202
+    titleLines.forEach(line => {
+      state.page.drawText(line, {
+        x: center - fonts.displaySemibold.widthOfTextAtSize(line, titleSize) / 2,
+        y: titleY,
+        size: titleSize,
+        font: fonts.displaySemibold
+      })
+      titleY -= titleSize * 1.18
+    })
+
+    const subtitle = "A SELECTION FROM THE HOLY SCRIPTURES"
     state.page.drawText(subtitle, {
-      x: center - fonts.regular.widthOfTextAtSize(subtitle, 9) / 2,
-      y: PAGE_HEIGHT * 0.51,
-      size: 9,
-      font: fonts.regular,
+      x: center - fonts.displayRegular.widthOfTextAtSize(subtitle, 7.5) / 2,
+      y: titleY - 14,
+      size: 7.5,
+      font: fonts.displayRegular,
       color: this.pdfLib.grayscale(0.42)
+    })
+
+    const publisher = "ANYBIBLE"
+    state.page.drawText(publisher, {
+      x: center - fonts.displaySemibold.widthOfTextAtSize(publisher, 8) / 2,
+      y: 72,
+      size: 8,
+      font: fonts.displaySemibold
     })
   }
 
   drawImprintPage({ state, title, books, fonts }) {
-    const lines = [
-      String(title || "Custom Bible"),
-      `AnyBible edition design © ${new Date().getFullYear()} AnyBible`,
-      scriptureRightsNotice(books),
-      `Edition prepared ${formattedEditionDate()}`
-    ]
-    let y = 96
-    lines.forEach((line, index) => {
-      const size = index === 0 ? 9 : 7.5
-      state.page.drawText(line, { x: 54, y, size, font: index === 0 ? fonts.semibold : fonts.regular })
-      y -= index === 0 ? 18 : 13
+    const center = PAGE_WIDTH / 2
+    const width = PAGE_WIDTH - 112
+    const versions = scriptureVersions(books)
+    const blocks = []
+    const addBlock = (text, { font = fonts.imprintRegular, size = 9, gap = 13, after = 0 } = {}) => {
+      const lines = wrapText(text, font, size, width)
+      if (lines.length) blocks.push({ lines, font, size, gap, after })
+    }
+
+    addBlock(String(title || "Custom Bible"), { font: fonts.imprintSemibold, size: 10.25, gap: 14.5 })
+    if (versions.length === 1) {
+      addBlock(versions[0], { after: 13 })
+    } else if (versions.length > 1) {
+      addBlock("Scripture versions:", { font: fonts.imprintSemibold, size: 8.75, gap: 12 })
+      addBlock(versions.join(" · "), { size: 8.75, gap: 12, after: 13 })
+    } else {
+      blocks.at(-1).after = 13
+    }
+
+    addBlock("Published by:")
+    addBlock("AnyBible", { font: fonts.imprintSemibold, after: 13 })
+    scriptureRightsNotices(books).forEach((notice, index, notices) => {
+      addBlock(notice, { after: index === notices.length - 1 ? 13 : 4 })
+    })
+    addBlock("This edition was arranged and typeset by AnyBible.")
+    addBlock(`First published in this edition ${new Date().getFullYear()}.`)
+
+    const lines = blocks.flatMap(block => block.lines.map((line, index) => ({
+      line,
+      font: block.font,
+      size: block.size,
+      advance: block.gap + (index === block.lines.length - 1 ? block.after : 0)
+    })))
+    const baselineSpan = lines.slice(0, -1).reduce((sum, line) => sum + line.advance, 0)
+    let y = PAGE_HEIGHT / 2 + baselineSpan / 2
+    lines.forEach(line => {
+      state.page.drawText(line.line, {
+        x: center - line.font.widthOfTextAtSize(line.line, line.size) / 2,
+        y,
+        size: line.size,
+        font: line.font
+      })
+      y -= line.advance
     })
   }
 
   async fontBytes() {
     if (!this.fontBytesPromise) {
       this.fontBytesPromise = Promise.all([
-        fetchBytes(this.regularFontUrl),
-        fetchBytes(this.semiboldFontUrl)
+        fetchBytes(this.regularFontUrl)
       ])
     }
     return this.fontBytesPromise
@@ -194,11 +255,12 @@ export class PrintPdfBuilder {
       page.drawText(header.toUpperCase(), {
         x: margins.left,
         y: PAGE_HEIGHT - 29,
-        size: fittingFontSize(header.toUpperCase(), fonts.regular, 8.5, 6.5, 112),
-        font: fonts.regular
+        size: fittingFontSize(header.toUpperCase(), fonts.displayRegular, 7.25, 6, 112),
+        font: fonts.displayRegular,
+        color: this.pdfLib.grayscale(0.32)
       })
     }
-    if (folio) drawOutsideFolio(page, pageNumber, fonts.regular)
+    if (folio) drawOutsideFolio(page, pageNumber, fonts.displayRegular)
     state.decorations = null
   }
 
@@ -254,20 +316,20 @@ export class PrintPdfBuilder {
   drawOpening({ state, book, fonts }) {
     const center = state.margins.left + (PAGE_WIDTH - state.margins.left - state.margins.right) / 2
     const title = String(book.title || "").toUpperCase()
-    const titleSize = fittingFontSize(title, fonts.semibold, 19, 13, PAGE_WIDTH - state.margins.left - state.margins.right)
+    const titleSize = fittingFontSize(title, fonts.displaySemibold, 18, 12, PAGE_WIDTH - state.margins.left - state.margins.right)
     state.page.drawText(title, {
-      x: center - fonts.semibold.widthOfTextAtSize(title, titleSize) / 2,
+      x: center - fonts.displaySemibold.widthOfTextAtSize(title, titleSize) / 2,
       y: PAGE_HEIGHT - 85,
       size: titleSize,
-      font: fonts.semibold
+      font: fonts.displaySemibold
     })
     const version = String(book.version_label || book.version || "").toUpperCase()
     if (version) {
       state.page.drawText(version, {
-        x: center - fonts.regular.widthOfTextAtSize(version, 9) / 2,
+        x: center - fonts.displayRegular.widthOfTextAtSize(version, 7.5) / 2,
         y: PAGE_HEIGHT - 108,
-        size: 9,
-        font: fonts.regular,
+        size: 7.5,
+        font: fonts.displayRegular,
         color: this.pdfLib.grayscale(0.52)
       })
     }
@@ -282,10 +344,10 @@ export class PrintPdfBuilder {
     const heading = `CHAPTER ${number}`
     const center = state.margins.left + (PAGE_WIDTH - state.margins.left - state.margins.right) / 2
     state.page.drawText(heading, {
-      x: center - fonts.semibold.widthOfTextAtSize(heading, 12) / 2,
+      x: center - fonts.displaySemibold.widthOfTextAtSize(heading, 9) / 2,
       y: state.y,
-      size: 12,
-      font: fonts.semibold
+      size: 9,
+      font: fonts.displaySemibold
     })
     state.y -= 14.4 + CHAPTER_SPACE_AFTER
     return state
@@ -379,73 +441,83 @@ export class PrintPdfBuilder {
       this.decoratePage(state, fonts)
       const center = state.margins.left + (PAGE_WIDTH - state.margins.left - state.margins.right) / 2
       if (pageIndex === 0) {
-        const editionTitle = String(title || "Custom Bible").toUpperCase()
-        const editionSize = fittingFontSize(editionTitle, fonts.semibold, 15, 10, PAGE_WIDTH - state.margins.left - state.margins.right)
-        state.page.drawText(editionTitle, {
-          x: center - fonts.semibold.widthOfTextAtSize(editionTitle, editionSize) / 2,
-          y: PAGE_HEIGHT - 72,
-          size: editionSize,
-          font: fonts.semibold
-        })
         state.page.drawText("CONTENTS", {
-          x: center - fonts.semibold.widthOfTextAtSize("CONTENTS", 12) / 2,
-          y: PAGE_HEIGHT - 101,
+          x: center - fonts.displaySemibold.widthOfTextAtSize("CONTENTS", 12) / 2,
+          y: PAGE_HEIGHT - 78,
           size: 12,
-          font: fonts.semibold
+          font: fonts.displaySemibold
         })
         if (sharedVersion) {
-          const versionWidth = fonts.regular.widthOfTextAtSize(sharedVersion, 7)
+          const versionWidth = fonts.displayRegular.widthOfTextAtSize(sharedVersion, 7)
           state.page.drawText(sharedVersion, {
             x: center - versionWidth / 2,
-            y: PAGE_HEIGHT - 117,
+            y: PAGE_HEIGHT - 96,
             size: 7,
-            font: fonts.regular,
+            font: fonts.displayRegular,
             color: this.pdfLib.grayscale(0.5)
           })
         }
       } else {
-        state.page.drawText("CONTENTS", {
+        state.page.drawText("CONTENTS CONTINUED", {
           x: state.margins.left,
           y: PAGE_HEIGHT - 58,
-          size: 10,
-          font: fonts.semibold
+          size: 8.5,
+          font: fonts.displaySemibold
         })
         if (sharedVersion) {
           state.page.drawText(sharedVersion, {
-            x: state.margins.left + fonts.semibold.widthOfTextAtSize("CONTENTS", 10) + 8,
+            x: state.margins.left + fonts.displaySemibold.widthOfTextAtSize("CONTENTS CONTINUED", 8.5) + 8,
             y: PAGE_HEIGHT - 57,
             size: 6.5,
-            font: fonts.regular,
+            font: fonts.displayRegular,
             color: this.pdfLib.grayscale(0.5)
           })
         }
       }
 
+      const ruleY = pageIndex === 0 ? PAGE_HEIGHT - 112 : PAGE_HEIGHT - 70
+      state.page.drawLine({
+        start: { x: state.margins.left, y: ruleY },
+        end: { x: PAGE_WIDTH - state.margins.right, y: ruleY },
+        thickness: 0.45,
+        color: this.pdfLib.grayscale(0.55)
+      })
+
       const start = pageIndex * TOC_ENTRIES_PER_PAGE
       const pageContents = contents.slice(start, start + TOC_ENTRIES_PER_PAGE)
-      let y = pageIndex === 0 ? PAGE_HEIGHT - 137 : PAGE_HEIGHT - 83
+      let y = pageIndex === 0 ? PAGE_HEIGHT - 137 : PAGE_HEIGHT - 91
       pageContents.forEach(entry => {
         const pageText = String(entry.page)
-        const pageWidth = fonts.semibold.widthOfTextAtSize(pageText, 9)
+        const pageWidth = fonts.displaySemibold.widthOfTextAtSize(pageText, 8.5)
         const version = sharedVersion ? "" : String(entry.version || "").trim().toUpperCase()
-        const versionWidth = version ? fonts.regular.widthOfTextAtSize(version, 6.5) : 0
+        const versionWidth = version ? fonts.displayRegular.widthOfTextAtSize(version, 6.5) : 0
         const pageNumberX = PAGE_WIDTH - state.margins.right - TOC_RIGHT_INSET - pageWidth
         const rightColumnX = pageNumberX - 18
         const titleWidth = rightColumnX - state.margins.left - versionWidth - (version ? 10 : 0)
-        const displayTitle = truncateToWidth(entry.title, fonts.regular, 9.5, titleWidth)
-        state.page.drawText(displayTitle, { x: state.margins.left, y, size: 9.5, font: fonts.regular })
+        const displayTitle = truncateToWidth(entry.title, fonts.displayRegular, 8.75, titleWidth)
+        state.page.drawText(displayTitle, { x: state.margins.left, y, size: 8.75, font: fonts.displayRegular })
+        const leaderStart = state.margins.left + fonts.displayRegular.widthOfTextAtSize(displayTitle, 8.75) + 8
+        const leaderEnd = (version ? rightColumnX - versionWidth - 8 : pageNumberX - 9)
+        if (leaderEnd > leaderStart) {
+          state.page.drawLine({
+            start: { x: leaderStart, y: y + 2.2 },
+            end: { x: leaderEnd, y: y + 2.2 },
+            thickness: 0.3,
+            color: this.pdfLib.grayscale(0.72)
+          })
+        }
         state.page.drawText(pageText, {
           x: pageNumberX,
           y,
-          size: 9,
-          font: fonts.semibold
+          size: 8.5,
+          font: fonts.displaySemibold
         })
         if (version) {
           state.page.drawText(version, {
             x: rightColumnX - versionWidth,
             y: y + 1,
             size: 6.5,
-            font: fonts.regular,
+            font: fonts.displayRegular,
             color: this.pdfLib.grayscale(0.5)
           })
         }
@@ -463,14 +535,28 @@ export function formattedEditionDate(date = new Date()) {
   }).format(date)
 }
 
-const scriptureRightsNotice = books => {
-  const versions = books
-    .map(book => String(book.version_label || book.version || "").trim())
-    .filter(Boolean)
+const displayVersionName = version => /^(?:KJV|KING JAMES VERSION)$/i.test(String(version).trim())
+  ? "King James Version"
+  : String(version).trim()
 
-  return versions.length > 0 && versions.every(version => /^(?:KJV|KING JAMES VERSION)$/i.test(version))
-    ? "King James Version text is public domain in the United States."
-    : "Scripture texts retain their respective copyrights."
+const scriptureVersions = books => [...new Set(
+  books.map(book => displayVersionName(book.version_label || book.version || "")).filter(Boolean)
+)]
+
+const scriptureRightsNotices = books => {
+  const versions = scriptureVersions(books)
+  if (!versions.length) return ["Scripture texts retain their respective copyrights."]
+
+  const includesKingJames = versions.includes("King James Version")
+  const includesOtherVersions = versions.some(version => version !== "King James Version")
+  const notices = []
+  if (includesKingJames) notices.push("King James Version text is public domain in the United States.")
+  if (includesOtherVersions) {
+    notices.push(includesKingJames
+      ? "Other scripture texts retain their respective copyrights."
+      : "Scripture texts retain their respective copyrights.")
+  }
+  return notices
 }
 
 export const marginProfileFor = pageCount => (
@@ -490,6 +576,7 @@ export const estimateEditionPages = books => {
       pages += Math.max(1, Math.ceil(Number(book.source_page_count || 1) * widthFactor))
     })
     pages += END_BLANK_PAGES
+    if (pages % 2 !== 0) pages += 1
     const nextProfile = marginProfileFor(pages)
     if (nextProfile.inside === profile.inside) break
     profile = nextProfile

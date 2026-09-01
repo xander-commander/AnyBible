@@ -37,11 +37,11 @@ export default class extends Controller {
   }
 
   open(event) {
-    this.activate(Number(event.params.index))
+    this.scrollToBook(Number(event.params.index), false)
   }
 
   choose(event) {
-    this.scrollToBook(Number(event.currentTarget.value))
+    this.scrollToBook(Number(event.currentTarget.value), false)
   }
 
   activate(index, scroll = true, updateHash = true) {
@@ -60,7 +60,7 @@ export default class extends Controller {
     const panel = this.panelTargets[index]
     if (!panel) return
 
-    panel.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" })
+    panel.scrollIntoView({ behavior: smooth ? "smooth" : "instant", block: "start" })
     this.activate(index, false, false)
     if (updateHash) window.history.replaceState(null, "", `#book-${panel.dataset.bookId}`)
   }

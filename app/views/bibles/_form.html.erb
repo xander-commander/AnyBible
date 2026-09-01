@@ -83,17 +83,17 @@
 
 <% if bible.persisted? %>
   <div class="danger-zone page-shell-narrow" data-controller="confirmation">
-    <div><strong>Delete this Bible</strong><p>This removes your edition and its book arrangement. The admin library and existing forks stay independent.</p></div>
-    <button type="button" class="button button-danger" data-action="confirmation#open">Delete Bible</button>
+    <div><strong>Delete this edition</strong><p>This removes your edition and its book arrangement. The admin library and existing forks stay independent.</p></div>
+    <button type="button" class="button button-danger" data-action="confirmation#open">Delete edition</button>
 
     <dialog class="confirmation-dialog" data-confirmation-target="dialog" data-action="click->confirmation#closeOnBackdrop">
       <div class="confirmation-card">
         <span class="eyebrow">Permanent action</span>
         <h2>Delete “<%= bible.title %>”?</h2>
-        <p>This permanently removes this Bible and its book arrangement. The admin library and existing forks will not be deleted.</p>
+        <p>This permanently removes this edition and its book arrangement. The admin library and existing forks will not be deleted.</p>
         <div class="confirmation-actions">
-          <button type="button" class="button button-outline" data-action="confirmation#close">Keep Bible</button>
-          <%= button_to "Yes, delete Bible", bible_path(bible), method: :delete, class: "button button-danger" %>
+          <button type="button" class="button button-outline" data-action="confirmation#close">Keep edition</button>
+          <%= button_to "Yes, delete edition", bible_path(bible), method: :delete, class: "button button-danger" %>
         </div>
       </div>
     </dialog>

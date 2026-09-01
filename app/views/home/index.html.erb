@@ -14,12 +14,15 @@
   </div>
 
   <div class="hero-demo" aria-label="Preview of the AnyBible book composer">
-    <div class="demo-top"><span class="mono">GOSPELS &amp; PSALMS</span><span class="status-chip">READY TO READ</span></div>
-    <div class="demo-title">12 books <span>in your order</span></div>
-    <div class="demo-row"><b>⠿</b><span>01</span><strong>Genesis</strong><small>KING JAMES</small></div>
-    <div class="demo-row"><b>⠿</b><span>02</span><strong>Exodus</strong><small>KING JAMES</small></div>
-    <div class="demo-row demo-row-active"><b>⠿</b><span>03</span><strong>Isaiah</strong><small>KING JAMES</small></div>
-    <div class="demo-row"><b>⠿</b><span>04</span><strong>Ecclesiastes</strong><small>KING JAMES</small></div>
+    <div class="demo-top"><span class="mono">DAILY READING</span><span class="status-chip">READY TO READ</span></div>
+    <div class="demo-title">7 books <span>in edition</span></div>
+    <div class="demo-row"><b>⠿</b><span>01</span><strong>Enoch</strong><small>R.H. CHARLES</small></div>
+    <div class="demo-row"><b>⠿</b><span>02</span><strong>Psalms</strong><small>KING JAMES</small></div>
+    <div class="demo-row demo-row-active"><b>⠿</b><span>03</span><strong>Matthew</strong><small>KING JAMES</small></div>
+    <div class="demo-row"><b>⠿</b><span>04</span><strong>Mark</strong><small>KING JAMES</small></div>
+    <div class="demo-row"><b>⠿</b><span>05</span><strong>Luke</strong><small>KING JAMES</small></div>
+    <div class="demo-row"><b>⠿</b><span>06</span><strong>John</strong><small>KING JAMES</small></div>
+    <div class="demo-row"><b>⠿</b><span>07</span><strong>Revelation</strong><small>KING JAMES</small></div>
     <div class="demo-drop">＋ DROP ANOTHER BOOK</div>
     <div class="demo-footer"><span>PDF + EPUB</span><strong>Save edition →</strong></div>
   </div>
@@ -113,7 +116,7 @@
   </div>
 
   <% if @featured_bibles.any? %>
-    <div class="bible-grid">
+    <div class="bible-grid compact-bible-grid">
       <%= render partial: "bibles/card", collection: @featured_bibles, as: :bible %>
     </div>
   <% else %>

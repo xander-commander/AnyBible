@@ -91,7 +91,7 @@
         <span><strong><%= proof.page_count %></strong> pages</span>
         <span><strong>6 × 9</strong> inches</span>
         <span><strong><%= PrintProof::BINDINGS.fetch(proof.binding_type).fetch(:label) %></strong> binding</span>
-        <span><strong>2 + 2</strong> blank pages</span>
+        <span><strong>Recto</strong> book openings</span>
         <span><strong><%= PrintProof::PAPERS.fetch(proof.paper_type).fetch(:label) %></strong> uncoated paper</span>
         <% if proof.linen_wrap? %>
           <span><strong><%= proof.cover_color.titleize %></strong> linen cloth</span>
@@ -156,7 +156,7 @@
   <% else %>
     <div class="print-proof-empty">
       <div class="blank-page-stack" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div><span class="mono">STEP 01</span><h3>Generate the proof files</h3><p>AnyBible will create a title page, two blank front pages, an edition page, contents, the selected scripture, and two blank ending pages. It will then calculate the spine and draw the complete cover spread.</p>
+      <div><span class="mono">STEP 01</span><h3>Generate the proof files</h3><p>AnyBible will create a formal title page, imprint, contents, recto book openings, the selected scripture, and two blank ending pages. It will then calculate the spine and draw the complete cover spread.</p>
         <button type="button" class="button button-primary" data-action="print-proof#generate" data-print-proof-target="button">Generate cover and interior</button>
         <p class="print-proof-status" data-print-proof-target="status" aria-live="polite"></p>
       </div>

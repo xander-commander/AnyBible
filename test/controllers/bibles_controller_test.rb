@@ -3,6 +3,13 @@ require "test_helper"
 class BiblesControllerTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
+  test "explore uses the compact edition shelf" do
+    get explore_bibles_url
+
+    assert_response :success
+    assert_select ".bible-grid.compact-bible-grid .bible-card", minimum: 1
+  end
+
   test "logo links signed-in users to their library" do
     sign_in users(:one)
 
@@ -369,7 +376,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "dialog.confirmation-dialog", text: /Delete.*#{Regexp.escape(bible.title)}/
-    assert_select "button[data-action='confirmation#open']", "Delete Bible"
+    assert_select "button[data-action='confirmation#open']", "Delete edition"
     assert_select "[data-turbo-confirm]", count: 0
   end
 end

@@ -4,11 +4,10 @@ const { trim, paperback, casewrap, dustJacket } = US_TRADE_PRINT_TEMPLATE
 const MINIMUM_SPINE_TEXT_PAGE_COUNT = 81
 
 export class PrintCoverBuilder {
-  constructor({ pdfLib, fontkit, regularFontUrl, semiboldFontUrl }) {
+  constructor({ pdfLib, fontkit, regularFontUrl }) {
     this.pdfLib = pdfLib
     this.fontkit = fontkit
     this.regularFontUrl = regularFontUrl
-    this.semiboldFontUrl = semiboldFontUrl
   }
 
   async build({ title, description, color = "navy", bindingType = "paperback", paperType = "cream", pageCount = 32, width, height }) {
@@ -22,9 +21,9 @@ export class PrintCoverBuilder {
 
     const document = await this.pdfLib.PDFDocument.create()
     document.registerFontkit(this.fontkit)
-    const [regularBytes, semiboldBytes] = await Promise.all([fetchBytes(this.regularFontUrl), fetchBytes(this.semiboldFontUrl)])
+    const regularBytes = await fetchBytes(this.regularFontUrl)
     const regular = await document.embedFont(regularBytes, { subset: true })
-    const semibold = await document.embedFont(semiboldBytes, { subset: true })
+    const semibold = regular
     const page = document.addPage([coverWidth, coverHeight])
     const { rgb, degrees } = this.pdfLib
     const ink = rgb(0.075, 0.07, 0.065)
