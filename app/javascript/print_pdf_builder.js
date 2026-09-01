@@ -2,6 +2,9 @@ import { US_TRADE_PRINT_TEMPLATE } from "us_trade_print_template"
 
 const PAGE_WIDTH = US_TRADE_PRINT_TEMPLATE.trim.width
 const PAGE_HEIGHT = US_TRADE_PRINT_TEMPLATE.trim.height
+const BLEED = US_TRADE_PRINT_TEMPLATE.interior.bleed
+const DOCUMENT_WIDTH = US_TRADE_PRINT_TEMPLATE.interior.documentWidthWithBleed
+const DOCUMENT_HEIGHT = US_TRADE_PRINT_TEMPLATE.interior.documentHeightWithBleed
 const BODY_SIZE = 10.5
 const BODY_LEADING = 12.15
 const VERSE_GAP = 1.5
@@ -103,7 +106,17 @@ export class PrintPdfBuilder {
     for (let index = 0; index < END_BLANK_PAGES; index += 1) this.addPage(document, profile, { blank: true })
 
     this.drawContents({ pages: tocPages, contents, title, fonts, profile })
+    this.preparePagesForFullBleed(document)
     return { document, pageCount: document.getPageCount(), contents }
+  }
+
+  preparePagesForFullBleed(document) {
+    document.getPages().forEach(page => {
+      page.translateContent(BLEED, BLEED)
+      page.setMediaBox(0, 0, DOCUMENT_WIDTH, DOCUMENT_HEIGHT)
+      page.setCropBox(0, 0, DOCUMENT_WIDTH, DOCUMENT_HEIGHT)
+      page.setTrimBox(BLEED, BLEED, PAGE_WIDTH, PAGE_HEIGHT)
+    })
   }
 
   drawTitlePage({ state, title, creator, fonts }) {
@@ -122,7 +135,7 @@ export class PrintPdfBuilder {
       y: PAGE_HEIGHT * 0.51,
       size: 9,
       font: fonts.regular,
-      opacity: 0.58
+      color: this.pdfLib.grayscale(0.42)
     })
     const byline = `ASSEMBLED BY ${String(creator || "AnyBible reader").toUpperCase()}`
     const bylineSize = fittingFontSize(byline, fonts.regular, 8, 6.5, PAGE_WIDTH - 112)
@@ -262,7 +275,7 @@ export class PrintPdfBuilder {
         y: PAGE_HEIGHT - 108,
         size: 9,
         font: fonts.regular,
-        opacity: 0.48
+        color: this.pdfLib.grayscale(0.52)
       })
     }
     state.y = PAGE_HEIGHT - 152
@@ -394,7 +407,7 @@ export class PrintPdfBuilder {
             y: PAGE_HEIGHT - 117,
             size: 7,
             font: fonts.regular,
-            opacity: 0.5
+            color: this.pdfLib.grayscale(0.5)
           })
         }
       } else {
@@ -410,7 +423,7 @@ export class PrintPdfBuilder {
             y: PAGE_HEIGHT - 57,
             size: 6.5,
             font: fonts.regular,
-            opacity: 0.5
+            color: this.pdfLib.grayscale(0.5)
           })
         }
       }
@@ -439,7 +452,7 @@ export class PrintPdfBuilder {
             y: y + 1,
             size: 6.5,
             font: fonts.regular,
-            opacity: 0.5
+            color: this.pdfLib.grayscale(0.5)
           })
         }
         y -= 16.5
