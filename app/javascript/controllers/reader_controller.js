@@ -1,12 +1,31 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["panel", "nav", "selector", "progress", "previous", "next"]
+  static targets = ["panel", "nav", "selector", "surface", "searchInput", "searchStatus", "previousResult", "nextResult", "themeButton", "settingStatus"]
 
   connect() {
+    this.fontScale = Number.parseFloat(this.savedSetting("anybible-reader-font-scale", 1)) || 1
+    this.theme = this.savedSetting("anybible-reader-theme", "white")
+    this.searchResults = []
+    this.searchIndex = -1
+    this.applyAppearance()
+
     const hashId = window.location.hash.replace("#book-", "")
     const hashIndex = this.panelTargets.findIndex(panel => panel.dataset.bookId === hashId)
-    this.activate(hashIndex >= 0 ? hashIndex : 0, false, window.location.hash.startsWith("#book-"))
+    this.activate(hashIndex >= 0 ? hashIndex : 0, false, false)
+    if (hashIndex >= 0) requestAnimationFrame(() => this.scrollToBook(hashIndex, false))
+
+    this.observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+      if (!visible) return
+      const index = this.panelTargets.indexOf(visible.target)
+      if (index >= 0) this.activate(index, false, false)
+    }, { rootMargin: "-20% 0px -65%", threshold: [0, 0.1, 0.5] })
+    this.panelTargets.forEach(panel => this.observer.observe(panel))
+  }
+
+  disconnect() {
+    this.observer?.disconnect()
   }
 
   open(event) {
@@ -14,39 +33,156 @@ export default class extends Controller {
   }
 
   choose(event) {
-    this.activate(Number(event.currentTarget.value))
-  }
-
-  previous() {
-    this.activate(this.index - 1)
-  }
-
-  next() {
-    this.activate(this.index + 1)
+    this.scrollToBook(Number(event.currentTarget.value))
   }
 
   activate(index, scroll = true, updateHash = true) {
     if (!this.panelTargets.length) return
 
     this.index = Math.max(0, Math.min(index, this.panelTargets.length - 1))
-    this.panelTargets.forEach((panel, panelIndex) => {
-      panel.hidden = panelIndex !== this.index
-      panel.setAttribute("aria-hidden", panelIndex === this.index ? "false" : "true")
-    })
     this.navTargets.forEach((button, buttonIndex) => {
       button.classList.toggle("active", buttonIndex === this.index)
       button.setAttribute("aria-current", buttonIndex === this.index ? "true" : "false")
     })
-
     if (this.hasSelectorTarget) this.selectorTarget.value = this.index
-    this.progressTarget.textContent = `Book ${this.index + 1} of ${this.panelTargets.length}`
-    this.previousTarget.disabled = this.index === 0
-    this.nextTarget.disabled = this.index === this.panelTargets.length - 1
+    if (scroll) this.scrollToBook(this.index, true, updateHash)
+  }
 
-    const panel = this.panelTargets[this.index]
-    const frame = panel.querySelector("iframe[data-pdf-url]")
-    if (frame && !frame.getAttribute("src")) frame.src = frame.dataset.pdfUrl
+  scrollToBook(index, smooth = true, updateHash = true) {
+    const panel = this.panelTargets[index]
+    if (!panel) return
+
+    panel.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" })
+    this.activate(index, false, false)
     if (updateHash) window.history.replaceState(null, "", `#book-${panel.dataset.bookId}`)
-    if (scroll) this.element.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+
+  decreaseFont() {
+    this.changeFont(-0.1)
+  }
+
+  increaseFont() {
+    this.changeFont(0.1)
+  }
+
+  changeFont(amount) {
+    this.fontScale = Math.max(0.8, Math.min(1.6, Math.round((this.fontScale + amount) * 10) / 10))
+    this.saveSetting("anybible-reader-font-scale", this.fontScale)
+    this.applyAppearance()
+  }
+
+  setTheme(event) {
+    this.theme = event.params.theme
+    this.saveSetting("anybible-reader-theme", this.theme)
+    this.applyAppearance()
+  }
+
+  applyAppearance() {
+    this.surfaceTarget.style.setProperty("--reader-font-scale", this.fontScale)
+    this.surfaceTarget.dataset.readerTheme = this.theme
+    this.themeButtonTargets.forEach(button => button.setAttribute("aria-pressed", button.dataset.readerThemeParam === this.theme ? "true" : "false"))
+    const themeName = { white: "white", paper: "warm paper", dark: "dark" }[this.theme] || "white"
+    this.settingStatusTarget.textContent = `${Math.round(this.fontScale * 100)}% text · ${themeName} page`
+  }
+
+  search() {
+    this.clearHighlights()
+    const query = this.searchInputTarget.value.trim()
+    if (!query) {
+      this.updateSearchStatus(`Search across all ${this.panelTargets.length} ${this.panelTargets.length === 1 ? "book" : "books"}`)
+      return
+    }
+
+    const matches = []
+    const needle = query.toLocaleLowerCase()
+    this.surfaceTarget.querySelectorAll(".reading-text").forEach(container => {
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+      const textNodes = []
+      while (walker.nextNode()) textNodes.push(walker.currentNode)
+
+      textNodes.forEach(node => {
+        const value = node.nodeValue
+        const lowerValue = value.toLocaleLowerCase()
+        let start = 0
+        let matchIndex = lowerValue.indexOf(needle, start)
+        if (matchIndex < 0) return
+
+        const fragment = document.createDocumentFragment()
+        while (matchIndex >= 0) {
+          fragment.append(value.slice(start, matchIndex))
+          const mark = document.createElement("mark")
+          mark.className = "reader-search-match"
+          mark.textContent = value.slice(matchIndex, matchIndex + query.length)
+          fragment.append(mark)
+          matches.push(mark)
+          start = matchIndex + query.length
+          matchIndex = lowerValue.indexOf(needle, start)
+        }
+        fragment.append(value.slice(start))
+        node.replaceWith(fragment)
+      })
+    })
+
+    this.searchResults = matches
+    this.searchIndex = matches.length ? 0 : -1
+    this.previousResultTarget.disabled = !matches.length
+    this.nextResultTarget.disabled = !matches.length
+    if (matches.length) this.showSearchResult(0)
+    else this.updateSearchStatus(`No results for “${query}”`)
+  }
+
+  searchKeydown(event) {
+    if (event.key !== "Enter" || !this.searchResults.length) return
+    event.preventDefault()
+    if (event.shiftKey) this.previousResult()
+    else this.nextResult()
+  }
+
+  previousResult() {
+    if (!this.searchResults.length) return
+    this.showSearchResult((this.searchIndex - 1 + this.searchResults.length) % this.searchResults.length)
+  }
+
+  nextResult() {
+    if (!this.searchResults.length) return
+    this.showSearchResult((this.searchIndex + 1) % this.searchResults.length)
+  }
+
+  showSearchResult(index) {
+    this.searchResults.forEach(mark => mark.classList.remove("current"))
+    this.searchIndex = index
+    const mark = this.searchResults[index]
+    mark.classList.add("current")
+    mark.scrollIntoView({ behavior: "smooth", block: "center" })
+    this.updateSearchStatus(`${index + 1} of ${this.searchResults.length} results`)
+  }
+
+  clearHighlights() {
+    this.surfaceTarget.querySelectorAll("mark.reader-search-match").forEach(mark => mark.replaceWith(document.createTextNode(mark.textContent)))
+    this.surfaceTarget.querySelectorAll(".reading-text").forEach(container => container.normalize())
+    this.searchResults = []
+    this.searchIndex = -1
+    this.previousResultTarget.disabled = true
+    this.nextResultTarget.disabled = true
+  }
+
+  updateSearchStatus(message) {
+    this.searchStatusTarget.textContent = message
+  }
+
+  savedSetting(key, fallback) {
+    try {
+      return window.localStorage.getItem(key) || fallback
+    } catch (_error) {
+      return fallback
+    }
+  }
+
+  saveSetting(key, value) {
+    try {
+      window.localStorage.setItem(key, value)
+    } catch (_error) {
+      // Reading preferences still work for this visit when storage is unavailable.
+    }
   }
 }

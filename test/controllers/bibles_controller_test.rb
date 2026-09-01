@@ -85,7 +85,14 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "The Open Canon"
     assert_select "#read[data-controller='reader']"
     assert_select "[data-reader-target='panel']", count: 2
+    assert_select "[data-reader-target='panel'][hidden]", count: 0
     assert_select ".reading-text", text: /In the beginning/
+    assert_select "[data-reader-target='searchInput'][type='search']", count: 1
+    assert_select "button[data-action='reader#decreaseFont']", count: 1
+    assert_select "button[data-action='reader#increaseFont']", count: 1
+    assert_select "button[data-action='reader#setTheme']", count: 3
+    assert_select "[data-reader-target='surface'][data-reader-theme='white']", count: 1
+    assert_select ".reading-controls", count: 0
     assert_select "a[href='#export']", "Export"
     assert_select "[data-export-min-print-pages-value='24']"
     assert_select "[data-export-max-print-pages-value='800']"
@@ -133,7 +140,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_nil export_data.sole.fetch("filename")
   end
 
-  test "reader and export retain a source PDF when formatted text is unavailable" do
+  test "export retains a source PDF without putting a PDF frame in the reader" do
     version = BibleVersion.create!(name: "PDF Only Version", abbreviation: "POV", status: "available")
     library_text = version.library_texts.create!(title: "Jubilees", collection: "bible_versions", status: "available")
     library_text.source_file.attach(
@@ -147,8 +154,9 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     get bible_url(bible)
 
     assert_response :success
-    assert_select ".reading-pdf-note", /original uploaded layout/
-    assert_select "iframe.reading-pdf[data-pdf-url]", count: 1
+    assert_select ".reading-unavailable", /will not place a PDF viewer/
+    assert_select ".reading-pdf-note", count: 0
+    assert_select "iframe.reading-pdf", count: 0
     assert_select ".reading-text", count: 0
     export_data = JSON.parse(css_select("script[data-export-target='data']").sole.text).sole
     assert_match %r{/rails/active_storage/blobs/redirect/}, export_data.fetch("pdf_url")
