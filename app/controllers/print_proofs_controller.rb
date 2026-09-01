@@ -190,9 +190,12 @@ class PrintProofsController < ApplicationController
     if binding_type == "paperback"
       spine_width = ((page_count / 444.0) + 0.06) * 72
       { "width" => (432 * 2 + 18 + spine_width).round(3), "height" => 666.0, "unit" => "pt" }
+    elsif binding_type == "casewrap"
+      spine_width = hardcover_spine_width(page_count) * 72
+      { "width" => (2 * 45 + 2 * 450 + spine_width).round(3), "height" => 774.0, "unit" => "pt" }
     else
       spine_width = hardcover_spine_width(page_count) * 72
-      { "width" => (2 * (432 + 54) + spine_width).round(3), "height" => 756.0, "unit" => "pt" }
+      { "width" => (2 * 18 + 2 * 243 + 2 * 450 + spine_width).round(3), "height" => 702.0, "unit" => "pt" }
     end
   end
 

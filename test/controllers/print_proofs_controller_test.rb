@@ -55,6 +55,18 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "This edition is 24 pages; Paperback accepts 32–800 pages.", response.parsed_body["error"]
   end
 
+  test "local linen wrap dimensions include Lulu dust jacket flaps and bleed" do
+    dimensions = PrintProofsController.new.send(:local_cover_dimensions, 144, "linen_wrap")
+
+    assert_equal({ "width" => 1467.0, "height" => 702.0, "unit" => "pt" }, dimensions)
+  end
+
+  test "local casewrap dimensions include Lulu hardcover wrap area" do
+    dimensions = PrintProofsController.new.send(:local_cover_dimensions, 144, "casewrap")
+
+    assert_equal({ "width" => 1035.0, "height" => 774.0, "unit" => "pt" }, dimensions)
+  end
+
   test "print orders cannot be quoted outside the United States" do
     proof = create_proof
     proof.update!(approved_at: Time.current, status: "approved")

@@ -1,6 +1,13 @@
 const TRIM_WIDTH = 432
 const TRIM_HEIGHT = 648
 const BLEED = 9
+const CASEWRAP_WRAP = 45
+const HARDCOVER_PANEL_WIDTH = 450
+const HARDCOVER_PANEL_HEIGHT = 684
+const JACKET_OUTER_BLEED = 18
+const JACKET_FLAP_WIDTH = 243
+const JACKET_PANEL_WIDTH = 450
+const JACKET_PANEL_HEIGHT = 666
 
 export class PrintCoverBuilder {
   constructor({ pdfLib, fontkit, regularFontUrl, semiboldFontUrl }) {
@@ -13,8 +20,8 @@ export class PrintCoverBuilder {
   async build({ title, creator, description, color = "navy", bindingType = "paperback", paperType = "cream", pageCount = 32, width, height }) {
     const coverWidth = Number(width)
     const coverHeight = Number(height)
-    const hardcover = bindingType !== "paperback"
-    const spineWidth = hardcover ? hardcoverSpineWidth(pageCount) : coverWidth - TRIM_WIDTH * 2 - BLEED * 2
+    const geometry = coverGeometry({ bindingType, coverWidth, coverHeight })
+    const { backX, frontX, panelWidth, panelY, panelHeight, spineX, spineWidth, safeInset } = geometry
     if (!Number.isFinite(coverWidth) || !Number.isFinite(coverHeight) || spineWidth <= 0) {
       throw new Error("Lulu returned invalid cover dimensions.")
     }
@@ -41,20 +48,15 @@ export class PrintCoverBuilder {
     const coverInk = color === "tan" ? ink : paper
     page.drawRectangle({ x: 0, y: 0, width: coverWidth, height: coverHeight, color: paper })
 
-    const panelWidth = (coverWidth - spineWidth) / 2
-    const spineX = panelWidth
-    const frontX = spineX + spineWidth
-    const backX = spineX - TRIM_WIDTH
     page.drawRectangle({ x: spineX, y: 0, width: spineWidth, height: coverHeight, color: accent })
-    page.drawRectangle({ x: frontX, y: 0, width: panelWidth, height: coverHeight, color: accent })
+    page.drawRectangle({ x: frontX, y: 0, width: coverWidth - frontX, height: coverHeight, color: accent })
 
     const displayTitle = String(title || "Custom Bible")
-    const safeInset = hardcover ? 72 : 48
     const titleSize = 22
     const titleLineHeight = 27
-    const titleLines = fitCoverTitle(displayTitle, semibold, Math.min(TRIM_WIDTH, panelWidth) - safeInset * 2, titleSize)
+    const titleLines = fitCoverTitle(displayTitle, semibold, panelWidth - safeInset * 2, titleSize)
     const titleBlockHeight = titleSize + (titleLines.length - 1) * titleLineHeight
-    let titleY = coverHeight / 2 + titleBlockHeight / 2 - titleSize
+    let titleY = panelY + panelHeight / 2 + titleBlockHeight / 2 - titleSize
     titleLines.forEach(line => {
       const titleWidth = semibold.widthOfTextAtSize(line, titleSize)
       page.drawText(line, {
@@ -66,8 +68,8 @@ export class PrintCoverBuilder {
       })
       titleY -= titleLineHeight
     })
-    drawCenteredText(page, "A CUSTOM SCRIPTURE EDITION", regular, 8.5, frontX, panelWidth, safeInset + 22, coverInk)
-    drawCenteredText(page, `ASSEMBLED BY ${String(creator || "ANYBIBLE READER").toUpperCase()}`, regular, 7.5, frontX, panelWidth, safeInset, coverInk)
+    drawCenteredText(page, "A CUSTOM SCRIPTURE EDITION", regular, 8.5, frontX, panelWidth, panelY + safeInset + 22, coverInk)
+    drawCenteredText(page, `ASSEMBLED BY ${String(creator || "ANYBIBLE READER").toUpperCase()}`, regular, 7.5, frontX, panelWidth, panelY + safeInset, coverInk)
 
     const spineTitleSize = Math.min(13, Math.max(7, spineWidth * 0.48))
     const spineTitle = displayTitle.toUpperCase()
@@ -75,7 +77,7 @@ export class PrintCoverBuilder {
     if (spineTitleWidth < TRIM_HEIGHT - 120) {
       page.drawText(spineTitle, {
         x: spineX + spineWidth / 2 - spineTitleSize / 2,
-        y: BLEED + (TRIM_HEIGHT - spineTitleWidth) / 2,
+        y: panelY + (panelHeight - spineTitleWidth) / 2,
         size: spineTitleSize,
         font: regular,
         color: coverInk,
@@ -84,13 +86,13 @@ export class PrintCoverBuilder {
     }
 
     const backText = String(description || "A custom scripture collection assembled with AnyBible.com.")
-    const backLines = wrapCoverText(backText, regular, 11, Math.min(TRIM_WIDTH, panelWidth) - safeInset * 2).slice(0, 12)
-    let backY = coverHeight - (hardcover ? 150 : 118)
+    const backLines = wrapCoverText(backText, regular, 11, panelWidth - safeInset * 2).slice(0, 12)
+    let backY = panelY + panelHeight - safeInset - 35
     backLines.forEach(line => {
       page.drawText(line, { x: backX + safeInset, y: backY, size: 11, font: regular, color: ink })
       backY -= 16
     })
-    page.drawText("ANYBIBLE.COM", { x: backX + safeInset, y: safeInset, size: 8, font: semibold, color: ink })
+    page.drawText("ANYBIBLE.COM", { x: backX + safeInset, y: panelY + safeInset, size: 8, font: semibold, color: ink })
 
     document.setTitle(`${title} — ${paperType} paper cover`)
     document.setAuthor(creator)
@@ -100,15 +102,49 @@ export class PrintCoverBuilder {
   }
 }
 
-const hardcoverSpineWidth = pageCount => {
-  const widths = [
-    [84, .25], [140, .5], [168, .625], [194, .6875], [222, .75], [250, .8125],
-    [278, .875], [306, .9375], [334, 1], [360, 1.0625], [388, 1.125],
-    [416, 1.1875], [444, 1.25], [472, 1.3125], [500, 1.375], [528, 1.4375],
-    [556, 1.5], [582, 1.5625], [610, 1.625], [638, 1.6875], [666, 1.75],
-    [694, 1.8125], [722, 1.875], [750, 1.9375], [778, 2], [800, 2.0625]
-  ]
-  return (widths.find(([maximum]) => Number(pageCount) <= maximum)?.[1] || 2.125) * 72
+const coverGeometry = ({ bindingType, coverWidth, coverHeight }) => {
+  if (bindingType === "linen_wrap") {
+    const spineWidth = coverWidth - JACKET_OUTER_BLEED * 2 - JACKET_FLAP_WIDTH * 2 - JACKET_PANEL_WIDTH * 2
+    const spineX = JACKET_OUTER_BLEED + JACKET_FLAP_WIDTH + JACKET_PANEL_WIDTH
+    return {
+      backX: JACKET_OUTER_BLEED + JACKET_FLAP_WIDTH,
+      frontX: spineX + spineWidth,
+      panelWidth: JACKET_PANEL_WIDTH,
+      panelY: JACKET_OUTER_BLEED,
+      panelHeight: JACKET_PANEL_HEIGHT,
+      spineX,
+      spineWidth,
+      safeInset: 54
+    }
+  }
+
+  if (bindingType === "casewrap") {
+    const spineWidth = coverWidth - CASEWRAP_WRAP * 2 - HARDCOVER_PANEL_WIDTH * 2
+    const spineX = CASEWRAP_WRAP + HARDCOVER_PANEL_WIDTH
+    return {
+      backX: CASEWRAP_WRAP,
+      frontX: spineX + spineWidth,
+      panelWidth: HARDCOVER_PANEL_WIDTH,
+      panelY: CASEWRAP_WRAP,
+      panelHeight: HARDCOVER_PANEL_HEIGHT,
+      spineX,
+      spineWidth,
+      safeInset: 72
+    }
+  }
+
+  const spineWidth = coverWidth - TRIM_WIDTH * 2 - BLEED * 2
+  const spineX = BLEED + TRIM_WIDTH
+  return {
+    backX: BLEED,
+    frontX: spineX + spineWidth,
+    panelWidth: TRIM_WIDTH,
+    panelY: BLEED,
+    panelHeight: Math.min(TRIM_HEIGHT, coverHeight - BLEED * 2),
+    spineX,
+    spineWidth,
+    safeInset: 48
+  }
 }
 
 const fetchBytes = async url => {
