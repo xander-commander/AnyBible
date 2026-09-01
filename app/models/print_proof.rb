@@ -45,10 +45,9 @@ class PrintProof < ApplicationRecord
   validates :cover_finish, inclusion: { in: COVER_FINISHES.keys }
   validates :paper_type, inclusion: { in: PAPERS.keys }
   validates :foil_color, inclusion: { in: FOIL_COLORS.keys }
-  validates :foil_stamp_title, :foil_stamp_author, length: { maximum: FOIL_STAMP_MAX_LENGTH }
+  validates :foil_stamp_title, length: { maximum: FOIL_STAMP_MAX_LENGTH }
   validates :pod_package_id, presence: true
   validate :page_count_meets_binding_minimum
-  validate :foil_stamp_total_length
   validates :status, inclusion: { in: STATUSES }
   validates :lulu_cost_cents, :lulu_print_cost_cents, :marked_up_print_price_cents, :retail_price_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :shipping_and_fees_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
@@ -119,7 +118,6 @@ class PrintProof < ApplicationRecord
 
   def normalize_foil_stamp_text
     self.foil_stamp_title = self.class.normalize_foil_text(foil_stamp_title)
-    self.foil_stamp_author = self.class.normalize_foil_text(foil_stamp_author)
   end
 
   def assign_pod_package_id
@@ -131,13 +129,6 @@ class PrintProof < ApplicationRecord
   def page_count_meets_binding_minimum
     return if page_count.blank? || !BINDINGS.key?(binding_type)
     errors.add(:page_count, "must be at least #{minimum_pages} for #{BINDINGS.fetch(binding_type).fetch(:label)}") if page_count < minimum_pages
-  end
-
-  def foil_stamp_total_length
-    return unless linen_wrap?
-    return if foil_stamp_title.to_s.length + foil_stamp_author.to_s.length <= FOIL_STAMP_MAX_LENGTH
-
-    errors.add(:foil_stamp_title, "and author must use #{FOIL_STAMP_MAX_LENGTH} characters or fewer in total")
   end
 
   def print_files_are_pdfs

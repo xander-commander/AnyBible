@@ -51,12 +51,10 @@ class PrintProofsController < ApplicationController
     attributes = proof_params
     if attributes[:binding_type] == "linen_wrap"
       attributes[:foil_stamp_title] = PrintProof.normalize_foil_text(attributes[:foil_stamp_title].presence || @bible.title)
-      attributes[:foil_stamp_author] = PrintProof.normalize_foil_text(attributes[:foil_stamp_author])
     else
       attributes[:cover_color] = PrintProof::DEFAULT_COVER_COLOR
       attributes[:foil_color] = PrintProof::DEFAULT_FOIL_COLOR
       attributes[:foil_stamp_title] = ""
-      attributes[:foil_stamp_author] = ""
     end
     @proof.assign_attributes(attributes.merge(status: "approved", approved_at: Time.current, shipping_address: {}, quoted_cost: {}, lulu_print_job_id: nil, **cleared_payment_attributes))
     PrintProof.transaction do
@@ -154,8 +152,8 @@ class PrintProofsController < ApplicationController
   end
 
   def proof_params
-    params.permit(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish, :foil_color, :foil_stamp_title, :foil_stamp_author, :interior, :cover, :bible_slug)
-      .slice(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish, :foil_color, :foil_stamp_title, :foil_stamp_author)
+    params.permit(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish, :foil_color, :foil_stamp_title, :interior, :cover, :bible_slug)
+      .slice(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish, :foil_color, :foil_stamp_title)
   end
 
   def require_approved_proof!

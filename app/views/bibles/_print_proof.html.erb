@@ -4,7 +4,6 @@
 <% selected_cover_finish = proof&.cover_finish.presence || PrintProof::DEFAULT_COVER_FINISH %>
 <% selected_foil_color = proof&.foil_color.presence || PrintProof::DEFAULT_FOIL_COLOR %>
 <% selected_foil_title = proof&.foil_stamp_title.presence || PrintProof.normalize_foil_text(bible.title).first(PrintProof::FOIL_STAMP_MAX_LENGTH) %>
-<% selected_foil_author = proof&.foil_stamp_author.to_s %>
 <section
   class="print-proof-shell"
   id="print-proof"
@@ -71,11 +70,7 @@
           <%= label_tag "proof_foil_stamp_title", "Spine title" %>
           <%= text_field_tag "proof_foil_stamp_title", selected_foil_title, maxlength: PrintProof::FOIL_STAMP_MAX_LENGTH, autocomplete: "off", data: { print_proof_target: "foilTitle", action: "input->print-proof#foilTextChanged" } %>
         </div>
-        <div class="field">
-          <%= label_tag "proof_foil_stamp_author", "Spine author (optional)" %>
-          <%= text_field_tag "proof_foil_stamp_author", selected_foil_author, maxlength: PrintProof::FOIL_STAMP_MAX_LENGTH, autocomplete: "off", data: { print_proof_target: "foilAuthor", action: "input->print-proof#foilTextChanged" } %>
-        </div>
-        <small><span data-print-proof-target="foilCount"><%= selected_foil_title.length + selected_foil_author.length %>/<%= PrintProof::FOIL_STAMP_MAX_LENGTH %></span> characters across title and author. Spine stamping is omitted automatically for books of 80 pages or fewer.</small>
+        <small><span data-print-proof-target="foilCount"><%= selected_foil_title.length %>/<%= PrintProof::FOIL_STAMP_MAX_LENGTH %></span> title characters. Spine stamping is omitted automatically for books of 80 pages or fewer.</small>
       </fieldset>
       <fieldset class="print-binding-options print-finish-options" data-print-proof-target="finishGroup">
         <legend>Choose the cover finish</legend>
@@ -98,7 +93,7 @@
     <div class="print-proof-preview" id="print-cover-preview" aria-label="Cover preview for <%= bible.title %>">
       <div class="print-cover-spread cover-color-<%= proof.cover_color %> foil-color-<%= proof.foil_color %> binding-<%= proof.binding_type %>" style="--proof-spine-width: <%= preview_spine_percentage %>%; --proof-spine-font-size: <%= preview_spine_font_rem %>rem" data-print-proof-target="preview">
         <div class="print-cover-back" aria-label="Blank back cover"></div>
-        <div class="print-cover-spine"><% if proof.page_count > 80 %><span><%= [proof.foil_stamp_title.presence || PrintProof.normalize_foil_text(bible.title), proof.foil_stamp_author.presence].compact.join(" ") %></span><% end %></div>
+        <div class="print-cover-spine"><% if proof.page_count > 80 %><span><%= proof.foil_stamp_title.presence || PrintProof.normalize_foil_text(bible.title) %></span><% end %></div>
         <div class="print-cover-front"><strong><%= bible.title %></strong></div>
       </div>
       <div class="print-proof-specs">

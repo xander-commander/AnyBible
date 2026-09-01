@@ -30,7 +30,6 @@ module Lulu
       }
       if @proof.foil_stamp_allowed?
         normalization[:foil_stamp_title_text] = foil_title if foil_title.present?
-        normalization[:foil_stamp_author_text] = foil_author if foil_author.present?
       end
       @client.create_print_job(
         contact_email: @contact_email,
@@ -53,8 +52,5 @@ module Lulu
       PrintProof.normalize_foil_text(@proof.foil_stamp_title.presence || @proof.bible.title).first(PrintProof::FOIL_STAMP_MAX_LENGTH)
     end
 
-    def foil_author
-      PrintProof.normalize_foil_text(@proof.foil_stamp_author).first(PrintProof::FOIL_STAMP_MAX_LENGTH)
-    end
   end
 end

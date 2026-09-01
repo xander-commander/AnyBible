@@ -55,7 +55,6 @@ class Lulu::ProofOrderTest < ActiveSupport::TestCase
     @proof.cover_color = "navy"
     @proof.foil_color = "gold"
     @proof.foil_stamp_title = "The Letters of Paul"
-    @proof.foil_stamp_author = "AnyBible"
     @proof.valid?
 
     Lulu::ProofOrder.new(
@@ -70,7 +69,7 @@ class Lulu::ProofOrderTest < ActiveSupport::TestCase
     normalization = client.job_payload.dig(:line_items, 0, :printable_normalization)
     assert_equal "0600X0900.BW.STD.LW.060UC444.MNG", normalization[:pod_package_id]
     assert_equal "THE LETTERS OF PAUL", normalization[:foil_stamp_title_text]
-    assert_equal "ANYBIBLE", normalization[:foil_stamp_author_text]
+    assert_not normalization.key?(:foil_stamp_author_text)
   end
 
   test "linen wrap omits foil spine text at 80 pages" do
