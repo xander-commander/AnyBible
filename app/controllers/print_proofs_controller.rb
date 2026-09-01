@@ -75,7 +75,7 @@ class PrintProofsController < ApplicationController
     end
 
     @proof.update!(approved_at: Time.current, status: "approved", quoted_cost: {}, **cleared_payment_attributes)
-    redirect_to bible_path(@bible, anchor: "print-proof"), notice: "Cover and interior approved. Enter the shipping address to see the exact Lulu total."
+    redirect_to bible_path(@bible, anchor: "print-proof"), notice: "Cover and interior approved. Enter the shipping address to calculate the print price."
   end
 
   def quote

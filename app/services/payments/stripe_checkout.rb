@@ -73,7 +73,7 @@ module Payments
       [ {
         shipping_rate_data: {
           type: "fixed_amount",
-          display_name: "Lulu Mail shipping and fulfillment",
+          display_name: "Shipping and handling (lower 48)",
           fixed_amount: {
             amount: @proof.shipping_and_fees_cents,
             currency: @proof.currency.downcase
