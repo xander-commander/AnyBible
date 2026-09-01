@@ -2,7 +2,7 @@ module Payments
   class PrintPrice
     class ConfigurationError < StandardError; end
 
-    DEFAULT_MARKUP_PERCENT = BigDecimal("30")
+    DEFAULT_MARKUP_PERCENT = BigDecimal("250")
 
     attr_reader :lulu_cost_cents, :retail_price_cents, :currency, :markup_percent
 

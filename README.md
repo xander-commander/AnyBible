@@ -55,11 +55,11 @@ Customer print checkout uses Stripe-hosted Checkout. Keep both Stripe and Lulu i
 ```sh
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
-PRINT_MARKUP_PERCENT=30
+PRINT_MARKUP_PERCENT=250
 APP_HOST=https://anybible.onrender.com
 ```
 
-Create a Stripe webhook endpoint for `https://anybible.onrender.com/stripe/webhook` and subscribe it to `checkout.session.completed`. The default markup is 30% when `PRINT_MARKUP_PERCENT` is absent. AnyBible calculates the retail price from Lulu's complete quoted total on the server and sends only that saved amount to Stripe.
+Create a Stripe webhook endpoint for `https://anybible.onrender.com/stripe/webhook` and subscribe it to `checkout.session.completed`. The default markup is 250% when `PRINT_MARKUP_PERCENT` is absent, making retail 3.5 times Lulu's complete quoted total. AnyBible calculates that price on the server and sends only the saved retail amount to Stripe.
 
 ## Verification
 
