@@ -30,4 +30,22 @@ class PrintProofTest < ActiveSupport::TestCase
     assert_includes paperback.errors[:page_count], "must be at least 32 for Paperback"
     assert casewrap.valid?
   end
+
+  test "glossy finish selects Lulu's glossy package for paperback and casewrap" do
+    paperback = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "paperback", cover_color: "navy", cover_finish: "glossy")
+    casewrap = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "casewrap", cover_color: "navy", cover_finish: "glossy")
+
+    assert paperback.valid?
+    assert casewrap.valid?
+    assert_equal "0600X0900.BW.STD.PB.060UC444.GXX", paperback.pod_package_id
+    assert_equal "0600X0900.BW.STD.CW.060UC444.GXX", casewrap.pod_package_id
+    assert_match(/Glossy/, paperback.product_name)
+  end
+
+  test "linen wrap uses its fixed matte-compatible finish" do
+    linen = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "linen_wrap", cover_color: "navy", cover_finish: "glossy")
+
+    assert_not linen.valid?
+    assert_includes linen.errors[:cover_finish], "must be Matte for Hardcover Linen Wrap"
+  end
 end

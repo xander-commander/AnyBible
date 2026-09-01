@@ -1,6 +1,7 @@
 <% selected_binding = proof&.binding_type.presence || "paperback" %>
 <% selected_cover_color = proof&.cover_color.presence || PrintProof::DEFAULT_COVER_COLOR %>
 <% selected_paper = proof&.paper_type.presence || PrintProof::DEFAULT_PAPER_TYPE %>
+<% selected_cover_finish = proof&.cover_finish.presence || PrintProof::DEFAULT_COVER_FINISH %>
 <section
   class="print-proof-shell"
   id="print-proof"
@@ -14,7 +15,7 @@
   <script type="application/json" data-print-proof-target="data"><%= raw json_escape(bible_export_data(bible).to_json) %></script>
   <header class="print-proof-heading">
     <div><span class="eyebrow">Physical proof copy</span><h2>See it before Lulu prints it.</h2></div>
-    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose 60# uncoated cream or white paper, the binding, and the cover color before generating it. Nothing is ordered until you approve the files, request a price, and confirm the final order.</p>
+    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose the paper, binding, cover finish, and cover color before generating it. Nothing is ordered until you approve the files, request a price, and confirm the final order.</p>
   </header>
 
   <% unless proof&.ordered? %>
@@ -49,6 +50,16 @@
         </div>
         <small>For Linen Wrap, this is Lulu’s actual linen color. “Green” maps to Lulu’s Forest linen.</small>
       </fieldset>
+      <fieldset class="print-binding-options print-finish-options">
+        <legend>Choose the cover finish</legend>
+        <% PrintProof::COVER_FINISHES.each do |key, details| %>
+          <label>
+            <%= radio_button_tag "proof_cover_finish", key, selected_cover_finish == key, data: { print_proof_target: "finish", action: "change->print-proof#previewOptions" } %>
+            <span><strong><%= details[:label] %></strong><small><%= details[:note] %></small></span>
+          </label>
+        <% end %>
+        <small>Glossy and Matte are available for Paperback and Casewrap. Linen Wrap uses its fixed linen and dust-jacket finish.</small>
+      </fieldset>
     </div>
   <% end %>
 
@@ -65,6 +76,7 @@
         <span><strong><%= PrintProof::BINDINGS.fetch(proof.binding_type).fetch(:label) %></strong> binding</span>
         <span><strong>2 + 2</strong> blank pages</span>
         <span><strong><%= PrintProof::PAPERS.fetch(proof.paper_type).fetch(:label) %></strong> uncoated paper</span>
+        <span><strong><%= PrintProof::COVER_FINISHES.fetch(proof.cover_finish).fetch(:label) %></strong> cover finish</span>
       </div>
     </div>
 

@@ -5,7 +5,7 @@ import * as PDFLib from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
 
 export default class extends Controller {
-  static targets = ["data", "button", "status", "binding", "color", "paper", "preview"]
+  static targets = ["data", "button", "status", "binding", "color", "paper", "finish", "preview"]
   static values = {
     title: String,
     creator: String,
@@ -16,6 +16,7 @@ export default class extends Controller {
 
   connect() {
     this.books = JSON.parse(this.dataTarget.textContent)
+    this.syncFinishOptions()
   }
 
   async generate() {
@@ -99,6 +100,7 @@ export default class extends Controller {
     url.searchParams.set("binding_type", this.selectedBinding)
     url.searchParams.set("cover_color", this.selectedColor)
     url.searchParams.set("paper_type", this.selectedPaper)
+    url.searchParams.set("cover_finish", this.selectedFinish)
     const response = await fetch(url, { headers: { Accept: "application/json" } })
     const result = await response.json()
     if (!response.ok) throw new Error(result.error || "Could not calculate the Lulu cover size.")
@@ -112,6 +114,7 @@ export default class extends Controller {
     form.append("binding_type", this.selectedBinding)
     form.append("cover_color", this.selectedColor)
     form.append("paper_type", this.selectedPaper)
+    form.append("cover_finish", this.selectedFinish)
     form.append("interior", new File([interior.bytes], `${slug}-interior.pdf`, { type: "application/pdf" }))
     form.append("cover", new File([cover.bytes], `${slug}-cover.pdf`, { type: "application/pdf" }))
     const response = await fetch(this.createUrlValue, {
@@ -136,11 +139,24 @@ export default class extends Controller {
     return this.paperTargets.find(input => input.checked)?.value || "cream"
   }
 
+  get selectedFinish() {
+    return this.finishTargets.find(input => input.checked)?.value || "matte"
+  }
+
   previewOptions() {
+    this.syncFinishOptions()
     if (this.hasPreviewTarget) {
       this.previewTarget.className = `print-cover-spread cover-color-${this.selectedColor} binding-${this.selectedBinding}`
     }
-    this.setStatus("Regenerate the files to apply this binding, paper, and color to the PDFs.")
+    this.setStatus("Regenerate the proof to apply this binding, paper, cover finish, and color.")
+  }
+
+  syncFinishOptions() {
+    const linenWrap = this.selectedBinding === "linen_wrap"
+    const glossy = this.finishTargets.find(input => input.value === "glossy")
+    const matte = this.finishTargets.find(input => input.value === "matte")
+    if (glossy) glossy.disabled = linenWrap
+    if (linenWrap && matte) matte.checked = true
   }
 
   setStatus(message, error = false) {

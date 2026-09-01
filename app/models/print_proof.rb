@@ -3,6 +3,11 @@ class PrintProof < ApplicationRecord
   CASEWRAP_PACKAGE_ID = "0600X0900.BW.STD.CW.060UC444.MXX".freeze
   COVER_COLORS = %w[navy black gray red tan green].freeze
   DEFAULT_COVER_COLOR = "navy".freeze
+  COVER_FINISHES = {
+    "matte" => { label: "Matte", note: "subdued, natural, and scratch resistant", code: "M" },
+    "glossy" => { label: "Glossy", note: "shiny, durable, and color enhancing", code: "G" }
+  }.freeze
+  DEFAULT_COVER_FINISH = "matte".freeze
   PAPERS = {
     "cream" => { label: "60# Cream", note: "uncoated · warm, traditional", code: "060UC444" },
     "white" => { label: "60# White", note: "uncoated · bright, neutral", code: "060UW444" }
@@ -13,7 +18,7 @@ class PrintProof < ApplicationRecord
     "red" => "MRW", "tan" => "MTB", "green" => "MFW"
   }.freeze
   BINDINGS = {
-    "paperback" => { label: "Paperback", minimum_pages: 32, note: "matte softcover" },
+    "paperback" => { label: "Paperback", minimum_pages: 32, note: "perfect-bound softcover" },
     "casewrap" => { label: "Hardcover Casewrap", minimum_pages: 24, note: "printed hard cover" },
     "linen_wrap" => { label: "Hardcover Linen Wrap", minimum_pages: 24, note: "linen + dust jacket" }
   }.freeze
@@ -28,9 +33,11 @@ class PrintProof < ApplicationRecord
   validates :page_count, numericality: { only_integer: true, greater_than_or_equal_to: 24, less_than_or_equal_to: 800 }
   validates :binding_type, inclusion: { in: BINDINGS.keys }
   validates :cover_color, inclusion: { in: COVER_COLORS }
+  validates :cover_finish, inclusion: { in: COVER_FINISHES.keys }
   validates :paper_type, inclusion: { in: PAPERS.keys }
   validates :pod_package_id, presence: true
   validate :page_count_meets_binding_minimum
+  validate :cover_finish_supported_by_binding
   validates :status, inclusion: { in: STATUSES }
   validates :lulu_cost_cents, :lulu_print_cost_cents, :marked_up_print_price_cents, :retail_price_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :shipping_and_fees_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
@@ -44,12 +51,14 @@ class PrintProof < ApplicationRecord
   def quoted? = %w[quoted payment_pending].include?(status)
   def paid? = paid_at.present?
   def ordered? = status == "ordered"
-  def self.package_id_for(binding_type, cover_color = DEFAULT_COVER_COLOR, paper_type = DEFAULT_PAPER_TYPE)
+  def self.package_id_for(binding_type, cover_color = DEFAULT_COVER_COLOR, paper_type = DEFAULT_PAPER_TYPE, cover_finish = DEFAULT_COVER_FINISH)
     paper_code = PAPERS.fetch(paper_type.to_s).fetch(:code)
+    finish_code = COVER_FINISHES.fetch(cover_finish.to_s).fetch(:code)
     case binding_type.to_s
-    when "paperback" then "0600X0900.BW.STD.PB.#{paper_code}.MXX"
-    when "casewrap" then "0600X0900.BW.STD.CW.#{paper_code}.MXX"
+    when "paperback" then "0600X0900.BW.STD.PB.#{paper_code}.#{finish_code}XX"
+    when "casewrap" then "0600X0900.BW.STD.CW.#{paper_code}.#{finish_code}XX"
     when "linen_wrap"
+      raise ArgumentError, "Linen Wrap does not support a separate glossy finish" unless cover_finish.to_s == DEFAULT_COVER_FINISH
       suffix = LINEN_SUFFIXES.fetch(cover_color.to_s) { raise ArgumentError, "Unsupported linen color" }
       "0600X0900.BW.STD.LW.#{paper_code}.#{suffix}"
     else
@@ -61,7 +70,7 @@ class PrintProof < ApplicationRecord
     BINDINGS.fetch(binding_type.to_s).fetch(:minimum_pages)
   end
 
-  def product_name = "6 × 9 #{BINDINGS.fetch(binding_type).fetch(:label)} · standard B&W · #{PAPERS.fetch(paper_type).fetch(:label)}"
+  def product_name = "6 × 9 #{BINDINGS.fetch(binding_type).fetch(:label)} · standard B&W · #{PAPERS.fetch(paper_type).fetch(:label)} · #{COVER_FINISHES.fetch(cover_finish).fetch(:label)}"
   def minimum_pages = self.class.minimum_pages_for(binding_type)
   def linen_wrap? = binding_type == "linen_wrap"
 
@@ -80,14 +89,19 @@ class PrintProof < ApplicationRecord
   private
 
   def assign_pod_package_id
-    self.pod_package_id = self.class.package_id_for(binding_type, cover_color, paper_type)
-  rescue ArgumentError
+    self.pod_package_id = self.class.package_id_for(binding_type, cover_color, paper_type, cover_finish)
+  rescue ArgumentError, KeyError
     self.pod_package_id = nil
   end
 
   def page_count_meets_binding_minimum
     return if page_count.blank? || !BINDINGS.key?(binding_type)
     errors.add(:page_count, "must be at least #{minimum_pages} for #{BINDINGS.fetch(binding_type).fetch(:label)}") if page_count < minimum_pages
+  end
+
+  def cover_finish_supported_by_binding
+    return unless binding_type == "linen_wrap" && cover_finish != DEFAULT_COVER_FINISH
+    errors.add(:cover_finish, "must be Matte for Hardcover Linen Wrap")
   end
 
   def print_files_are_pdfs

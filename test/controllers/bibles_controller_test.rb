@@ -153,6 +153,12 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
       assert_select "strong", "60# Cream"
       assert_select "strong", "60# White"
     end
+    assert_select "fieldset.print-finish-options" do
+      assert_select "input[name='proof_cover_finish'][value='matte'][checked]", count: 1
+      assert_select "input[name='proof_cover_finish'][value='glossy']", count: 1
+      assert_select "strong", "Matte"
+      assert_select "strong", "Glossy"
+    end
   end
 
   test "a paid digital purchase reveals only that format's download button" do

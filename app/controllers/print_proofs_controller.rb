@@ -14,7 +14,8 @@ class PrintProofsController < ApplicationController
     binding_type = params[:binding_type].to_s
     cover_color = params[:cover_color].to_s
     paper_type = params[:paper_type].presence || PrintProof::DEFAULT_PAPER_TYPE
-    package_id = PrintProof.package_id_for(binding_type, cover_color, paper_type)
+    cover_finish = params[:cover_finish].presence || PrintProof::DEFAULT_COVER_FINISH
+    package_id = PrintProof.package_id_for(binding_type, cover_color, paper_type, cover_finish)
     minimum_pages = PrintProof.minimum_pages_for(binding_type)
     unless page_count.between?(minimum_pages, 800)
       label = PrintProof::BINDINGS.fetch(binding_type).fetch(:label)
@@ -32,6 +33,7 @@ class PrintProofsController < ApplicationController
     render json: dimensions.slice("width", "height", "unit").merge(
       "pod_package_id" => package_id,
       "paper_type" => paper_type,
+      "cover_finish" => cover_finish,
       "minimum_pages" => minimum_pages,
       "maximum_pages" => 800
     )
@@ -140,7 +142,7 @@ class PrintProofsController < ApplicationController
   end
 
   def proof_params
-    params.permit(:page_count, :binding_type, :cover_color, :paper_type, :interior, :cover, :bible_slug).slice(:page_count, :binding_type, :cover_color, :paper_type)
+    params.permit(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish, :interior, :cover, :bible_slug).slice(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish)
   end
 
   def require_approved_proof!
