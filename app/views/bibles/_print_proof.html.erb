@@ -2,6 +2,9 @@
 <% selected_cover_color = proof&.cover_color.presence || PrintProof::DEFAULT_COVER_COLOR %>
 <% selected_paper = proof&.paper_type.presence || PrintProof::DEFAULT_PAPER_TYPE %>
 <% selected_cover_finish = proof&.cover_finish.presence || PrintProof::DEFAULT_COVER_FINISH %>
+<% selected_foil_color = proof&.foil_color.presence || PrintProof::DEFAULT_FOIL_COLOR %>
+<% selected_foil_title = proof&.foil_stamp_title.presence || PrintProof.normalize_foil_text(bible.title).first(PrintProof::FOIL_STAMP_MAX_LENGTH) %>
+<% selected_foil_author = proof&.foil_stamp_author.to_s %>
 <section
   class="print-proof-shell"
   id="print-proof"
@@ -15,7 +18,7 @@
   <script type="application/json" data-print-proof-target="data"><%= raw json_escape(bible_export_data(bible).to_json) %></script>
   <header class="print-proof-heading">
     <div><span class="eyebrow">Physical proof copy</span><h2>See it before it prints.</h2></div>
-    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose the paper and binding; printed covers include a finish choice, while Linen Wrap includes a cloth color choice. Nothing is ordered until you request a price, pay, and confirm the final order.</p>
+    <p>The proof is fixed at 6 × 9 inches with standard black-and-white ink. Choose the paper and binding; printed covers include a finish choice, while Linen Wrap includes cloth and foil stamp choices. Nothing is ordered until you request a price, pay, and confirm the final order.</p>
   </header>
 
   <% unless proof&.ordered? %>
@@ -50,6 +53,30 @@
         </div>
         <small>These colors apply to the linen cloth. “Green” uses Forest linen.</small>
       </fieldset>
+      <fieldset class="print-cover-colors print-foil-colors" data-print-proof-target="foilGroup" <%= "hidden" unless selected_binding == "linen_wrap" %>>
+        <legend>Choose the foil stamp color</legend>
+        <div>
+          <% PrintProof::FOIL_COLORS.each do |key, details| %>
+            <label class="print-color-option print-foil-<%= key %>">
+              <%= radio_button_tag "proof_foil_color", key, selected_foil_color == key, data: { print_proof_target: "foil", action: "change->print-proof#previewOptions" } %>
+              <span aria-hidden="true"></span><strong><%= details.fetch(:label) %></strong>
+            </label>
+          <% end %>
+        </div>
+        <small>The foil is stamped on the cloth spine.</small>
+      </fieldset>
+      <fieldset class="print-spine-options" data-print-proof-target="foilGroup" <%= "hidden" unless selected_binding == "linen_wrap" %>>
+        <legend>Customize the foil spine</legend>
+        <div class="field">
+          <%= label_tag "proof_foil_stamp_title", "Spine title" %>
+          <%= text_field_tag "proof_foil_stamp_title", selected_foil_title, maxlength: PrintProof::FOIL_STAMP_MAX_LENGTH, autocomplete: "off", data: { print_proof_target: "foilTitle", action: "input->print-proof#foilTextChanged" } %>
+        </div>
+        <div class="field">
+          <%= label_tag "proof_foil_stamp_author", "Spine author (optional)" %>
+          <%= text_field_tag "proof_foil_stamp_author", selected_foil_author, maxlength: PrintProof::FOIL_STAMP_MAX_LENGTH, autocomplete: "off", data: { print_proof_target: "foilAuthor", action: "input->print-proof#foilTextChanged" } %>
+        </div>
+        <small><span data-print-proof-target="foilCount"><%= selected_foil_title.length + selected_foil_author.length %>/<%= PrintProof::FOIL_STAMP_MAX_LENGTH %></span> characters across title and author. Spine stamping is omitted automatically for books of 80 pages or fewer.</small>
+      </fieldset>
       <fieldset class="print-binding-options print-finish-options" data-print-proof-target="finishGroup" <%= "hidden" if selected_binding == "linen_wrap" %>>
         <legend>Choose the cover finish</legend>
         <% PrintProof::COVER_FINISHES.each do |key, details| %>
@@ -69,9 +96,9 @@
     <% preview_spine_percentage = (preview_spine_points / (preview_panel_points * 2 + preview_spine_points) * 100).round(3) %>
     <% preview_spine_font_rem = [[0.65 * (preview_spine_points / 36.0), 0.45].max, 1.7].min.round(3) %>
     <div class="print-proof-preview" id="print-cover-preview" aria-label="Cover preview for <%= bible.title %>">
-      <div class="print-cover-spread cover-color-<%= proof.cover_color %> binding-<%= proof.binding_type %>" style="--proof-spine-width: <%= preview_spine_percentage %>%; --proof-spine-font-size: <%= preview_spine_font_rem %>rem" data-print-proof-target="preview">
+      <div class="print-cover-spread cover-color-<%= proof.cover_color %> foil-color-<%= proof.foil_color %> binding-<%= proof.binding_type %>" style="--proof-spine-width: <%= preview_spine_percentage %>%; --proof-spine-font-size: <%= preview_spine_font_rem %>rem" data-print-proof-target="preview">
         <div class="print-cover-back" aria-label="Blank back cover"></div>
-        <div class="print-cover-spine"><span><%= bible.title %></span></div>
+        <div class="print-cover-spine"><% if proof.page_count > 80 %><span><%= [proof.foil_stamp_title.presence || PrintProof.normalize_foil_text(bible.title), proof.foil_stamp_author.presence].compact.join(" ") %></span><% end %></div>
         <div class="print-cover-front"><strong><%= bible.title %></strong></div>
       </div>
       <div class="print-proof-specs">
@@ -82,6 +109,7 @@
         <span><strong><%= PrintProof::PAPERS.fetch(proof.paper_type).fetch(:label) %></strong> uncoated paper</span>
         <% if proof.linen_wrap? %>
           <span><strong><%= proof.cover_color.titleize %></strong> linen cloth</span>
+          <span><strong><%= PrintProof::FOIL_COLORS.fetch(proof.foil_color).fetch(:label) %></strong> foil stamp</span>
         <% else %>
           <span><strong><%= PrintProof::COVER_FINISHES.fetch(proof.cover_finish).fetch(:label) %></strong> cover finish</span>
         <% end %>

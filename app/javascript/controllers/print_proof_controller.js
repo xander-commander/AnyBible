@@ -5,7 +5,7 @@ import * as PDFLib from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
 
 export default class extends Controller {
-  static targets = ["data", "button", "status", "binding", "color", "colorGroup", "paper", "finish", "finishGroup", "preview"]
+  static targets = ["data", "button", "status", "binding", "color", "colorGroup", "paper", "finish", "finishGroup", "foil", "foilGroup", "foilTitle", "foilAuthor", "foilCount", "preview"]
   static values = {
     title: String,
     creator: String,
@@ -17,12 +17,16 @@ export default class extends Controller {
   connect() {
     this.books = JSON.parse(this.dataTarget.textContent)
     this.syncBindingOptions()
+    this.updateFoilCounter()
   }
 
   async generate() {
     if (this.buttonTarget.disabled) return
     const unavailable = this.books.filter(book => !String(book.content || "").trim())
     if (unavailable.length) return this.setStatus(`Print text is not ready for: ${unavailable.map(book => book.title).join(", ")}.`, true)
+    if (this.selectedBinding === "linen_wrap" && !this.foilTextIsValid) {
+      return this.setStatus("The foil spine title and author must use 42 characters or fewer in total.", true)
+    }
 
     this.buttonTarget.disabled = true
     this.element.setAttribute("aria-busy", "true")
@@ -101,6 +105,7 @@ export default class extends Controller {
     url.searchParams.set("cover_color", this.selectedColor)
     url.searchParams.set("paper_type", this.selectedPaper)
     url.searchParams.set("cover_finish", this.selectedFinish)
+    url.searchParams.set("foil_color", this.selectedFoilColor)
     const response = await fetch(url, { headers: { Accept: "application/json" } })
     const result = await response.json()
     if (!response.ok) throw new Error(result.error || "Could not calculate the print cover size.")
@@ -115,6 +120,9 @@ export default class extends Controller {
     form.append("cover_color", this.selectedColor)
     form.append("paper_type", this.selectedPaper)
     form.append("cover_finish", this.selectedFinish)
+    form.append("foil_color", this.selectedFoilColor)
+    form.append("foil_stamp_title", this.selectedFoilTitle)
+    form.append("foil_stamp_author", this.selectedFoilAuthor)
     form.append("interior", new File([interior.bytes], `${slug}-interior.pdf`, { type: "application/pdf" }))
     form.append("cover", new File([cover.bytes], `${slug}-cover.pdf`, { type: "application/pdf" }))
     const response = await fetch(this.createUrlValue, {
@@ -145,26 +153,76 @@ export default class extends Controller {
     return this.finishTargets.find(input => input.checked)?.value || "matte"
   }
 
+  get selectedFoilColor() {
+    if (this.selectedBinding !== "linen_wrap") return "gold"
+    return this.foilTargets.find(input => input.checked)?.value || "gold"
+  }
+
+  get selectedFoilTitle() {
+    return this.hasFoilTitleTarget ? this.normalizeFoilText(this.foilTitleTarget.value) : this.normalizeFoilText(this.titleValue)
+  }
+
+  get selectedFoilAuthor() {
+    return this.hasFoilAuthorTarget ? this.normalizeFoilText(this.foilAuthorTarget.value) : ""
+  }
+
+  get foilTextIsValid() {
+    return this.selectedFoilTitle.length + this.selectedFoilAuthor.length <= 42
+  }
+
   previewOptions() {
     this.syncBindingOptions()
     if (this.hasPreviewTarget) {
-      this.previewTarget.className = `print-cover-spread cover-color-${this.selectedColor} binding-${this.selectedBinding}`
+      this.previewTarget.className = `print-cover-spread cover-color-${this.selectedColor} foil-color-${this.selectedFoilColor} binding-${this.selectedBinding}`
     }
+    this.updateFoilCounter()
     this.setStatus("Regenerate the proof to apply these print options.")
+  }
+
+  foilTextChanged(event) {
+    event.currentTarget.value = this.normalizeFoilText(event.currentTarget.value).slice(0, 42)
+    this.updateFoilCounter()
+    this.setStatus("Regenerate the proof to apply these print options.")
+  }
+
+  normalizeFoilText(value) {
+    return String(value || "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[—–]/g, "-")
+      .toUpperCase()
+      .replace(/[^A-Z0-9 \[\];',.\/!`^&*()~+=:?"°-]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+  }
+
+  updateFoilCounter() {
+    if (!this.hasFoilCountTarget) return
+    const count = this.selectedFoilTitle.length + this.selectedFoilAuthor.length
+    this.foilCountTarget.textContent = `${count}/42`
+    const message = count > 42 ? "Title and author must use 42 characters or fewer in total." : ""
+    if (this.hasFoilTitleTarget) this.foilTitleTarget.setCustomValidity(message)
+    if (this.hasFoilAuthorTarget) this.foilAuthorTarget.setCustomValidity(message)
   }
 
   syncBindingOptions() {
     const linenWrap = this.selectedBinding === "linen_wrap"
     const matte = this.finishTargets.find(input => input.value === "matte")
     const navy = this.colorTargets.find(input => input.value === "navy")
+    const gold = this.foilTargets.find(input => input.value === "gold")
 
     this.colorGroupTargets.forEach(group => { group.hidden = !linenWrap })
+    this.foilGroupTargets.forEach(group => { group.hidden = !linenWrap })
     this.finishGroupTargets.forEach(group => { group.hidden = linenWrap })
     this.colorTargets.forEach(input => { input.disabled = !linenWrap })
+    this.foilTargets.forEach(input => { input.disabled = !linenWrap })
+    if (this.hasFoilTitleTarget) this.foilTitleTarget.disabled = !linenWrap
+    if (this.hasFoilAuthorTarget) this.foilAuthorTarget.disabled = !linenWrap
     this.finishTargets.forEach(input => { input.disabled = linenWrap })
 
     if (linenWrap && matte) matte.checked = true
     if (!linenWrap && navy) navy.checked = true
+    if (!linenWrap && gold) gold.checked = true
   }
 
   setStatus(message, error = false) {

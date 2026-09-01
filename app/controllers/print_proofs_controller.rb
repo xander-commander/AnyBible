@@ -15,7 +15,8 @@ class PrintProofsController < ApplicationController
     cover_color = params[:cover_color].to_s
     paper_type = params[:paper_type].presence || PrintProof::DEFAULT_PAPER_TYPE
     cover_finish = params[:cover_finish].presence || PrintProof::DEFAULT_COVER_FINISH
-    package_id = PrintProof.package_id_for(binding_type, cover_color, paper_type, cover_finish)
+    foil_color = params[:foil_color].presence || PrintProof::DEFAULT_FOIL_COLOR
+    package_id = PrintProof.package_id_for(binding_type, cover_color, paper_type, cover_finish, foil_color)
     minimum_pages = PrintProof.minimum_pages_for(binding_type)
     unless page_count.between?(minimum_pages, 800)
       label = PrintProof::BINDINGS.fetch(binding_type).fetch(:label)
@@ -34,6 +35,7 @@ class PrintProofsController < ApplicationController
       "pod_package_id" => package_id,
       "paper_type" => paper_type,
       "cover_finish" => cover_finish,
+      "foil_color" => foil_color,
       "minimum_pages" => minimum_pages,
       "maximum_pages" => 800
     )
@@ -49,8 +51,13 @@ class PrintProofsController < ApplicationController
     attributes = proof_params
     if attributes[:binding_type] == "linen_wrap"
       attributes[:cover_finish] = PrintProof::DEFAULT_COVER_FINISH
+      attributes[:foil_stamp_title] = PrintProof.normalize_foil_text(attributes[:foil_stamp_title].presence || @bible.title)
+      attributes[:foil_stamp_author] = PrintProof.normalize_foil_text(attributes[:foil_stamp_author])
     else
       attributes[:cover_color] = PrintProof::DEFAULT_COVER_COLOR
+      attributes[:foil_color] = PrintProof::DEFAULT_FOIL_COLOR
+      attributes[:foil_stamp_title] = ""
+      attributes[:foil_stamp_author] = ""
     end
     @proof.assign_attributes(attributes.merge(status: "approved", approved_at: Time.current, shipping_address: {}, quoted_cost: {}, lulu_print_job_id: nil, **cleared_payment_attributes))
     PrintProof.transaction do
@@ -148,7 +155,8 @@ class PrintProofsController < ApplicationController
   end
 
   def proof_params
-    params.permit(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish, :interior, :cover, :bible_slug).slice(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish)
+    params.permit(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish, :foil_color, :foil_stamp_title, :foil_stamp_author, :interior, :cover, :bible_slug)
+      .slice(:page_count, :binding_type, :cover_color, :paper_type, :cover_finish, :foil_color, :foil_stamp_title, :foil_stamp_author)
   end
 
   def require_approved_proof!

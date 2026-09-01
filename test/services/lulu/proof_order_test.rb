@@ -53,6 +53,9 @@ class Lulu::ProofOrderTest < ActiveSupport::TestCase
     client = FakeClient.new
     @proof.binding_type = "linen_wrap"
     @proof.cover_color = "navy"
+    @proof.foil_color = "gold"
+    @proof.foil_stamp_title = "The Letters of Paul"
+    @proof.foil_stamp_author = "AnyBible"
     @proof.valid?
 
     Lulu::ProofOrder.new(
@@ -65,7 +68,27 @@ class Lulu::ProofOrderTest < ActiveSupport::TestCase
     ).create
 
     normalization = client.job_payload.dig(:line_items, 0, :printable_normalization)
-    assert_equal "0600X0900.BW.STD.LW.060UC444.MNW", normalization[:pod_package_id]
-    assert_equal "THE OPEN CANON", normalization[:foil_stamp_title_text]
+    assert_equal "0600X0900.BW.STD.LW.060UC444.MNG", normalization[:pod_package_id]
+    assert_equal "THE LETTERS OF PAUL", normalization[:foil_stamp_title_text]
+    assert_equal "ANYBIBLE", normalization[:foil_stamp_author_text]
+  end
+
+  test "linen wrap omits foil spine text at 80 pages" do
+    client = FakeClient.new
+    @proof.assign_attributes(binding_type: "linen_wrap", cover_color: "navy", foil_color: "gold", page_count: 80, foil_stamp_title: "Short Bible")
+    @proof.valid?
+
+    Lulu::ProofOrder.new(
+      proof: @proof,
+      shipping_address: @address,
+      contact_email: "owner@example.com",
+      interior_url: "https://anybible.test/interior.pdf",
+      cover_url: "https://anybible.test/cover.pdf",
+      client:
+    ).create
+
+    normalization = client.job_payload.dig(:line_items, 0, :printable_normalization)
+    assert_not normalization.key?(:foil_stamp_title_text)
+    assert_not normalization.key?(:foil_stamp_author_text)
   end
 end

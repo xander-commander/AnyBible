@@ -28,8 +28,9 @@ module Lulu
         interior: { source_url: @interior_url },
         pod_package_id: @proof.pod_package_id
       }
-      if @proof.linen_wrap?
-        normalization[:foil_stamp_title_text] = foil_title
+      if @proof.foil_stamp_allowed?
+        normalization[:foil_stamp_title_text] = foil_title if foil_title.present?
+        normalization[:foil_stamp_author_text] = foil_author if foil_author.present?
       end
       @client.create_print_job(
         contact_email: @contact_email,
@@ -49,12 +50,11 @@ module Lulu
     private
 
     def foil_title
-      @proof.bible.title.to_s.upcase
-        .tr("—–", "--")
-        .gsub(/[^A-Z0-9 ;',.\/!`^&*()~+:?\"-]/, "")
-        .squish
-        .first(42)
-        .presence || "CUSTOM BIBLE"
+      PrintProof.normalize_foil_text(@proof.foil_stamp_title.presence || @proof.bible.title).first(PrintProof::FOIL_STAMP_MAX_LENGTH)
+    end
+
+    def foil_author
+      PrintProof.normalize_foil_text(@proof.foil_stamp_author).first(PrintProof::FOIL_STAMP_MAX_LENGTH)
     end
   end
 end

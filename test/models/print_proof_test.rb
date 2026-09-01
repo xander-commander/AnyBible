@@ -5,8 +5,9 @@ class PrintProofTest < ActiveSupport::TestCase
     proof = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "linen_wrap", cover_color: "red")
 
     assert proof.valid?
-    assert_equal "0600X0900.BW.STD.LW.060UC444.MRW", proof.pod_package_id
+    assert_equal "0600X0900.BW.STD.LW.060UC444.MRG", proof.pod_package_id
     assert_match(/Red linen/, proof.product_name)
+    assert_match(/Gold foil/, proof.product_name)
   end
 
   test "white uncoated paper selects Lulu's white-paper package for every binding" do
@@ -19,7 +20,7 @@ class PrintProofTest < ActiveSupport::TestCase
     assert linen.valid?
     assert_equal "0600X0900.BW.STD.PB.060UW444.MXX", paperback.pod_package_id
     assert_equal "0600X0900.BW.STD.CW.060UW444.MXX", casewrap.pod_package_id
-    assert_equal "0600X0900.BW.STD.LW.060UW444.MRW", linen.pod_package_id
+    assert_equal "0600X0900.BW.STD.LW.060UW444.MRG", linen.pod_package_id
     assert_match(/60# White/, linen.product_name)
   end
 
@@ -48,5 +49,35 @@ class PrintProofTest < ActiveSupport::TestCase
 
     assert_not linen.valid?
     assert_includes linen.errors[:cover_finish], "must be Matte for Hardcover Linen Wrap"
+  end
+
+  test "linen and foil colors both determine the print package" do
+    proof = PrintProof.new(bible: bibles(:public_bible), page_count: 128, binding_type: "linen_wrap", cover_color: "navy", foil_color: "black")
+
+    assert proof.valid?
+    assert_equal "0600X0900.BW.STD.LW.060UC444.MNB", proof.pod_package_id
+  end
+
+  test "foil spine text is normalized and limited to 42 total characters" do
+    proof = PrintProof.new(
+      bible: bibles(:public_bible),
+      page_count: 128,
+      binding_type: "linen_wrap",
+      cover_color: "navy",
+      foil_stamp_title: "The Letters—of Paul",
+      foil_stamp_author: "A" * 24
+    )
+
+    assert_not proof.valid?
+    assert_equal "THE LETTERS-OF PAUL", proof.foil_stamp_title
+    assert_includes proof.errors[:foil_stamp_title], "and author must use 42 characters or fewer in total"
+  end
+
+  test "foil spine stamping follows the over-80-page production rule" do
+    short = PrintProof.new(bible: bibles(:public_bible), page_count: 80, binding_type: "linen_wrap", cover_color: "navy")
+    long = PrintProof.new(bible: bibles(:public_bible), page_count: 81, binding_type: "linen_wrap", cover_color: "navy")
+
+    assert_not short.foil_stamp_allowed?
+    assert long.foil_stamp_allowed?
   end
 end
