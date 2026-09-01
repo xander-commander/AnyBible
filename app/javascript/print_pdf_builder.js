@@ -11,6 +11,7 @@ const CHAPTER_SPACE_AFTER = 6
 const TOC_ENTRIES_PER_PAGE = 27
 const FIXED_FRONT_MATTER_PAGES = 4
 const END_BLANK_PAGES = 2
+const TYPESET_EVENTS_PER_YIELD = 24
 
 const MARGIN_PROFILES = [
   { maximumPages: 60, inside: 36, outside: 36, label: "0.5-inch short-volume gutter" },
@@ -29,28 +30,30 @@ export class PrintPdfBuilder {
     this.fontBytesPromise = null
   }
 
-  async build({ books, title, creator = "AnyBible reader", estimatedPages = 0 }) {
+  async build({ books, title, creator = "AnyBible reader", estimatedPages = 0, onProgress = () => {} }) {
     const printableBooks = books.filter(book => String(book.content || "").trim())
     if (!printableBooks.length) throw new Error("No formatted scripture text is available for print typesetting.")
 
     let profile = marginProfileFor(estimatedPages || estimatePages(printableBooks))
     let result
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      result = await this.render({ books: printableBooks, title, creator, profile })
+      result = await this.render({ books: printableBooks, title, creator, profile, onProgress })
       const finalProfile = marginProfileFor(result.pageCount)
       if (finalProfile.inside === profile.inside) break
       profile = finalProfile
     }
 
+    onProgress({ phase: "saving", completed: printableBooks.length, total: printableBooks.length })
+    await yieldToBrowser()
     return {
-      bytes: await result.document.save(),
+      bytes: await result.document.save({ objectsPerTick: 20 }),
       pageCount: result.pageCount,
       profile,
       contents: result.contents
     }
   }
 
-  async render({ books, title, creator, profile }) {
+  async render({ books, title, creator, profile, onProgress }) {
     const { PDFDocument } = this.pdfLib
     const document = await PDFDocument.create()
     document.registerFontkit(this.fontkit)
@@ -79,11 +82,14 @@ export class PrintPdfBuilder {
     const frontMatterPageCount = document.getPageCount()
 
     const contents = []
-    for (const book of books) {
+    for (let bookIndex = 0; bookIndex < books.length; bookIndex += 1) {
+      const book = books[bookIndex]
+      onProgress({ phase: "typesetting", completed: bookIndex, total: books.length, title: book.title })
+      await yieldToBrowser()
       this.ensureNextPageIsRecto(document, profile)
       const startPage = document.getPageCount() - frontMatterPageCount + 1
       contents.push({ title: book.title, version: book.version_label || book.version || "", page: startPage })
-      this.typesetBook({ document, book, fonts, profile, folioOffset: frontMatterPageCount })
+      await this.typesetBook({ document, book, fonts, profile, folioOffset: frontMatterPageCount })
     }
 
     for (let index = 0; index < END_BLANK_PAGES; index += 1) this.addPage(document, profile, { blank: true })
@@ -187,7 +193,7 @@ export class PrintPdfBuilder {
     if (nextPageNumber % 2 === 0) this.addPage(document, profile, { blank: true })
   }
 
-  typesetBook({ document, book, fonts, profile, folioOffset }) {
+  async typesetBook({ document, book, fonts, profile, folioOffset }) {
     const events = parseBookEvents(book.content)
     if (!events.some(event => event.kind === "verse" || event.kind === "prose")) {
       throw new Error(`${book.title} does not contain typesettable scripture text.`)
@@ -205,6 +211,7 @@ export class PrintPdfBuilder {
 
     let firstChapter = true
     for (let index = 0; index < events.length; index += 1) {
+      if (index > 0 && index % TYPESET_EVENTS_PER_YIELD === 0) await yieldToBrowser()
       const event = events[index]
       if (balancedEndingStart === index) {
         const ending = events.slice(index).filter(candidate => candidate.kind === "verse")
@@ -225,7 +232,7 @@ export class PrintPdfBuilder {
       } else if (event.kind === "superscription") {
         state = this.drawCenteredText({ document, state, book, fonts, profile, folioOffset, text: event.text, size: 9.25 })
       } else if (event.kind === "prose") {
-        state = this.drawProse({ document, state, book, fonts, profile, folioOffset, text: event.text })
+        state = await this.drawProse({ document, state, book, fonts, profile, folioOffset, text: event.text })
       }
     }
   }
@@ -300,9 +307,11 @@ export class PrintPdfBuilder {
     return state
   }
 
-  drawProse({ document, state, book, fonts, profile, folioOffset, text }) {
+  async drawProse({ document, state, book, fonts, profile, folioOffset, text }) {
     const lines = wrapText(text, fonts.regular, BODY_SIZE, state.textWidth)
-    lines.forEach((line, index) => {
+    for (let index = 0; index < lines.length; index += 1) {
+      if (index > 0 && index % TYPESET_EVENTS_PER_YIELD === 0) await yieldToBrowser()
+      const line = lines[index]
       if (state.y < BOTTOM_MARGIN + BODY_LEADING) {
         state = this.nextScripturePage({ document, book, fonts, profile, folioOffset })
       }
@@ -317,7 +326,7 @@ export class PrintPdfBuilder {
         justify: index < lines.length - 1
       })
       state.y -= BODY_LEADING
-    })
+    }
     state.y -= BODY_LEADING * 0.5
     return state
   }
@@ -466,6 +475,11 @@ const fetchBytes = async url => {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`Could not load print font: ${url}`)
   return response.arrayBuffer()
+}
+
+const yieldToBrowser = () => {
+  if (typeof window !== "undefined" && window.scheduler?.yield) return window.scheduler.yield()
+  return new Promise(resolve => setTimeout(resolve, 0))
 }
 
 const drawOutsideFolio = (page, pageNumber, font) => {

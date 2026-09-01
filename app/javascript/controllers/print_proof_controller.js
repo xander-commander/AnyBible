@@ -24,13 +24,16 @@ export default class extends Controller {
     if (unavailable.length) return this.setStatus(`Print text is not ready for: ${unavailable.map(book => book.title).join(", ")}.`, true)
 
     this.buttonTarget.disabled = true
+    this.element.setAttribute("aria-busy", "true")
     this.setStatus("Building the 6 × 9 interior with title pages, blanks, contents, and scripture…")
     try {
+      await this.waitForLoadingPaint()
       const interior = await this.interiorBuilder.build({
         books: this.books,
         title: this.titleValue,
         creator: this.creatorValue,
-        estimatedPages: estimateEditionPages(this.books)
+        estimatedPages: estimateEditionPages(this.books),
+        onProgress: progress => this.showInteriorProgress(progress)
       })
       this.setStatus("Calculating the exact spine and drawing the cover…")
       const dimensions = await this.coverDimensions(interior.pageCount)
@@ -55,7 +58,22 @@ export default class extends Controller {
       console.error(error)
       this.setStatus(error.message || "The print proof could not be generated.", true)
       this.buttonTarget.disabled = false
+    } finally {
+      this.element.removeAttribute("aria-busy")
     }
+  }
+
+  showInteriorProgress({ phase, completed, total, title }) {
+    if (phase === "saving") {
+      this.setStatus("Finishing the interior PDF… Keep this page open.")
+    } else if (phase === "typesetting") {
+      const current = Math.min(completed + 1, total)
+      this.setStatus(`Typesetting book ${current} of ${total}${title ? ` · ${title}` : ""}… Keep this page open.`)
+    }
+  }
+
+  waitForLoadingPaint() {
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }
 
   get interiorBuilder() {

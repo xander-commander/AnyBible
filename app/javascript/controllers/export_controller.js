@@ -44,12 +44,12 @@ export default class extends Controller {
       return this.setStatus(`This edition is about ${estimatedPages} pages. Divide it into print-safe volumes below.`, "error")
     }
 
-    await this.withExportLoading(this.pdfButtonTarget, "Building print PDF…", "We’re typesetting your edition with its contents, gutters, and page numbers. Larger editions may take a minute.", async () => {
+    await this.withExportLoading(this.pdfButtonTarget, "Building PDF…", "We’re typesetting your edition with its contents, gutters, and page numbers. Larger editions may take a minute.", async () => {
       try {
         this.setStatus(`Typesetting ${this.books.length} book${this.books.length === 1 ? "" : "s"} with dynamic gutters, contents, and folios…`)
         const result = await this.buildPrintPdf(this.books, this.titleValue)
         this.download(result.bytes, `${this.slug}.pdf`, "application/pdf")
-        this.setStatus(`Print PDF ready · ${result.pageCount} pages · ${result.profile.label}.`, "success")
+        this.setStatus(`PDF ready · ${result.pageCount} pages · ${result.profile.label}.`, "success")
       } catch (error) {
         console.error(error)
         this.setStatus(error.message || "Print export failed. Please try again.", "error")
@@ -127,7 +127,7 @@ export default class extends Controller {
     this.balancedVolumeBookIndexes(volumeCount).forEach((bookIndexes, index) => {
       this.volumeGridTarget.appendChild(this.volumeColumnElement(index, bookIndexes))
     })
-    this.volumePdfButtonTarget.textContent = `Download ${volumeCount} print PDFs`
+    this.volumePdfButtonTarget.textContent = `Download ${volumeCount} PDFs`
     this.volumeEpubButtonTarget.textContent = `Download ${volumeCount} EPUBs`
     this.refreshVolumes()
   }
@@ -268,7 +268,7 @@ export default class extends Controller {
     this.volumeEpubButtonTarget.disabled = !valid || this.volumeListTargets.some(list => !this.volumeBooks(list).some(book => book.content && book.content.trim()))
 
     if (missingPrintText) {
-      this.setVolumeStatus("Every selected book needs formatted scripture text before a publisher-safe print PDF can be built.", "error")
+      this.setVolumeStatus("Every selected book needs formatted scripture text before a publisher-safe PDF can be built.", "error")
     } else if (oversizeBook) {
       this.setVolumeStatus(`One book is over ${this.maxPrintPagesValue} pages and must be divided before this edition can be printed.`, "error")
     } else if (emptyVolume) {
@@ -291,7 +291,7 @@ export default class extends Controller {
   async pdfVolumes() {
     if (this.volumePdfButtonTarget.disabled) return
 
-    await this.withExportLoading(this.volumePdfButtonTarget, "Building print PDFs…", "We’re typesetting each volume with its own contents, gutters, and page numbers. This may take a minute.", async () => {
+    await this.withExportLoading(this.volumePdfButtonTarget, "Building PDFs…", "We’re typesetting each volume with its own contents, gutters, and page numbers. This may take a minute.", async () => {
       try {
         this.setVolumeStatus(`Typesetting ${this.volumeListTargets.length} print volumes…`)
         for (const [index, list] of this.volumeListTargets.entries()) {

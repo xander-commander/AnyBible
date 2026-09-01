@@ -93,7 +93,10 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-export-target='volumeOrganizer'][hidden]"
     assert_select "[data-export-target='volumeGrid']", count: 1
     assert_select "[data-export-target='volumeList']", count: 0
-    assert_select "button[data-export-target='pdfButton'][data-action='export#pdf']", /Dynamic gutter.*contents.*continuous page numbers/i
+    assert_select "button[data-export-target='pdfButton'][data-action='export#pdf']", /Dynamic gutter.*contents.*continuous page numbers/i do
+      assert_select "strong", "PDF"
+    end
+    assert_select ".export-panel", text: /Print PDF/, count: 0
     assert_select "button[data-export-target='epubButton'][data-action='export#epub']", /Build from formatted book text/i
     assert_select ".bulk-upload-overlay[data-export-target='overlay'][hidden]" do
       assert_select ".bulk-upload-spinner", count: 1

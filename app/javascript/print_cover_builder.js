@@ -87,7 +87,7 @@ export class PrintCoverBuilder {
     document.setAuthor(creator)
     document.setCreator("")
     document.setProducer("")
-    return { bytes: await document.save(), width: coverWidth, height: coverHeight, spineWidth }
+    return { bytes: await document.save({ objectsPerTick: 20 }), width: coverWidth, height: coverHeight, spineWidth }
   }
 }
 

@@ -48,11 +48,11 @@
     <section class="volume-organizer" data-export-target="volumeOrganizer" hidden>
       <div class="volume-organizer-head">
         <div><span class="eyebrow">Multi-volume edition</span><h2>Divide the stack</h2></div>
-        <p>Drag books between volumes. Each print PDF receives its own contents, continuous folios, recto book starts, and page-count-based gutter.</p>
+        <p>Drag books between volumes. Each PDF receives its own contents, continuous folios, recto book starts, and page-count-based gutter.</p>
       </div>
       <div class="volume-grid" data-export-target="volumeGrid"></div>
       <div class="volume-export-actions">
-        <button type="button" class="button button-primary" data-export-target="volumePdfButton" data-action="export#pdfVolumes">Download print PDFs</button>
+        <button type="button" class="button button-primary" data-export-target="volumePdfButton" data-action="export#pdfVolumes">Download PDFs</button>
         <button type="button" class="button button-outline" data-export-target="volumeEpubButton" data-action="export#epubVolumes">Download EPUBs</button>
         <p class="volume-status" data-export-target="volumeStatus" aria-live="polite"></p>
       </div>
@@ -61,7 +61,7 @@
 
   <aside class="export-panel">
     <span class="eyebrow">Take it with you</span><h2>Export edition</h2><p>Your edition is assembled locally in your browser. AnyBible does not send it to a third-party converter.</p>
-    <button type="button" class="export-button" data-export-target="pdfButton" data-action="export#pdf"><span><strong>Print PDF</strong><small>Dynamic gutter · contents · continuous page numbers</small></span><b aria-hidden="true">↓</b></button>
+    <button type="button" class="export-button" data-export-target="pdfButton" data-action="export#pdf"><span><strong>PDF</strong><small>Dynamic gutter · contents · continuous page numbers</small></span><b aria-hidden="true">↓</b></button>
     <button type="button" class="export-button" data-export-target="epubButton" data-action="export#epub"><span><strong>EPUB</strong><small>Build from formatted book text</small></span><b aria-hidden="true">↓</b></button>
     <% if user_signed_in? && @bible.user == current_user %>
       <%= link_to "Purchase physical copy →", "#print-proof", class: "button button-primary print-order-link" %>
