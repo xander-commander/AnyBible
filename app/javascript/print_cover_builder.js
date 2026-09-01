@@ -83,12 +83,12 @@ export class PrintCoverBuilder {
     const spineOpticalCorrection = spineTitleSize * (2.25 / 13)
     if (spineTitleSize >= 7 && spineTitleWidth <= availableSpineLength) {
       page.drawText(spineTitle, {
-        x: spineX + spineWidth / 2 + spineTitleHeight / 2 - spineOpticalCorrection,
-        y: panelY + (panelHeight - spineTitleWidth) / 2,
+        x: spineX + spineWidth / 2 - spineTitleHeight / 2 + spineOpticalCorrection,
+        y: panelY + (panelHeight + spineTitleWidth) / 2,
         size: spineTitleSize,
         font: regular,
         color: coverInk,
-        rotate: degrees(90)
+        rotate: degrees(-90)
       })
     }
 
