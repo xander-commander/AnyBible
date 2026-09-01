@@ -89,7 +89,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#print-proof']", count: 0
     assert_select "[data-export-min-print-pages-value='24']"
     assert_select "[data-export-max-print-pages-value='800']"
-    assert_select "[data-export-target='printReadiness']", /Checking page count/
+    assert_select "[data-export-target='printReadiness'][hidden][aria-hidden='true']", /Checking page count/
     assert_select "[data-export-target='volumeOrganizer'][hidden]"
     assert_select "[data-export-target='volumeGrid']", count: 1
     assert_select "[data-export-target='volumeList']", count: 0
@@ -135,7 +135,9 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href='#print-proof']", minimum: 2
     assert_select ".reader-actions a[href='#print-proof']", "Order print copy"
-    assert_select ".export-panel a[href='#print-proof']", /Order a printed copy/
+    assert_select ".export-panel button[data-export-target='epubButton'] + a[href='#print-proof']", "Purchase physical copy →"
+    assert_select ".export-panel .print-readiness[hidden]", count: 1
+    assert_select ".export-panel", text: /Lulu print readiness/, count: 0
   end
 
   test "reader and export prefer durable formatted text when a source PDF is attached" do

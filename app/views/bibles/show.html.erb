@@ -63,18 +63,14 @@
     <span class="eyebrow">Take it with you</span><h2>Export edition</h2><p>Your edition is assembled locally in your browser. AnyBible does not send it to a third-party converter.</p>
     <button type="button" class="export-button" data-export-target="pdfButton" data-action="export#pdf"><span><strong>Print PDF</strong><small>Dynamic gutter · contents · continuous page numbers</small></span><b aria-hidden="true">↓</b></button>
     <button type="button" class="export-button" data-export-target="epubButton" data-action="export#epub"><span><strong>EPUB</strong><small>Build from formatted book text</small></span><b aria-hidden="true">↓</b></button>
+    <% if user_signed_in? && @bible.user == current_user %>
+      <%= link_to "Purchase physical copy →", "#print-proof", class: "button button-primary print-order-link" %>
+    <% end %>
     <div class="export-status" data-export-target="status" aria-live="polite"></div>
-    <div class="print-readiness" data-export-target="printReadiness" aria-live="polite">
-      <span class="eyebrow">Lulu print readiness</span>
+    <div class="print-readiness" data-export-target="printReadiness" hidden aria-hidden="true">
       <strong>Checking page count…</strong>
       <p data-export-target="printMessage">AnyBible is checking the combined length of your book files.</p>
-      <% if user_signed_in? && @bible.user == current_user %>
-        <%= link_to "Add another book →", edit_bible_path(@bible), class: "print-readiness-link", data: { export_target: "addBookLink" }, hidden: true %>
-      <% end %>
     </div>
-    <% if user_signed_in? && @bible.user == current_user %>
-      <%= link_to "Order a printed copy →", "#print-proof", class: "button button-primary print-order-link" %>
-    <% end %>
   </aside>
 
   <div class="bulk-upload-overlay export-loading-overlay" data-export-target="overlay" role="status" aria-live="assertive" aria-label="Edition export in progress" hidden>
