@@ -3,11 +3,11 @@
 <section class="hero-grid">
   <div class="hero-copy">
     <div class="eyebrow"><span class="status-dot"></span> The library is open</div>
-    <h1>Build an edition<br>that is <em>yours.</em></h1>
+    <h1>Bring the books<br>you love <em>together.</em></h1>
     <p class="hero-lede">We put the power of the Word of God in your hands. <strong>Read the way you want to read.</strong></p>
     <p class="hero-support">Choose the books. Mix the versions. Arrange your reading order. Then read it, share it, let someone else fork it into something new, or print it.</p>
     <div class="hero-actions">
-      <%= link_to "Start your edition →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
+      <%= link_to "Choose your books →", user_signed_in? ? new_bible_path : new_user_registration_path, class: "button button-primary" %>
       <%= link_to "Browse the library", explore_bibles_path, class: "text-link" %>
     </div>
     <div class="privacy-note"><span>◉</span> Your edition is assembled in your browser.</div>
