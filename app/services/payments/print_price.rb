@@ -3,7 +3,7 @@ module Payments
     class ConfigurationError < StandardError; end
 
     DEFAULT_MARKUP_PERCENT = BigDecimal("250")
-    FLAT_CONTIGUOUS_US_SHIPPING_CENTS = 600
+    FLAT_US_SHIPPING_CENTS = 600
 
     attr_reader :lulu_cost_cents, :lulu_print_cost_cents, :lulu_delivery_cost_cents, :shipping_and_fees_cents,
       :marked_up_print_price_cents, :retail_price_cents, :currency, :markup_percent
@@ -21,7 +21,7 @@ module Payments
       print_total = line_items.sum { |item| BigDecimal(item.fetch("total_cost_incl_tax").to_s) }
       @lulu_print_cost_cents = (print_total * 100).round
       @lulu_delivery_cost_cents = @lulu_cost_cents - @lulu_print_cost_cents
-      @shipping_and_fees_cents = FLAT_CONTIGUOUS_US_SHIPPING_CENTS
+      @shipping_and_fees_cents = FLAT_US_SHIPPING_CENTS
       @marked_up_print_price_cents = (@lulu_print_cost_cents * (1 + (@markup_percent / 100))).ceil
       @retail_price_cents = @marked_up_print_price_cents + @shipping_and_fees_cents
       raise ConfigurationError, "Lulu returned an invalid order total." unless @lulu_cost_cents.positive?

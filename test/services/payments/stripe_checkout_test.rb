@@ -32,7 +32,7 @@ class Payments::StripeCheckoutTest < ActiveSupport::TestCase
     assert_equal "txcd_35010410", items.first.dig(:price_data, :product_data, :tax_code)
     assert_equal "exclusive", items.first.dig(:price_data, :tax_behavior)
     assert_equal 600, shipping_options.first.dig(:shipping_rate_data, :fixed_amount, :amount)
-    assert_equal "Shipping and handling (lower 48)", shipping_options.first.dig(:shipping_rate_data, :display_name)
+    assert_equal "U.S. shipping and handling", shipping_options.first.dig(:shipping_rate_data, :display_name)
     assert_equal "exclusive", shipping_options.first.dig(:shipping_rate_data, :tax_behavior)
   end
 end

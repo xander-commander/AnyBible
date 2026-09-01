@@ -106,19 +106,26 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     post quote_bible_print_proof_url(@bible), params: { shipping_address: valid_address.merge(country_code: "GB") }
 
     assert_redirected_to bible_url(@bible, anchor: "print-proof")
-    assert_match(/only in the contiguous United States/, flash[:alert])
+    assert_match(/only in the United States/, flash[:alert])
     assert_equal "approved", proof.reload.status
   end
 
-  test "print orders cannot be quoted for Alaska" do
-    proof = create_proof
-    proof.update!(approved_at: Time.current, status: "approved")
+  test "print orders accept every US state and territory code" do
+    controller = PrintProofsController.new
 
-    post quote_bible_print_proof_url(@bible), params: { shipping_address: valid_address.merge(state_code: "AK") }
+    %w[AK HI PR GU VI].each do |region_code|
+      assert_nothing_raised do
+        controller.send(:enforce_shipping_region!, { "country_code" => "US", "state_code" => region_code })
+      end
+    end
+  end
 
-    assert_redirected_to bible_url(@bible, anchor: "print-proof")
-    assert_match(/valid two-letter state code/, flash[:alert])
-    assert_equal "approved", proof.reload.status
+  test "print orders require a two-letter US region code" do
+    error = assert_raises(Lulu::Client::Error) do
+      PrintProofsController.new.send(:enforce_shipping_region!, { "country_code" => "US", "state_code" => "California" })
+    end
+
+    assert_match(/two-letter U.S. state or territory code/, error.message)
   end
 
   test "another user cannot replace an owner's proof" do

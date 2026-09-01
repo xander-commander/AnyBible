@@ -104,7 +104,7 @@
       <% else %>
         <% address = proof.shipping_address || {} %>
         <%= form_with url: quote_bible_print_proof_path(bible), method: :post, class: "print-shipping-form" do |form| %>
-        <div class="form-section-title"><span>02</span><div><h2>Shipping and exact price</h2><p>Shipping and handling is a flat $6.00 in the lower 48, before applicable tax. This requests a quote only and cannot create or charge an order.</p></div></div>
+        <div class="form-section-title"><span>02</span><div><h2>Shipping and exact price</h2><p>U.S. shipping and handling is a flat $6.00 before applicable tax. This requests a quote only and cannot create or charge an order.</p></div></div>
         <div class="print-address-grid">
           <div class="field"><%= label_tag "shipping_address_name", "Full name" %><%= text_field_tag "shipping_address[name]", address["name"].presence || current_user.display_name, required: true %></div>
           <div class="field"><%= label_tag "shipping_address_email", "Delivery email" %><%= email_field_tag "shipping_address[email]", address["email"].presence || current_user.email %></div>
@@ -122,7 +122,7 @@
         <% if proof.quoted? %>
           <% total_label = number_to_currency(proof.retail_price, unit: "#{proof.currency} ") %>
           <div class="print-order-total">
-            <div><span class="eyebrow">Subtotal · one custom copy</span><strong><%= total_label %></strong><small>Custom Bible: <%= number_to_currency(proof.marked_up_print_price, unit: "#{proof.currency} ") %> · Shipping and handling (lower 48): <%= number_to_currency(proof.shipping_and_fees, unit: "#{proof.currency} ") %>. Stripe calculates applicable retail sales tax separately during checkout.</small></div>
+            <div><span class="eyebrow">Subtotal · one custom copy</span><strong><%= total_label %></strong><small>Custom Bible: <%= number_to_currency(proof.marked_up_print_price, unit: "#{proof.currency} ") %> · U.S. shipping and handling: <%= number_to_currency(proof.shipping_and_fees, unit: "#{proof.currency} ") %>. Stripe calculates applicable retail sales tax separately during checkout.</small></div>
             <% if Payments::StripeCheckout.configured? %>
               <%= button_to "Continue to Stripe · #{total_label} + tax", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary", data: { turbo_confirm: "Continue to Stripe’s test checkout? Stripe will calculate applicable sales tax on top of the #{total_label} subtotal. A successful test payment will create the sandbox print order." } %>
             <% else %>

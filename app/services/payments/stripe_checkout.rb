@@ -73,7 +73,7 @@ module Payments
       [ {
         shipping_rate_data: {
           type: "fixed_amount",
-          display_name: "Shipping and handling (lower 48)",
+          display_name: "U.S. shipping and handling",
           fixed_amount: {
             amount: @proof.shipping_and_fees_cents,
             currency: @proof.currency.downcase
