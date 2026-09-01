@@ -82,7 +82,7 @@ export class PrintPdfBuilder {
     document.setProducer("")
 
     const titlePage = this.addPage(document, profile, { blank: true })
-    this.drawTitlePage({ state: titlePage, title, creator, fonts })
+    this.drawTitlePage({ state: titlePage, title, fonts })
     this.addPage(document, profile, { blank: true })
     const imprintPage = this.addPage(document, profile, { blank: true })
     this.drawImprintPage({ state: imprintPage, title, creator, fonts })
@@ -120,7 +120,7 @@ export class PrintPdfBuilder {
     })
   }
 
-  drawTitlePage({ state, title, creator, fonts }) {
+  drawTitlePage({ state, title, fonts }) {
     const center = PAGE_WIDTH / 2
     const editionTitle = String(title || "Custom Bible").toUpperCase()
     const titleSize = fittingFontSize(editionTitle, fonts.semibold, 28, 18, PAGE_WIDTH - 96)
@@ -137,14 +137,6 @@ export class PrintPdfBuilder {
       size: 9,
       font: fonts.regular,
       color: this.pdfLib.grayscale(0.42)
-    })
-    const byline = `ASSEMBLED BY ${String(creator || "AnyBible reader").toUpperCase()}`
-    const bylineSize = fittingFontSize(byline, fonts.regular, 8, 6.5, PAGE_WIDTH - 112)
-    state.page.drawText(byline, {
-      x: center - fonts.regular.widthOfTextAtSize(byline, bylineSize) / 2,
-      y: 72,
-      size: bylineSize,
-      font: fonts.regular
     })
   }
 
