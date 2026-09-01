@@ -34,14 +34,7 @@ module Payments
         client_reference_id: @proof.id.to_s,
         metadata: { print_proof_id: @proof.id.to_s },
         payment_intent_data: { metadata: { print_proof_id: @proof.id.to_s } },
-        line_items: [ {
-          quantity: 1,
-          price_data: {
-            currency: @proof.currency.downcase,
-            unit_amount: @proof.retail_price_cents,
-            product_data: { name: "#{@proof.bible.title} · custom printed Bible" }
-          }
-        } ]
+        line_items: line_items
       )
     end
 
@@ -50,7 +43,29 @@ module Payments
     def validate_configuration!
       raise ConfigurationError, "Stripe test payments are not configured yet." unless self.class.configured?
       raise ConfigurationError, "Use a Stripe test secret key while Lulu is in sandbox mode." if Lulu::Client.environment == "sandbox" && !self.class.test_mode?
-      raise ConfigurationError, "Calculate the current print price before checkout." unless @proof.retail_price_cents.to_i.positive? && @proof.currency.present?
+      raise ConfigurationError, "Calculate the current print price before checkout." unless @proof.retail_price_cents.to_i.positive? && @proof.marked_up_print_price_cents.to_i.positive? && @proof.currency.present?
+    end
+
+    def line_items
+      items = [ {
+        quantity: 1,
+        price_data: {
+          currency: @proof.currency.downcase,
+          unit_amount: @proof.marked_up_print_price_cents,
+          product_data: { name: "#{@proof.bible.title} · custom printed Bible" }
+        }
+      } ]
+      if @proof.shipping_and_fees_cents.to_i.positive?
+        items << {
+          quantity: 1,
+          price_data: {
+            currency: @proof.currency.downcase,
+            unit_amount: @proof.shipping_and_fees_cents,
+            product_data: { name: "Shipping, fulfillment, and quoted taxes/fees" }
+          }
+        }
+      end
+      items
     end
   end
 end

@@ -59,7 +59,7 @@ PRINT_MARKUP_PERCENT=250
 APP_HOST=https://anybible.onrender.com
 ```
 
-Create a Stripe webhook endpoint for `https://anybible.onrender.com/stripe/webhook` and subscribe it to `checkout.session.completed`. The default markup is 250% when `PRINT_MARKUP_PERCENT` is absent, making retail 3.5 times Lulu's complete quoted total. AnyBible calculates that price on the server and sends only the saved retail amount to Stripe.
+Create a Stripe webhook endpoint for `https://anybible.onrender.com/stripe/webhook` and subscribe it to `checkout.session.completed`. The default markup is 250% when `PRINT_MARKUP_PERCENT` is absent, making the custom Bible price 3.5 times Lulu's print-production line item. Lulu's remaining quoted shipping, fulfillment, taxes, and fees are added afterward without the product markup. AnyBible calculates the complete retail price on the server and sends only that saved amount to Stripe.
 
 ## Verification
 

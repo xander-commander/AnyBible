@@ -26,7 +26,8 @@ class PrintProof < ApplicationRecord
   validates :pod_package_id, presence: true
   validate :page_count_meets_binding_minimum
   validates :status, inclusion: { in: STATUSES }
-  validates :lulu_cost_cents, :retail_price_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  validates :lulu_cost_cents, :lulu_print_cost_cents, :marked_up_print_price_cents, :retail_price_cents, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  validates :shipping_and_fees_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   validates :currency, inclusion: { in: %w[USD] }, allow_nil: true
   validates :markup_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 500 }, allow_nil: true
   validate :print_files_are_pdfs
@@ -57,6 +58,14 @@ class PrintProof < ApplicationRecord
 
   def retail_price
     retail_price_cents.to_i / 100.0
+  end
+
+  def marked_up_print_price
+    marked_up_print_price_cents.to_i / 100.0
+  end
+
+  def shipping_and_fees
+    shipping_and_fees_cents.to_i / 100.0
   end
 
   private

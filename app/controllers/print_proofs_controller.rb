@@ -1,4 +1,9 @@
 class PrintProofsController < ApplicationController
+  CONTIGUOUS_US_STATE_CODES = %w[
+    AL AR AZ CA CO CT DC DE FL GA IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT
+    NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY
+  ].freeze
+
   before_action :authenticate_user!
   before_action :set_bible
   before_action :ensure_owner!
@@ -73,7 +78,7 @@ class PrintProofsController < ApplicationController
     require_approved_proof!
     raise Lulu::Client::Error, "A print order with an active or paid checkout cannot be repriced." if @proof.stripe_checkout_session_id.present? || @proof.paid?
     address = normalized_shipping_address
-    enforce_kjv_shipping!(address)
+    enforce_shipping_region!(address)
     quote = Lulu::ProofOrder.new(proof: @proof, shipping_address: address, contact_email: current_user.email).quote
     price = Payments::PrintPrice.new(quote)
     @proof.update!(
@@ -81,6 +86,9 @@ class PrintProofsController < ApplicationController
       quoted_cost: quote,
       status: "quoted",
       lulu_cost_cents: price.lulu_cost_cents,
+      lulu_print_cost_cents: price.lulu_print_cost_cents,
+      shipping_and_fees_cents: price.shipping_and_fees_cents,
+      marked_up_print_price_cents: price.marked_up_print_price_cents,
       retail_price_cents: price.retail_price_cents,
       currency: price.currency,
       markup_percent: price.markup_percent,
@@ -98,7 +106,7 @@ class PrintProofsController < ApplicationController
     @proof.with_lock do
       raise Payments::StripeCheckout::ConfigurationError, "Calculate a fresh print price before checkout." unless @proof.quoted?
       raise Payments::StripeCheckout::ConfigurationError, "The print price is more than 30 minutes old. Refresh it before checkout." if @proof.updated_at < 30.minutes.ago
-      enforce_kjv_shipping!(@proof.shipping_address)
+      enforce_shipping_region!(@proof.shipping_address)
       session = Payments::StripeCheckout.new(
         proof: @proof,
         user: current_user,
@@ -145,15 +153,17 @@ class PrintProofsController < ApplicationController
     address
   end
 
-  def enforce_kjv_shipping!(address)
-    return unless @bible.contains_kjv? && %w[GB UK].include?(address["country_code"].to_s.upcase)
-
-    raise Lulu::Client::Error, "KJV print orders cannot be shipped to the United Kingdom."
+  def enforce_shipping_region!(address)
+    raise Lulu::Client::Error, "Print orders are temporarily available only in the contiguous United States." unless address["country_code"].to_s.upcase == "US"
+    raise Lulu::Client::Error, "Enter a valid two-letter state code for the contiguous United States." unless CONTIGUOUS_US_STATE_CODES.include?(address["state_code"].to_s.upcase)
   end
 
   def cleared_payment_attributes
     {
       lulu_cost_cents: nil,
+      lulu_print_cost_cents: nil,
+      shipping_and_fees_cents: nil,
+      marked_up_print_price_cents: nil,
       retail_price_cents: nil,
       currency: nil,
       markup_percent: nil,

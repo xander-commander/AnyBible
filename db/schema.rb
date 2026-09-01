@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_31_000300) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_31_000400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -126,7 +126,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000300) do
     t.string "currency"
     t.text "fulfillment_error"
     t.integer "lulu_cost_cents"
+    t.integer "lulu_print_cost_cents"
     t.bigint "lulu_print_job_id"
+    t.integer "marked_up_print_price_cents"
     t.decimal "markup_percent", precision: 7, scale: 3
     t.integer "page_count", null: false
     t.datetime "paid_at"
@@ -134,6 +136,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_31_000300) do
     t.jsonb "quoted_cost", default: {}, null: false
     t.integer "retail_price_cents"
     t.jsonb "shipping_address", default: {}, null: false
+    t.integer "shipping_and_fees_cents"
     t.string "status", default: "draft", null: false
     t.string "stripe_checkout_session_id"
     t.string "stripe_payment_intent_id"

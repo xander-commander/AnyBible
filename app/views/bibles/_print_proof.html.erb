@@ -94,9 +94,9 @@
           <div class="field field-wide"><%= label_tag "shipping_address_street1", "Street address" %><%= text_field_tag "shipping_address[street1]", address["street1"], required: true %></div>
           <div class="field field-wide"><%= label_tag "shipping_address_street2", "Apartment / unit" %><%= text_field_tag "shipping_address[street2]", address["street2"] %></div>
           <div class="field"><%= label_tag "shipping_address_city", "City" %><%= text_field_tag "shipping_address[city]", address["city"], required: true %></div>
-          <div class="field"><%= label_tag "shipping_address_state_code", "State code" %><%= text_field_tag "shipping_address[state_code]", address["state_code"], placeholder: "CA", maxlength: 3 %></div>
+          <div class="field"><%= label_tag "shipping_address_state_code", "State code" %><%= text_field_tag "shipping_address[state_code]", address["state_code"], placeholder: "CA", maxlength: 2, required: true %></div>
           <div class="field"><%= label_tag "shipping_address_postcode", "ZIP / postal code" %><%= text_field_tag "shipping_address[postcode]", address["postcode"], required: true %></div>
-          <div class="field"><%= label_tag "shipping_address_country_code", "Country code" %><%= text_field_tag "shipping_address[country_code]", address["country_code"].presence || "US", required: true, maxlength: 2 %></div>
+          <div class="field"><%= label_tag "shipping_address_country_code", "Country" %><%= text_field_tag "shipping_address[country_code]", "US", readonly: true, required: true, maxlength: 2 %></div>
           <div class="field field-wide"><%= label_tag "shipping_address_phone_number", "Phone number" %><%= telephone_field_tag "shipping_address[phone_number]", address["phone_number"], required: true %></div>
         </div>
           <%= form.submit proof.quoted? ? "Refresh exact price" : "Get exact print price", class: "button button-primary" %>
@@ -105,7 +105,7 @@
         <% if proof.quoted? %>
           <% total_label = number_to_currency(proof.retail_price, unit: "#{proof.currency} ") %>
           <div class="print-order-total">
-            <div><span class="eyebrow">Your total · one custom copy</span><strong><%= total_label %></strong><small>Includes custom printing, shipping, fulfillment, applicable tax, and AnyBible’s service margin.</small></div>
+            <div><span class="eyebrow">Your total · one custom copy</span><strong><%= total_label %></strong><small>Custom Bible: <%= number_to_currency(proof.marked_up_print_price, unit: "#{proof.currency} ") %> · Shipping, fulfillment, and quoted taxes/fees: <%= number_to_currency(proof.shipping_and_fees, unit: "#{proof.currency} ") %>. These delivery charges are added after the product markup.</small></div>
             <% if Payments::StripeCheckout.configured? %>
               <%= button_to "Pay #{total_label} with Stripe", checkout_bible_print_proof_path(bible), method: :post, class: "button button-primary", data: { turbo_confirm: "Continue to Stripe’s test checkout for #{total_label}? A successful test payment will create the Lulu sandbox print job." } %>
             <% else %>

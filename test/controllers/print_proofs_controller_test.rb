@@ -51,14 +51,25 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "This edition is 24 pages; Paperback accepts 32–800 pages.", response.parsed_body["error"]
   end
 
-  test "KJV proof orders cannot be quoted for a UK destination" do
+  test "print orders cannot be quoted outside the United States" do
     proof = create_proof
     proof.update!(approved_at: Time.current, status: "approved")
 
     post quote_bible_print_proof_url(@bible), params: { shipping_address: valid_address.merge(country_code: "GB") }
 
     assert_redirected_to bible_url(@bible, anchor: "print-proof")
-    assert_match(/cannot be shipped to the United Kingdom/, flash[:alert])
+    assert_match(/only in the contiguous United States/, flash[:alert])
+    assert_equal "approved", proof.reload.status
+  end
+
+  test "print orders cannot be quoted for Alaska" do
+    proof = create_proof
+    proof.update!(approved_at: Time.current, status: "approved")
+
+    post quote_bible_print_proof_url(@bible), params: { shipping_address: valid_address.merge(state_code: "AK") }
+
+    assert_redirected_to bible_url(@bible, anchor: "print-proof")
+    assert_match(/valid two-letter state code/, flash[:alert])
     assert_equal "approved", proof.reload.status
   end
 
