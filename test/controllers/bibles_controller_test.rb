@@ -103,7 +103,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, '"@pdf-lib/fontkit"'
   end
 
-  test "reader preserves an uploaded PDF instead of replacing it with extracted text" do
+  test "reader and export prefer durable formatted text when a source PDF is attached" do
     version = BibleVersion.create!(name: "Print Layout Version", abbreviation: "PLV", status: "available")
     library_text = version.library_texts.create!(
       title: "Genesis",
@@ -122,13 +122,37 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     get bible_url(bible)
 
     assert_response :success
-    assert_select ".reading-pdf-note", /original uploaded layout/
-    assert_select "iframe.reading-pdf[data-pdf-url]", count: 1
-    assert_select ".reading-text", count: 0
+    assert_select ".reading-text", text: /In the beginning/
+    assert_select ".reading-pdf-note", count: 0
+    assert_select "iframe.reading-pdf[data-pdf-url]", count: 0
     export_data = JSON.parse(css_select("script[data-export-target='data']").sole.text)
     assert_equal "Genesis", export_data.sole.fetch("title")
     assert_equal "PLV", export_data.sole.fetch("version_label")
     assert_equal "CHAPTER 1\n\n1 In the beginning.", export_data.sole.fetch("content")
+    assert_nil export_data.sole.fetch("pdf_url")
+    assert_nil export_data.sole.fetch("filename")
+  end
+
+  test "reader and export retain a source PDF when formatted text is unavailable" do
+    version = BibleVersion.create!(name: "PDF Only Version", abbreviation: "POV", status: "available")
+    library_text = version.library_texts.create!(title: "Jubilees", collection: "bible_versions", status: "available")
+    library_text.source_file.attach(
+      io: StringIO.new("%PDF-1.4\n%%EOF\n"),
+      filename: "jubilees.pdf",
+      content_type: "application/pdf"
+    )
+    bible = users(:one).bibles.create!(title: "PDF Only", public: true)
+    bible.bible_books.create!(library_text: library_text, position: 0)
+
+    get bible_url(bible)
+
+    assert_response :success
+    assert_select ".reading-pdf-note", /original uploaded layout/
+    assert_select "iframe.reading-pdf[data-pdf-url]", count: 1
+    assert_select ".reading-text", count: 0
+    export_data = JSON.parse(css_select("script[data-export-target='data']").sole.text).sole
+    assert_match %r{/rails/active_storage/blobs/redirect/}, export_data.fetch("pdf_url")
+    assert_equal "jubilees.pdf", export_data.fetch("filename")
   end
 
   test "private Bible remains protected from other users" do

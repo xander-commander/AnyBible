@@ -50,12 +50,12 @@
         <% @books.each_with_index do |book, index| %>
           <article class="reading-book" data-reader-target="panel" data-book-id="<%= book.id %>" <%= "hidden" unless index.zero? %>>
             <header><span><%= book.version.presence || "Custom edition" %></span><h3><%= book.title %></h3></header>
-            <% if book.source_document.attached? %>
+            <% if book.readable_content.present? %>
+              <div class="reading-text"><%= simple_format(book.readable_content) %></div>
+            <% elsif book.source_document.attached? %>
               <% inline_url = rails_blob_path(book.source_document, disposition: "inline") %>
               <div class="reading-pdf-note"><p>Showing the original uploaded layout. Use the full-screen link for a larger view.</p><%= link_to "Open #{book.title} full screen ↗", inline_url, target: "_blank", rel: "noopener", class: "text-link" %></div>
               <iframe class="reading-pdf" title="Read <%= book.title %>" data-pdf-url="<%= inline_url %>"<% if index.zero? %> src="<%= inline_url %>"<% end %>></iframe>
-            <% elsif book.readable_content.present? %>
-              <div class="reading-text"><%= simple_format(book.readable_content) %></div>
             <% else %>
               <div class="reading-unavailable"><strong>Reading text is being prepared.</strong><p>This book is part of the edition, but its on-platform reading file is not available yet.</p></div>
             <% end %>
