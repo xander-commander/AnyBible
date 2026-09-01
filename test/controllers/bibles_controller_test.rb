@@ -91,6 +91,7 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select "button[data-action='reader#decreaseFont']", count: 1
     assert_select "button[data-action='reader#increaseFont']", count: 1
     assert_select "button[data-action='reader#setTheme']", count: 3
+    assert_select "button[data-action='reader#toggleFullscreen'][aria-label='Enter full screen']", count: 1
     assert_select "[data-reader-target='surface'][data-reader-theme='white']", count: 1
     assert_select ".reading-controls", count: 0
     assert_select "a[href='#export']", "Export"

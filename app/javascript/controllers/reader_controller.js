@@ -1,14 +1,18 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["panel", "nav", "selector", "surface", "searchInput", "searchStatus", "previousResult", "nextResult", "themeButton", "settingStatus"]
+  static targets = ["panel", "nav", "selector", "surface", "searchInput", "searchStatus", "previousResult", "nextResult", "themeButton", "settingStatus", "fullscreenButton"]
 
   connect() {
     this.fontScale = Number.parseFloat(this.savedSetting("anybible-reader-font-scale", 1)) || 1
     this.theme = this.savedSetting("anybible-reader-theme", "white")
     this.searchResults = []
     this.searchIndex = -1
+    this.fullscreenChange = this.updateFullscreenButton.bind(this)
+    document.addEventListener("fullscreenchange", this.fullscreenChange)
+    document.addEventListener("webkitfullscreenchange", this.fullscreenChange)
     this.applyAppearance()
+    this.updateFullscreenButton()
 
     const hashId = window.location.hash.replace("#book-", "")
     const hashIndex = this.panelTargets.findIndex(panel => panel.dataset.bookId === hashId)
@@ -26,6 +30,8 @@ export default class extends Controller {
 
   disconnect() {
     this.observer?.disconnect()
+    document.removeEventListener("fullscreenchange", this.fullscreenChange)
+    document.removeEventListener("webkitfullscreenchange", this.fullscreenChange)
   }
 
   open(event) {
@@ -75,6 +81,36 @@ export default class extends Controller {
     this.theme = event.params.theme
     this.saveSetting("anybible-reader-theme", this.theme)
     this.applyAppearance()
+  }
+
+  async toggleFullscreen() {
+    const nativeFullscreen = document.fullscreenElement || document.webkitFullscreenElement
+    try {
+      if (nativeFullscreen) {
+        if (document.exitFullscreen) await document.exitFullscreen()
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen()
+      } else if (this.element.classList.contains("reader-focus-mode")) {
+        this.element.classList.remove("reader-focus-mode")
+      } else if (this.element.requestFullscreen) {
+        await this.element.requestFullscreen()
+      } else if (this.element.webkitRequestFullscreen) {
+        this.element.webkitRequestFullscreen()
+      } else {
+        this.element.classList.add("reader-focus-mode")
+      }
+    } catch (_error) {
+      this.element.classList.toggle("reader-focus-mode", !this.element.classList.contains("reader-focus-mode"))
+    }
+    this.updateFullscreenButton()
+  }
+
+  updateFullscreenButton() {
+    if (!this.hasFullscreenButtonTarget) return
+
+    const active = document.fullscreenElement === this.element || document.webkitFullscreenElement === this.element || this.element.classList.contains("reader-focus-mode")
+    this.fullscreenButtonTarget.setAttribute("aria-pressed", active ? "true" : "false")
+    this.fullscreenButtonTarget.setAttribute("aria-label", active ? "Exit full screen" : "Enter full screen")
+    this.fullscreenButtonTarget.querySelector("b").textContent = active ? "Exit full screen" : "Full screen"
   }
 
   applyAppearance() {
