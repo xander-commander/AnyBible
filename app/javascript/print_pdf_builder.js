@@ -16,6 +16,7 @@ const BOTTOM_MARGIN = US_TRADE_PRINT_TEMPLATE.interior.safetyMargin
 const CHAPTER_SPACE_BEFORE = 12.15
 const CHAPTER_SPACE_AFTER = 6
 const TOC_ENTRIES_PER_PAGE = 27
+const TOC_RIGHT_INSET = 18
 const FIXED_FRONT_MATTER_PAGES = 4
 const END_BLANK_PAGES = 2
 const TYPESET_EVENTS_PER_YIELD = 24
@@ -428,12 +429,13 @@ export class PrintPdfBuilder {
         const pageWidth = fonts.semibold.widthOfTextAtSize(pageText, 9)
         const version = sharedVersion ? "" : String(entry.version || "").trim().toUpperCase()
         const versionWidth = version ? fonts.regular.widthOfTextAtSize(version, 6.5) : 0
-        const rightColumnX = PAGE_WIDTH - state.margins.right - pageWidth - 18
+        const pageNumberX = PAGE_WIDTH - state.margins.right - TOC_RIGHT_INSET - pageWidth
+        const rightColumnX = pageNumberX - 18
         const titleWidth = rightColumnX - state.margins.left - versionWidth - (version ? 10 : 0)
         const displayTitle = truncateToWidth(entry.title, fonts.regular, 9.5, titleWidth)
         state.page.drawText(displayTitle, { x: state.margins.left, y, size: 9.5, font: fonts.regular })
         state.page.drawText(pageText, {
-          x: PAGE_WIDTH - state.margins.right - pageWidth,
+          x: pageNumberX,
           y,
           size: 9,
           font: fonts.semibold
