@@ -11,7 +11,7 @@ export class PrintCoverBuilder {
     this.semiboldFontUrl = semiboldFontUrl
   }
 
-  async build({ title, creator, description, color = "navy", bindingType = "paperback", paperType = "cream", pageCount = 32, width, height }) {
+  async build({ title, description, color = "navy", bindingType = "paperback", paperType = "cream", pageCount = 32, width, height }) {
     const coverWidth = Number(width)
     const coverHeight = Number(height)
     const geometry = coverGeometry({ bindingType, coverWidth, coverHeight })
@@ -96,7 +96,6 @@ export class PrintCoverBuilder {
     }
 
     document.setTitle(`${title} — ${paperType} paper cover`)
-    document.setAuthor(creator)
     document.setCreator("")
     document.setProducer("")
     return { bytes: await document.save({ objectsPerTick: 20 }), width: coverWidth, height: coverHeight, spineWidth }

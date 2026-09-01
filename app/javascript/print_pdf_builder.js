@@ -42,14 +42,14 @@ export class PrintPdfBuilder {
     this.fontBytesPromise = null
   }
 
-  async build({ books, title, creator = "AnyBible reader", estimatedPages = 0, onProgress = () => {} }) {
+  async build({ books, title, estimatedPages = 0, onProgress = () => {} }) {
     const printableBooks = books.filter(book => String(book.content || "").trim())
     if (!printableBooks.length) throw new Error("No formatted scripture text is available for print typesetting.")
 
     let profile = marginProfileFor(estimatedPages || estimatePages(printableBooks))
     let result
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      result = await this.render({ books: printableBooks, title, creator, profile, onProgress })
+      result = await this.render({ books: printableBooks, title, profile, onProgress })
       const finalProfile = marginProfileFor(result.pageCount)
       if (finalProfile.inside === profile.inside) break
       profile = finalProfile
@@ -65,7 +65,7 @@ export class PrintPdfBuilder {
     }
   }
 
-  async render({ books, title, creator, profile, onProgress }) {
+  async render({ books, title, profile, onProgress }) {
     const { PDFDocument } = this.pdfLib
     const document = await PDFDocument.create()
     document.registerFontkit(this.fontkit)
@@ -77,7 +77,6 @@ export class PrintPdfBuilder {
 
     document.setTitle(title)
     document.setSubject("Custom scripture edition")
-    document.setAuthor(creator)
     document.setCreator("")
     document.setProducer("")
 
