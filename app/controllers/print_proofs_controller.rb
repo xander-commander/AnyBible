@@ -1,5 +1,8 @@
 class PrintProofsController < ApplicationController
-  US_REGION_CODE = /\A[A-Z]{2}\z/
+  US_STATE_CODES = %w[
+    AK AL AR AZ CA CO CT DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS
+    MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY
+  ].freeze
 
   before_action :authenticate_user!
   before_action :set_bible
@@ -165,7 +168,7 @@ class PrintProofsController < ApplicationController
 
   def enforce_shipping_region!(address)
     raise Lulu::Client::Error, "Print orders are temporarily available only in the United States." unless address["country_code"].to_s.upcase == "US"
-    raise Lulu::Client::Error, "Enter a valid two-letter U.S. state or territory code." unless address["state_code"].to_s.upcase.match?(US_REGION_CODE)
+    raise Lulu::Client::Error, "Print orders are available only in the 50 U.S. states." unless US_STATE_CODES.include?(address["state_code"].to_s.upcase)
   end
 
   def cleared_payment_attributes

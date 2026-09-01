@@ -110,22 +110,25 @@ class PrintProofsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "approved", proof.reload.status
   end
 
-  test "print orders accept every US state and territory code" do
+  test "print orders accept Alaska and Hawaii" do
     controller = PrintProofsController.new
 
-    %w[AK HI PR GU VI].each do |region_code|
+    %w[AK HI].each do |state_code|
       assert_nothing_raised do
-        controller.send(:enforce_shipping_region!, { "country_code" => "US", "state_code" => region_code })
+        controller.send(:enforce_shipping_region!, { "country_code" => "US", "state_code" => state_code })
       end
     end
   end
 
-  test "print orders require a two-letter US region code" do
-    error = assert_raises(Lulu::Client::Error) do
-      PrintProofsController.new.send(:enforce_shipping_region!, { "country_code" => "US", "state_code" => "California" })
-    end
+  test "print orders reject territories and the District of Columbia" do
+    controller = PrintProofsController.new
 
-    assert_match(/two-letter U.S. state or territory code/, error.message)
+    %w[PR GU VI AS MP DC].each do |region_code|
+      error = assert_raises(Lulu::Client::Error) do
+        controller.send(:enforce_shipping_region!, { "country_code" => "US", "state_code" => region_code })
+      end
+      assert_match(/only in the 50 U.S. states/, error.message)
+    end
   end
 
   test "another user cannot replace an owner's proof" do
