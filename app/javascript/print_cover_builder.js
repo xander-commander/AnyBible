@@ -2,6 +2,8 @@ import { US_TRADE_PRINT_TEMPLATE } from "us_trade_print_template"
 
 const { trim, paperback, casewrap, dustJacket } = US_TRADE_PRINT_TEMPLATE
 const MINIMUM_SPINE_TEXT_PAGE_COUNT = 81
+const FRONT_COVER_TITLE_SIZE = 22
+const MAXIMUM_SPINE_TITLE_SIZE = 13
 
 export class PrintCoverBuilder {
   constructor({ pdfLib, fontkit, regularFontUrl }) {
@@ -53,13 +55,13 @@ export class PrintCoverBuilder {
     })
 
     const displayTitle = String(title || "Custom Bible")
-    const titleSize = 22
+    const titleSize = FRONT_COVER_TITLE_SIZE
     const titleLineHeight = 27
     const titleLines = fitCoverTitle(displayTitle, semibold, panelWidth - safeInset * 2, titleSize)
     const titleGlyphHeight = semibold.heightAtSize(titleSize, { descender: false })
     const titleBlockHeight = titleGlyphHeight + (titleLines.length - 1) * titleLineHeight
     // Place the visible center of the title two-thirds of the way up the front
-    // panel. Source Serif's glyph box sits slightly below its nominal line box,
+    // panel. The font's glyph box sits slightly below its nominal line box,
     // so the baseline receives a small optical lift.
     const titleCenterY = panelY + panelHeight * (2 / 3)
     let titleY = titleCenterY - titleBlockHeight / 2 + titleSize / 6 + (titleLines.length - 1) * titleLineHeight
@@ -78,14 +80,15 @@ export class PrintCoverBuilder {
     const availableSpineLength = panelHeight - 120
     const widthAtOnePoint = regular.widthOfTextAtSize(spineTitle, 1)
     const sizeThatFitsLength = widthAtOnePoint > 0 ? availableSpineLength / widthAtOnePoint : 34
-    const sizeForSpineWidth = Math.min(34, Math.max(7, spineWidth * 0.4))
+    // A wider spine may increase the title size, but the all-caps treatment
+    // stays visibly subordinate to the mixed-case front title.
+    const sizeForSpineWidth = Math.min(MAXIMUM_SPINE_TITLE_SIZE, Math.max(7, spineWidth * 0.4))
     const spineTitleSize = Math.min(sizeForSpineWidth, sizeThatFitsLength)
     const spineTitleWidth = regular.widthOfTextAtSize(spineTitle, spineTitleSize)
     const spineTitleHeight = regular.heightAtSize(spineTitleSize, { descender: false })
-    const spineOpticalCorrection = spineTitleSize * (2.25 / 13)
     if (Number(pageCount) >= MINIMUM_SPINE_TEXT_PAGE_COUNT && spineTitleSize >= 7 && spineTitleWidth <= availableSpineLength) {
       page.drawText(spineTitle, {
-        x: spineX + spineWidth / 2 - spineTitleHeight / 2 + spineOpticalCorrection,
+        x: spineX + spineWidth / 2 - spineTitleHeight / 2,
         y: panelY + (panelHeight + spineTitleWidth) / 2,
         size: spineTitleSize,
         font: regular,

@@ -238,5 +238,5 @@ html[data-theme="dark"] body[data-authenticated="true"]{--paper:#0f1115;--paper-
 .bible-reader-page .reading-book>header h2{margin:.5rem 0 0;color:var(--reader-text);font:clamp(3rem,7vw,6.5rem)/.9 Georgia,serif;text-transform:none}
 .digital-purchase-form{margin:0}.digital-purchase-form .export-button{border-bottom:1px solid var(--ink)}a.export-button{text-decoration:none}
 .print-option-groups fieldset[hidden]{display:none}
-.print-cover-spread{grid-template-columns:1fr minmax(14px,var(--proof-spine-width,2.8%)) 1fr}.print-cover-spine span{font-size:var(--proof-spine-font-size,.65rem)}.print-cover-front strong{position:absolute;top:33.333%;right:12%;left:12%;transform:translateY(-50%)}
+.print-cover-spread{--proof-front-title-font-size:clamp(1.15rem,2.2vw,2.35rem);grid-template-columns:1fr minmax(14px,var(--proof-spine-width,2.8%)) 1fr}.print-cover-spine span{font-size:min(var(--proof-spine-font-size,.65rem),calc(var(--proof-front-title-font-size) - .5rem))}.print-cover-front strong{position:absolute;top:33.333%;right:12%;left:12%;font-size:var(--proof-front-title-font-size);transform:translateY(-50%)}
 .print-foil-gold{--swatch:#d2ad45}.print-foil-black{--swatch:#111}.print-foil-white{--swatch:#fff}.foil-color-gold .print-cover-spine{color:#e0bd58}.foil-color-black .print-cover-spine{color:#090909}.foil-color-white .print-cover-spine{color:#fff}
