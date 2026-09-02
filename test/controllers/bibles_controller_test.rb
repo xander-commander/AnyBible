@@ -162,6 +162,20 @@ class BiblesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".reading-prose", count: 0
   end
 
+  test "all-KJV reader omits KJV from prefixed book titles" do
+    bible = users(:one).bibles.create!(title: "KJV Collection", public: true)
+    bible.bible_books.create!(title: "KJV Psalms", version: "King James Version", position: 0, content: "CHAPTER 1\n\n1 Blessed is the man.")
+    bible.bible_books.create!(title: "KJV Matthew", version: "King James Version", position: 1, content: "CHAPTER 1\n\n1 The book of the generation.")
+
+    get read_bible_url(bible)
+
+    assert_response :success
+    assert_select ".reading-book > header h2", text: "Psalms", count: 1
+    assert_select ".reading-book > header h2", text: "Matthew", count: 1
+    assert_select ".reading-book > header h2", text: /KJV/, count: 0
+    assert_select ".reader-book-nav strong", text: /KJV/, count: 0
+  end
+
   test "owner gets prominent links to the print-order workflow" do
     sign_in users(:one)
 

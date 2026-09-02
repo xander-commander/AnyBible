@@ -93,16 +93,20 @@ export class PrintPdfBuilder {
     const tocPages = Array.from({ length: tocPageCount }, () => this.addPage(document, profile, { folio: false }))
     this.ensureNextPageIsRecto(document, profile)
     const frontMatterPageCount = document.getPageCount()
+    const omitOpeningVersion = books.every(book => displayVersionName(book.version_label || book.version || "") === "King James Version")
 
     const contents = []
     for (let bookIndex = 0; bookIndex < books.length; bookIndex += 1) {
       const book = books[bookIndex]
+      const displayedBook = omitOpeningVersion
+        ? { ...book, title: titleWithoutKingJamesPrefix(book.title) }
+        : book
       onProgress({ phase: "typesetting", completed: bookIndex, total: books.length, title: book.title })
       await yieldToBrowser()
       this.ensureNextPageIsRecto(document, profile)
       const startPage = document.getPageCount() - frontMatterPageCount + 1
-      contents.push({ title: book.title, version: book.version_label || book.version || "", page: startPage })
-      await this.typesetBook({ document, book, fonts, profile, folioOffset: frontMatterPageCount })
+      contents.push({ title: displayedBook.title, version: book.version_label || book.version || "", page: startPage })
+      await this.typesetBook({ document, book: displayedBook, fonts, profile, folioOffset: frontMatterPageCount, omitOpeningVersion })
     }
 
     for (let index = 0; index < END_BLANK_PAGES; index += 1) this.addPage(document, profile, { blank: true })
@@ -269,7 +273,7 @@ export class PrintPdfBuilder {
     if (nextPageNumber % 2 === 0) this.addPage(document, profile, { blank: true })
   }
 
-  async typesetBook({ document, book, fonts, profile, folioOffset }) {
+  async typesetBook({ document, book, fonts, profile, folioOffset, omitOpeningVersion = false }) {
     const events = parseBookEvents(book.content)
     if (!events.some(event => event.kind === "verse" || event.kind === "prose")) {
       throw new Error(`${book.title} does not contain typesettable scripture text.`)
@@ -277,7 +281,7 @@ export class PrintPdfBuilder {
 
     let state = this.addPage(document, profile, { folio: true, folioOffset })
     this.decoratePage(state, fonts)
-    this.drawOpening({ state, book, fonts })
+    this.drawOpening({ state, book, fonts, omitVersion: omitOpeningVersion })
 
     const finalVerseIndexes = events
       .map((event, index) => event.kind === "verse" ? index : null)
@@ -313,27 +317,27 @@ export class PrintPdfBuilder {
     }
   }
 
-  drawOpening({ state, book, fonts }) {
+  drawOpening({ state, book, fonts, omitVersion = false }) {
     const center = state.margins.left + (PAGE_WIDTH - state.margins.left - state.margins.right) / 2
     const title = String(book.title || "").toUpperCase()
     const titleSize = fittingFontSize(title, fonts.displaySemibold, 18, 12, PAGE_WIDTH - state.margins.left - state.margins.right)
     state.page.drawText(title, {
       x: center - fonts.displaySemibold.widthOfTextAtSize(title, titleSize) / 2,
-      y: PAGE_HEIGHT - 85,
+      y: PAGE_HEIGHT - 61,
       size: titleSize,
       font: fonts.displaySemibold
     })
     const version = String(book.version_label || book.version || "").toUpperCase()
-    if (version) {
+    if (version && !omitVersion) {
       state.page.drawText(version, {
         x: center - fonts.displayRegular.widthOfTextAtSize(version, 7.5) / 2,
-        y: PAGE_HEIGHT - 108,
+        y: PAGE_HEIGHT - 84,
         size: 7.5,
         font: fonts.displayRegular,
         color: this.pdfLib.grayscale(0.52)
       })
     }
-    state.y = PAGE_HEIGHT - 152
+    state.y = PAGE_HEIGHT - (omitVersion ? 102 : 128)
   }
 
   drawChapter({ document, state, book, fonts, profile, folioOffset, number, opening }) {
@@ -538,6 +542,11 @@ export function formattedEditionDate(date = new Date()) {
 const displayVersionName = version => /^(?:KJV|KING JAMES VERSION)$/i.test(String(version).trim())
   ? "King James Version"
   : String(version).trim()
+
+const titleWithoutKingJamesPrefix = title => {
+  const original = String(title || "").trim()
+  return original.replace(/^(?:KJV|KING JAMES VERSION)\s*(?:[-:—]\s*)?/i, "").trim() || original
+}
 
 const scriptureVersions = books => [...new Set(
   books.map(book => displayVersionName(book.version_label || book.version || "")).filter(Boolean)

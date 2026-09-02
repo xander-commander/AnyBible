@@ -1,3 +1,5 @@
+<% shared_kjv = books.any? && books.all? { |book| book.version.to_s.squish.casecmp?("King James Version") } %>
+<% reader_book_title = ->(book) { shared_kjv ? book.title.to_s.sub(/\A(?:KJV|King James Version)\s*(?:[-:—]\s*)?/i, "").presence || book.title : book.title } %>
 <section class="bible-reader bible-reader-page" id="read" data-controller="reader">
   <header class="bible-reader-heading">
     <div>
@@ -5,7 +7,7 @@
       <span class="eyebrow">Read the complete edition</span><h1><%= bible.title %></h1><p>One continuous Bible, arranged in the order you chose.</p>
     </div>
     <% if books.any? %>
-      <label class="reader-book-select"><span>Choose a book</span><select data-reader-target="selector" data-action="change->reader#choose"><% books.each_with_index do |book, index| %><option value="<%= index %>"><%= book.title %> · <%= book.version.presence || "Custom edition" %></option><% end %></select></label>
+      <label class="reader-book-select"><span>Choose a book</span><select data-reader-target="selector" data-action="change->reader#choose"><% books.each_with_index do |book, index| %><option value="<%= index %>"><%= reader_book_title.call(book) %> · <%= book.version.presence || "Custom edition" %></option><% end %></select></label>
     <% end %>
   </header>
 
@@ -36,12 +38,12 @@
 
     <div class="bible-reading-layout" data-reader-target="layout">
       <nav class="reader-book-nav" id="reader-books-<%= bible.id %>" aria-label="Books in this Bible">
-        <% books.each_with_index do |book, index| %><button type="button" data-reader-target="nav" data-action="reader#open" data-reader-index-param="<%= index %>"><span><%= (index + 1).to_s.rjust(2, "0") %></span><strong><%= book.title %></strong><small><%= book.version.presence || "Custom edition" %></small></button><% end %>
+        <% books.each_with_index do |book, index| %><button type="button" data-reader-target="nav" data-action="reader#open" data-reader-index-param="<%= index %>"><span><%= (index + 1).to_s.rjust(2, "0") %></span><strong><%= reader_book_title.call(book) %></strong><small><%= book.version.presence || "Custom edition" %></small></button><% end %>
       </nav>
       <main class="reading-stage" data-reader-target="surface" data-reader-theme="white">
         <% books.each_with_index do |book, index| %>
           <article class="reading-book" id="book-<%= book.id %>" data-reader-target="panel" data-book-id="<%= book.id %>">
-            <header><span>Book <%= index + 1 %> of <%= books.size %> · <%= book.version.presence || "Custom edition" %></span><h2><%= book.title %></h2></header>
+            <header><span>Book <%= index + 1 %> of <%= books.size %> · <%= book.version.presence || "Custom edition" %></span><h2><%= reader_book_title.call(book) %></h2></header>
             <% if book.readable_content.present? %><div class="reading-text"><%= readable_scripture_html(book.readable_content) %></div><% else %><div class="reading-unavailable"><strong>Reflowable reading text is being prepared.</strong><p>This book remains part of the print edition, but AnyBible will not place a PDF viewer inside your continuous reading experience.</p></div><% end %>
           </article>
         <% end %>

@@ -1,4 +1,8 @@
 class BibleBook < ApplicationRecord
+  PSALM_CHAPTER_SPLIT_PATTERN = /(?=^CHAPTER[ \t]+\d+[ \t]*$)/i
+  PSALM_HEADING_PATTERN = /\ACHAPTER[ \t]+\d+[ \t]*$/i
+  PSALM_VERSE_ONE_PATTERN = /(?:\A|\s)(1)[ \t]+(?=[A-Z“‘'\(\[])/
+
   AVAILABLE_VERSIONS = [
     "King James Version"
   ].freeze
@@ -36,7 +40,8 @@ class BibleBook < ApplicationRecord
   validate :library_text_is_available, if: -> { library_text_id.present? && will_save_change_to_library_text_id? }
 
   def readable_content
-    library_text&.formatted_text.presence || content
+    text = library_text&.formatted_text.presence || content
+    psalms? ? without_psalm_superscriptions(text) : text
   end
 
   def source_document
@@ -46,6 +51,23 @@ class BibleBook < ApplicationRecord
   end
 
   private
+
+  def psalms?
+    display_title = library_text&.display_title.presence || title
+    display_title.to_s.squish.split.last&.casecmp?("Psalms")
+  end
+
+  def without_psalm_superscriptions(text)
+    text.to_s.split(PSALM_CHAPTER_SPLIT_PATTERN).map do |section|
+      lines = section.lines
+      next section unless lines.first.to_s.chomp.match?(PSALM_HEADING_PATTERN)
+
+      verse_one = section.match(PSALM_VERSE_ONE_PATTERN)
+      next section unless verse_one
+
+      "#{lines.first.chomp}\n\n#{section[verse_one.begin(1)..].lstrip}"
+    end.join
+  end
 
   def sync_library_metadata
     return unless library_text
